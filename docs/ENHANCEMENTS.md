@@ -208,44 +208,96 @@ The Stop hook writes one row per session — a single bag of tokens with no brea
 **Origin:** Session telemetry review (2026-06-05)
 
 **Opportunity:**
-Rates are hardcoded to Claude Sonnet 4.6 across both the hook (`RATES` const + header comment at `tools/capture-cost.js:11,26-30`) and `tools/lib/compute-costs.js`. Sessions run on Opus 4.7, Opus 4.8, Sonnet 5, or Haiku 4.5 — and mixed-model agent fan-outs — are mispriced. The mispricing compounds as the model mix shifts, and the static rate table cannot represent the **tokenizer change** introduced with Sonnet 5 / Opus 4.7+ (newer tokenizer produces ~30% more tokens for the same English text).
+Rates are hardcoded to Claude Sonnet 4.6 across both the hook (`RATES` const + header comment at `tools/capture-cost.js:11,26-30`) and `tools/lib/compute-costs.js`. Sessions run on Opus 5.5, Opus 4.8, Sonnet 5.5, or Haiku 5.5 — and mixed-model agent fan-outs — are mispriced. The mispricing compounds as the model mix shifts, and the static rate table cannot represent the **tokenizer change** introduced with Sonnet 5 / Opus 4.7+ (newer tokenizer produces ~30% more tokens for the same English text).
 
 **Impact if unaddressed:**
 
 - Recorded `Cost USD` diverges from actual Anthropic billing — undermines budget tile and per-story cost columns.
 - Decisions like "should we move this workflow to Haiku?" or "is Sonnet 5 actually cheaper than Sonnet 4.6 when we include the +30% tokenizer effect?" cannot be A/B'd from the ledger.
 - Adding new model tiers (Opus 4.9, future Haiku rev) requires editing code in two places, easy to drift.
-- Fast-mode usage on Opus 4.7 ($30 input / $150 output — 6× standard) is invisible — fast-mode sessions read as if they ran at standard rates.
+- Fast-mode usage (Opus 5.5 $8 / $40, Fable 5.2 $16 / $80 — 2× standard) is invisible — fast-mode sessions read as if they ran at standard rates.
 
-**Authoritative current rates (verified against [platform.claude.com pricing](https://platform.claude.com/docs/en/docs/about-claude/pricing) on 2026-06-30 — supersedes earlier placeholder rates in this ENH):**
+**Authoritative current rates — refreshed 2026-12-04 from the providers' own pricing pages ([Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [OpenAI](https://developers.openai.com/api/docs/pricing), [Gemini](https://ai.google.dev/gemini-api/docs/pricing)). Supersedes the 2026-06-30 table.** All figures USD per million tokens, standard (synchronous, global) tier. None of the three pages carries an "as of" date, so re-verify before relying on a figure.
 
-| Model                                               | Input  | 5m Cache Write | 1h Cache Write | Cache Read | Output  | Tokenizer  |
-| --------------------------------------------------- | ------ | -------------- | -------------- | ---------- | ------- | ---------- |
-| Claude Sonnet 5 (intro, through 2026-08-31)         | $2.00  | $2.50          | $4.00          | $0.20      | $10.00  | `claude-5` |
-| Claude Sonnet 5 (std, from 2026-09-01)              | $3.00  | $3.75          | $6.00          | $0.30      | $15.00  | `claude-5` |
-| Claude Sonnet 4.6                                   | $3.00  | $3.75          | $6.00          | $0.30      | $15.00  | `claude-4` |
-| Claude Sonnet 4.5                                   | $3.00  | $3.75          | $6.00          | $0.30      | $15.00  | `claude-4` |
-| Claude Opus 4.8                                     | $5.00  | $6.25          | $10.00         | $0.50      | $25.00  | `claude-5` |
-| Claude Opus 4.7                                     | $5.00  | $6.25          | $10.00         | $0.50      | $25.00  | `claude-5` |
-| Claude Opus 4.6 / 4.5                               | $5.00  | $6.25          | $10.00         | $0.50      | $25.00  | `claude-4` |
-| Claude Opus 4.7 _fast mode_ (deprecated 2026-07-24) | $30.00 | —              | —              | —          | $150.00 | `claude-5` |
-| Claude Opus 4.8 _fast mode_                         | $10.00 | —              | —              | —          | $50.00  | `claude-5` |
-| Claude Haiku 4.5                                    | $1.00  | $1.25          | $2.00          | $0.10      | $5.00   | `claude-4` |
-| Claude Fable 5                                      | $10.00 | $12.50         | $20.00         | $1.00      | $50.00  | `claude-5` |
+### Anthropic
 
-Notes from the pricing page:
+| Model (API ID)                          | Input  | 5m Cache Write | 1h Cache Write | Cache Read | Output | Tokenizer  | Notes                                                                        |
+| --------------------------------------- | ------ | -------------- | -------------- | ---------- | ------ | ---------- | ---------------------------------------------------------------------------- |
+| Fable 5.2 (`claude-fable-5-2`)          | $8.00  | $10.00         | $16.00         | $0.20      | $40.00 | `claude-5` | read = 0.025×; fast mode $16 / $80                                           |
+| Fable 5.1 (`claude-fable-5-1`)          | $10.00 | $12.50         | $20.00         | $0.25      | $50.00 | `claude-5` | read = 0.025×                                                                |
+| Fable 5 (`claude-fable-5`)              | $10.00 | $12.50         | $20.00         | $1.00      | $50.00 | `claude-5` |                                                                              |
+| Opus 5.5 (`claude-opus-5-5`)            | $4.00  | $5.00          | $8.00          | $0.20      | $20.00 | `claude-5` | read = 0.05×; fast mode $8 / $40                                             |
+| Opus 5 (`claude-opus-5`)                | $5.00  | $6.25          | $10.00         | $0.50      | $25.00 | `claude-5` | fast mode $10 / $50 (research preview)                                       |
+| Opus 4.8 / 4.7 (`claude-opus-4-8/-7`)   | $5.00  | $6.25          | $10.00         | $0.50      | $25.00 | `claude-5` | no fast mode listed                                                          |
+| Opus 4.6 (`claude-opus-4-6`)            | $5.00  | $6.25          | $10.00         | $0.50      | $25.00 | `claude-4` |                                                                              |
+| Opus 4.5 (`claude-opus-4-5-20251101`)   | $5.00  | $6.25          | $10.00         | $0.50      | $25.00 | `claude-4` | deprecated 2026-11-23, retires 2027-01-22                                    |
+| Sonnet 5.5 (`claude-sonnet-5-5`)        | $2.00  | $2.50          | $4.00          | $0.10      | $10.00 | `claude-5` | read = 0.05×                                                                 |
+| Sonnet 5 (`claude-sonnet-5`)            | $2.00  | $2.50          | $4.00          | $0.20      | $10.00 | `claude-5` | intro price made permanent; the 2026-09-01 hike to $3/$15 will **not** occur |
+| Sonnet 4.6 (`claude-sonnet-4-6`)        | $3.00  | $3.75          | $6.00          | $0.30      | $15.00 | `claude-4` | **current hardcoded basis in `capture-cost.js`**                             |
+| Haiku 5.5 (`claude-haiku-5-5`) ≤100K    | $0.10  | $0.125         | $0.20          | $0.01      | $0.50  | `claude-5` | prompt-length tiered                                                         |
+| Haiku 5.5 (`claude-haiku-5-5`) >100K    | $0.50  | $0.625         | $1.00          | $0.05      | $2.50  | `claude-5` | prompt length counts cache reads + writes                                    |
+| Haiku 4.5 (`claude-haiku-4-5-20251001`) | $1.00  | $1.25          | $2.00          | $0.10      | $5.00  | `claude-4` |                                                                              |
 
-- Cache-write and cache-read are fixed multipliers of base input: **5m write = 1.25× input**, **1h write = 2× input**, **cache hit = 0.10× input**. Config can store just `input + output` per model and derive the cache columns, OR store all four for clarity. Recommend storing all four to keep the lookup explicit.
-- Batch API discount: 50% off both input and output. Not currently relevant (we don't use Batch), but the config schema should leave room (`batchInput`, `batchOutput` or a `batchMultiplier: 0.5` field).
-- Data residency (`inference_geo: "us"`): 1.1× multiplier on every category. Currently not used; config should leave room.
+Retired on Anthropic's platform (keep in config only if historical rows reference them): Sonnet 4.5 (retired 2026-11-30), Opus 4.1 and Opus 4 / Sonnet 4 ($15/$75 and $3/$15; retired Aug and Jun 2026). Mythos 5 / 5.1 / 5.2 are limited-availability at Fable-equivalent rates. Opus 4.7 fast mode from the June table is gone.
+
+### OpenAI (≤272K input; long-context tier is higher — see notes)
+
+| Model                         | Input         | Cached input   | Output          | Long-ctx (>272K) in / out |
+| ----------------------------- | ------------- | -------------- | --------------- | ------------------------- |
+| `gpt-6.2-astra`               | $8.00         | $0.40          | $40.00          | $16 / $60                 |
+| `gpt-6.2-sol`                 | $2.00         | $0.10          | $10.00          | $4 / $15                  |
+| `gpt-6.1-sol`                 | $2.00         | $0.10          | $10.00          | $4 / $15                  |
+| `gpt-6.1-terra`               | $1.00         | $0.05          | $5.00           | $2 / $7.50                |
+| `gpt-6-astra`                 | $10.00        | $1.00          | $50.00          | $20 / $75                 |
+| `gpt-6-sol`                   | $2.00         | $0.20          | $10.00          | $4 / $15                  |
+| `gpt-6-luna`                  | $0.10         | $0.01          | $0.50           | $0.20 / $0.75             |
+| `gpt-5.6-sol`                 | $5.00         | $0.50          | $30.00          | $10 / $45                 |
+| `gpt-5.6-terra`               | $2.00         | $0.20          | $12.00          | $4 / $18                  |
+| `gpt-5.6-luna`                | $0.20         | $0.02          | $1.20           | $0.40 / $1.80             |
+| `gpt-5.5` / `gpt-5.4`         | $5.00 / $2.50 | $0.50 / $0.25  | $30.00 / $15.00 | $10/$45 · $5/$22.50       |
+| `gpt-5.4-mini` / `-nano`      | $0.75 / $0.20 | $0.075 / $0.02 | $4.50 / $1.25   | —                         |
+| `gpt-5.5-pro` / `gpt-5.4-pro` | $30.00        | —              | $180.00         | $60 / $270                |
+| `gpt-5.3-codex` (Codex)       | $1.75         | $0.175         | $14.00          | —                         |
+
+Older rows (`gpt-5.2`, `gpt-5.1`, `gpt-5`, `gpt-4.1`, `gpt-4o`, `o3`, mini/nano variants) remain on the page; transcribe on demand. OpenAI has no cache-write charge — only input / cached-input / output, so the cache-write columns are simply absent for this provider.
+
+- Batch = 0.5× standard; Fast mode (renamed from Priority on 2026-07-30) = 2× standard; Flex is in beta wind-down and not offered on new models. Ultrafast on 6.2-Astra / 6.2-Sol is 3× standard through 2027-02-28, then 6× from 2027-03-01.
+- Regional processing endpoints carry a 10% uplift on models released on/after 2026-03-05.
+- OpenAI's help-centre ChatGPT Enterprise rate card and some aggregator sites quote different `gpt-5.6-sol` numbers ($4/$0.40/$20 on one aggregator) — the developers pricing page above is treated as authoritative.
+
+### Google Gemini (paid tier)
+
+| Model (API ID)                            | Input                 | Cached input   | Output          | Notes                                                     |
+| ----------------------------------------- | --------------------- | -------------- | --------------- | --------------------------------------------------------- |
+| Gemini 4 Carbon (`gemini-4-carbon`)       | $4.00                 | $0.20          | $20.00          | most capable reasoning model; implicit caching only       |
+| Gemini 4 Neon (`gemini-4-neon`)           | $3.00                 | $0.15          | $15.00          | implicit caching only                                     |
+| Gemini 4 Hydrogen (`gemini-4-hydrogen`)   | $1.50                 | $0.075         | $7.50           | implicit caching only; free tier exists                   |
+| Gemini 4 Argon (`gemini-4-argon`)         | $4.00                 | $0.20          | $20.00          | **deprecated** — routes to Carbon on 2026-12-15           |
+| Gemini 3.8 Flash (`gemini-3.8-flash`)     | $0.75 → $1.50         | $0.075 → $0.15 | $3.75 → $7.50   | **price doubles 2027-01-01**; storage $0.50 → $1.00 /M/hr |
+| Gemini 3.6 Flash (`gemini-3.6-flash`)     | $0.75 → $1.50         | $0.075 → $0.15 | $3.75 → $7.50   | same schedule as 3.8 Flash                                |
+| Gemini 3.5 Flash-Lite                     | $0.30                 | $0.03          | $2.50           | storage $1.00 /M/hr                                       |
+| Gemini 3.1 Pro (`gemini-3.1-pro-preview`) | $2.00 (≤200K) / $4.00 | $0.20 / $0.40  | $12.00 / $18.00 | storage $4.50 /M/hr                                       |
+| Gemini 3.1 Flash-Lite                     | $0.25                 | $0.025         | $1.50           | storage $1.00 /M/hr                                       |
+
+- Batch / Flex = 50% of standard; Priority = 1.8× standard (e.g. Carbon $7.20 / $36).
+- Gemini 4 Live / Live Translate (audio) are priced per audio minute and are out of scope for a coding-cost ledger.
+- **"Gemini 4" resolved:** it is a real model family (Carbon / Neon / Hydrogen, plus deprecated Argon), not a count of four models.
+
+Notes on the rate cards:
+
+- **Cache multipliers are no longer uniform.** Anthropic's defaults are 5m write = 1.25× input, 1h write = 2× input, read = 0.10× input, but Opus 5.5 / Sonnet 5.5 read at **0.05×** and Fable 5.2 / 5.1 at **0.025×**. The config therefore must store all four Anthropic columns explicitly; deriving them from `input` would misprice the newest models. Haiku 5.5 additionally needs a prompt-length tier.
+- Batch API: 50% off input and output (Anthropic, OpenAI, Gemini). Not used today; the schema should leave a `batchMultiplier` slot.
+- Data residency: Anthropic `inference_geo: "us"` is 1.1× on every category (4.6 and later); OpenAI regional is +10%; Anthropic partner clouds (Bedrock, Vertex) have their own regional premiums. Not used today; leave a slot.
+- Fast mode now exists on Anthropic (Fable 5.2, Opus 5.5, Opus 5 — 2× standard), OpenAI (2× standard) and Gemini (Priority, 1.8×). Only the Anthropic flavour is reachable from the Claude Code transcript.
 
 **Tokenizer dimension — why the rate card isn't enough:**
 
-Sonnet 5 and Opus 4.7+ ship a newer tokenizer that produces approximately **30% more tokens** for the same English text vs Sonnet 4.6 / 4.5 and earlier. This means:
+Claude 4.7 and later (Opus 4.7 / 4.8 / 5 / 5.5, Sonnet 5 / 5.5, Haiku 5.5, Fable and Mythos 5.x) use a newer tokenizer that Anthropic says produces approximately **30% more tokens** for the same text vs Sonnet 4.6 and earlier (the exact increase depends on content). The pricing page does not enumerate which models are in the group; assigning the 5.x line to `claude-5` is our inference from "4.7 and later". Gemini and OpenAI tokenizers are different again, so cross-provider comparisons are per-provider approximations. This means:
 
-- **Sonnet 4.6 → Sonnet 5 (intro):** rates drop 33% per MTok, but tokens rise ~30%, so the _effective_ cost reduction is roughly **10%**, not 33%.
-- **Sonnet 4.6 → Opus 4.7:** rates rise 1.67× per MTok, tokens rise ~30%, so _effective_ cost is **~2.17×**, not 1.67×.
-- Comparing Sonnet 5 ↔ Opus 4.7 (both `claude-5` tokenizer): apples-to-apples, ratio is a clean 2.5× during intro pricing or 1.67× from Sep 2026 onward.
+- **Sonnet 4.6 → Sonnet 5 / 5.5:** rates drop 33% per MTok ($3 → $2), but tokens rise ~30%, so the _effective_ cost reduction is roughly **13%**, not 33%. (With the Sonnet 5 intro price now permanent, this is the steady state, not a temporary window.)
+- **Sonnet 4.6 → Opus 4.7 / 4.8:** rates rise 1.67× per MTok, tokens rise ~30%, so _effective_ cost is **~2.17×**, not 1.67×.
+- **Sonnet 4.6 → Opus 5.5:** $3 → $4 is 1.33×, ×1.3 tokens = **~1.73×** effective.
+- Within the `claude-5` family the comparison is clean: Opus 4.7/4.8 vs Sonnet 5.5 is 2.5×, Opus 5.5 vs Sonnet 5.5 is 2×, Haiku 5.5 vs Sonnet 5.5 is 0.05× at ≤100K prompts.
 
 Implication: rate-card swaps need an effective-cost adjustment when the tokenizer family changes. The dashboard's per-model rollup (proposed below) must call this out, or it will lie to anyone reasoning about model swaps across the 4.x/5.x boundary.
 
@@ -258,14 +310,15 @@ Implication: rate-card swaps need an effective-cost adjustment when the tokenize
   "costs": {
     "defaultModel": "claude-sonnet-4-6",
     "modelRates": {
-      "claude-sonnet-5":      {"input":2.00,"cacheWrite5m":2.50,"cacheWrite1h":4.00,"cacheRead":0.20,"output":10.00,"tokenizer":"claude-5","validUntil":"2026-08-31"},
-      "claude-sonnet-5-std":  {"input":3.00,"cacheWrite5m":3.75,"cacheWrite1h":6.00,"cacheRead":0.30,"output":15.00,"tokenizer":"claude-5","validFrom":"2026-09-01"},
-      "claude-sonnet-4-6":    {"input":3.00,"cacheWrite5m":3.75,"cacheWrite1h":6.00,"cacheRead":0.30,"output":15.00,"tokenizer":"claude-4"},
-      "claude-opus-4-8":      {"input":5.00,"cacheWrite5m":6.25,"cacheWrite1h":10.00,"cacheRead":0.50,"output":25.00,"tokenizer":"claude-5"},
-      "claude-opus-4-7":      {"input":5.00,"cacheWrite5m":6.25,"cacheWrite1h":10.00,"cacheRead":0.50,"output":25.00,"tokenizer":"claude-5"},
-      "claude-opus-4-7-fast": {"input":30.00,"output":150.00,"tokenizer":"claude-5","deprecatesOn":"2026-07-24"},
-      "claude-opus-4-8-fast": {"input":10.00,"output":50.00,"tokenizer":"claude-5"},
-      "claude-haiku-4-5":     {"input":1.00,"cacheWrite5m":1.25,"cacheWrite1h":2.00,"cacheRead":0.10,"output":5.00,"tokenizer":"claude-4"}
+      "claude-fable-5-2":     {"provider":"anthropic","input":8.00,"cacheWrite5m":10.00,"cacheWrite1h":16.00,"cacheRead":0.20,"output":40.00,"tokenizer":"claude-5"},
+      "claude-opus-5-5":      {"provider":"anthropic","input":4.00,"cacheWrite5m":5.00,"cacheWrite1h":8.00,"cacheRead":0.20,"output":20.00,"tokenizer":"claude-5"},
+      "claude-opus-5-5-fast": {"provider":"anthropic","input":8.00,"output":40.00,"tokenizer":"claude-5"},
+      "claude-opus-4-8":      {"provider":"anthropic","input":5.00,"cacheWrite5m":6.25,"cacheWrite1h":10.00,"cacheRead":0.50,"output":25.00,"tokenizer":"claude-5"},
+      "claude-sonnet-5-5":    {"provider":"anthropic","input":2.00,"cacheWrite5m":2.50,"cacheWrite1h":4.00,"cacheRead":0.10,"output":10.00,"tokenizer":"claude-5"},
+      "claude-sonnet-4-6":    {"provider":"anthropic","input":3.00,"cacheWrite5m":3.75,"cacheWrite1h":6.00,"cacheRead":0.30,"output":15.00,"tokenizer":"claude-4"},
+      "claude-haiku-5-5":     {"provider":"anthropic","input":0.10,"cacheWrite5m":0.125,"cacheWrite1h":0.20,"cacheRead":0.01,"output":0.50,"tokenizer":"claude-5","longContext":{"overTokens":100000,"input":0.50,"cacheWrite5m":0.625,"cacheWrite1h":1.00,"cacheRead":0.05,"output":2.50}},
+      "gpt-6.2-sol":          {"provider":"openai","input":2.00,"cacheRead":0.10,"output":10.00,"longContext":{"overTokens":272000,"input":4.00,"cacheRead":0.20,"output":15.00}},
+      "gemini-4-carbon":      {"provider":"google","input":4.00,"cacheRead":0.20,"output":20.00}
     }
   }
   ```
@@ -289,7 +342,7 @@ Implication: rate-card swaps need an effective-cost adjustment when the tokenize
 - **ENH-0006 (per-turn JSONL):** Per-turn model attribution is the prerequisite for accurate cost rollups when a session uses multiple models (e.g. Opus main + Haiku subagents).
 - **ENH-0010 (subagent attribution):** Subagent rows in the JSONL must carry their own model ID, since they often run on a different tier than the parent.
 
-**Reference:** Session telemetry conversation (2026-06-05). Pricing verified from [platform.claude.com pricing](https://platform.claude.com/docs/en/docs/about-claude/pricing) on 2026-06-30 (Session 66 follow-up). Supersedes earlier placeholder rates in this ENH that incorrectly quoted Opus 4.1 prices ($15 input / $75 output) for Opus 4.7.
+**Reference:** Session telemetry conversation (2026-06-05). Pricing re-verified for all three providers on 2026-12-04 (Session 67 follow-up) against the official Anthropic, OpenAI and Gemini pricing pages; the 2026-06-30 Anthropic-only table is superseded. Supersedes earlier placeholder rates in this ENH that incorrectly quoted Opus 4.1 prices ($15 input / $75 output) for Opus 4.7.
 
 ---
 
@@ -310,7 +363,7 @@ Risk has a trend chart (EPIC-0010); cost does not. There is no way to eyeball "a
 
 **Proposed path (when prioritized):**
 
-- In `compute-costs.js`, derive per-story `costPerPoint = totalCost / tShirtPoints` (using existing t-shirt → point mapping in `plan-visualizer.config.json`).
+- In `compute-costs.js`, derive per-story `costPerPoint = directBranchCost / points` for Done stories with a `Completed:` date, excluding `-est` rows and shared-branch stories (see `docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md`). Note: the config has no points mapping today (only `tshirtHours`); the design adds one shared `tools/lib/tshirt.js` with a `costs.tshirtPoints` override.
 - Add a rolling chart on the Costs tab: per-week median `$/point` with min/max band.
 - Add a per-epic table column: `Avg $/point` and `Trend` arrow vs prior epic.
 - Optional: split AI cost vs human cost on the same chart to show the AI/human cost ratio.
