@@ -59,7 +59,13 @@ describe('migrate-config: plan-visualizer.config.json', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'my/custom/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
+        costs: {
+          tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
+          adapters: {},
+          modelRates: {},
+          autoIngest: false,
+          driftTolerance: 0.15,
+        },
         github: {
           enabled: false,
           repo: 'owner/repo',
@@ -105,7 +111,13 @@ describe('migrate-config: plan-visualizer.config.json', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'docs/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
+        costs: {
+          tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
+          adapters: {},
+          modelRates: {},
+          autoIngest: false,
+          driftTolerance: 0.15,
+        },
         github: {
           enabled: true,
           repo: 'myorg/myrepo',
@@ -156,7 +168,13 @@ describe('migrate-config: iterationCap.taskReview', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'docs/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
+        costs: {
+          tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
+          adapters: {},
+          modelRates: {},
+          autoIngest: false,
+          driftTolerance: 0.15,
+        },
         github: {
           enabled: false,
           repo: 'owner/repo',
@@ -186,7 +204,13 @@ describe('migrate-config: iterationCap.taskReview', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'docs/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
+        costs: {
+          tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
+          adapters: {},
+          modelRates: {},
+          autoIngest: false,
+          driftTolerance: 0.15,
+        },
         github: {
           enabled: false,
           repo: 'owner/repo',

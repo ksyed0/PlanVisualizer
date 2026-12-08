@@ -1,0 +1,7 @@
+{"_synthetic":true,"note":"SYNTHETIC fixture written from the spec description of the Pi session format; not a real session"}
+{"type":"session","version":3,"id":"pi-sess-normal","timestamp":"2026-05-06T10:00:00.000Z","cwd":"/example/repo","gitBranch":"feature/example"}
+{"type":"message","id":"u1","parentId":null,"timestamp":"2026-05-06T10:00:01.000Z","message":{"role":"user"}}
+{"type":"message","id":"a1","parentId":"u1","timestamp":"2026-05-06T10:00:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":120,"output":300,"cacheRead":0,"cacheWrite":500,"cost":{"total":0.0092}}}}
+{"type":"message","id":"u2","parentId":"a1","timestamp":"2026-05-06T10:01:00.000Z","message":{"role":"user"}}
+{"type":"message","id":"a2","parentId":"u2","timestamp":"2026-05-06T10:01:08.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":40,"output":250,"cacheRead":500,"cacheWrite":80,"cost":{"total":0.0059}}}}
+{"type":"message","id":"a3","parentId":"a2","timestamp":"2026-05-06T10:02:00.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-haiku-4-5","usage":{"input":10,"output":50,"cacheRead":0,"cacheWrite":0,"cost":{"total":0.0003}}}}

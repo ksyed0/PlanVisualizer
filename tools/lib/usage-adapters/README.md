@@ -45,6 +45,17 @@ Pass an optional `stats` object to receive counts:
 `stats.sessions` (read), `stats.skippedOtherRepo`, `stats.skippedNoBranch`, `stats.skippedNoCwd` (empty or cwd-less files).
 The return value stays a plain `UsageRecord[]`.
 
+## pi `read(opts)`
+
+Unverified (synthetic fixtures). Scans `<PI_CODING_AGENT_DIR or ~/.pi/agent>/sessions/**/*.jsonl`
+(override with `sessionsDir`). One record per assistant message and per
+`compaction` entry with usage; `cacheWrite` maps to the 5m bucket; `cost.total`
+(> 0) is carried as `reportedCostUsd` (never used for pricing). Repeated turns
+in branched sessions, and turns copied into a forked session file, are deduped (sessions are read earliest-start first, path as tiebreak, sharing one fingerprint set per `read()`; fork semantics unverified; entry ids dedupe within a file only, so an unrelated turn with identical timestamp and counts in another file would collide: accepted risk) by timestamp + token fingerprint. Session ids
+are `pi:<header id>`. The branch comes from the header's `gitBranch` / `branch`;
+sessions without one are skipped (`stats.skippedNoBranch`). Opt in with
+`costs.adapters.pi = "native"`.
+
 ## Stubs
 
 `stubs/antigravity.js` and `stubs/warp.js` are `{ verified: false, stub: true,

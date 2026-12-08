@@ -7,18 +7,18 @@ into the ledger from each harness.
 
 ## Harness matrix
 
-| Harness                           | Capture path                                 | Status                                        |
-| --------------------------------- | -------------------------------------------- | --------------------------------------------- |
-| Claude Code                       | Stop hook (`capture-cost`) and `cost:ingest` | **Verified** (default `native`)               |
-| Antigravity (desktop / IDE / CLI) | `cost:record` (stub adapter, no export)      | Stub: not implemented                         |
-| Warp                              | `cost:record` (stub adapter, no export)      | Stub: not implemented                         |
-| Codex (CLI, desktop)              | Planned adapter                              | Unverified / planned (no adapter shipped yet) |
-| OpenCode                          | Planned adapter                              | Unverified / planned                          |
-| Pi                                | Planned adapter                              | Unverified / planned                          |
-| Grok Build                        | Planned adapter                              | Unverified / planned                          |
-| Factory Droid                     | Planned adapter                              | Unverified / planned (session-level only)     |
-| Gemini CLI                        | Planned adapter                              | Unverified / planned                          |
-| Any OTLP-file exporter            | Planned generic adapter                      | Unverified / planned                          |
+| Harness                           | Capture path                                 | Status                                                                                                                                                                                 |
+| --------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code                       | Stop hook (`capture-cost`) and `cost:ingest` | **Verified** (default `native`)                                                                                                                                                        |
+| Antigravity (desktop / IDE / CLI) | `cost:record` (stub adapter, no export)      | Stub: not implemented                                                                                                                                                                  |
+| Warp                              | `cost:record` (stub adapter, no export)      | Stub: not implemented                                                                                                                                                                  |
+| Codex (CLI, desktop)              | Planned adapter                              | Unverified / planned (no adapter shipped yet)                                                                                                                                          |
+| OpenCode                          | Planned adapter                              | Unverified / planned                                                                                                                                                                   |
+| Pi                                | `cost:ingest` (opt-in `pi: "native"`)        | Unverified (synthetic fixtures only; off by default). Branch comes from an assumed `gitBranch`/`branch` header field; sessions lacking it are skipped. Fork file semantics unverified. |
+| Grok Build                        | Planned adapter                              | Unverified / planned                                                                                                                                                                   |
+| Factory Droid                     | Planned adapter                              | Unverified / planned (session-level only)                                                                                                                                              |
+| Gemini CLI                        | Planned adapter                              | Unverified / planned                                                                                                                                                                   |
+| Any OTLP-file exporter            | Planned generic adapter                      | Unverified / planned                                                                                                                                                                   |
 
 Unverified adapters write rows with Cost Source `computed-unverified`, which the
 dashboard badges. An adapter is never marked verified without a real sample.
@@ -49,6 +49,7 @@ Exactly one source per harness is ever enabled, so a session cannot land twice.
       "my-model": { "provider": "openai", "input": 2.5, "cacheRead": 0.25, "output": 10 }
     },
     "autoIngest": false,
+    "driftTolerance": 0.15,
     "ingestSinceDays": 30
   }
 }
@@ -62,12 +63,23 @@ Exactly one source per harness is ever enabled, so a session cannot land twice.
   `tools/lib/default-rates.json`.
 - `autoIngest` (default `false`): when `true`, `node tools/generate-plan.js` runs
   `cost:ingest` once before reading the ledger. Failures are warnings, never fatal.
+- `driftTolerance` (default `0.15`): relative difference between a harness-reported
+  cost and the computed cost above which a drift badge is meant to show on the
+  Costs tab. The key is read and defaulted; the badge itself is pending (US-0281, AC-1119).
 - `ingestSinceDays` (default `30`): sessions that started earlier than this (UTC)
   are not read.
 
 `npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
-and `costs.modelRates` blocks and `costs.autoIngest: false` to existing configs
+and `costs.modelRates` blocks, `costs.autoIngest: false` and `costs.driftTolerance: 0.15` to existing configs
 without touching other keys.
+
+Pi forks and branches copy earlier turns into a new file with a new session id.
+Within one `cost:ingest` run the Pi adapter processes sessions earliest-start first
+(file path as tiebreak) and dedupes turns across files by entry id and
+timestamp + token fingerprint, so a fork contributes only its new turns. Fork file
+semantics are unverified (no real sample). Entry ids dedupe only within one file;
+across files turns match on the fingerprint alone, so two unrelated turns with the
+same millisecond timestamp and identical token counts would collide (accepted risk).
 
 ## Claude Code Stop hook
 

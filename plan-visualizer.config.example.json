@@ -16,6 +16,7 @@
     "adapters": { "claude-code": "native" },
     "modelRates": {},
     "autoIngest": false,
+    "driftTolerance": 0.15,
     "ingestSinceDays": 30
   },
   "github": {

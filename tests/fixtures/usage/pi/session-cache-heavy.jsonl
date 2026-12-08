@@ -1,0 +1,4 @@
+{"_synthetic":true,"note":"SYNTHETIC fixture written from the spec description of the Pi session format; not a real session"}
+{"type":"session","version":3,"id":"pi-sess-cache","timestamp":"2026-05-06T10:00:00.000Z","cwd":"/example/repo","gitBranch":"feature/example"}
+{"type":"message","id":"c1","parentId":null,"timestamp":"2026-05-06T11:00:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":5,"output":100,"cacheRead":90000,"cacheWrite":2000,"cost":{"total":0.05}}}}
+{"type":"message","id":"c2","parentId":"c1","timestamp":"2026-05-06T11:01:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":3,"output":120,"cacheRead":92000,"cacheWrite":400,"cost":{"total":0.052}}}}
