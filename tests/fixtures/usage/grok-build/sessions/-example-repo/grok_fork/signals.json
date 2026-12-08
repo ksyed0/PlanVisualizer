@@ -1,0 +1,11 @@
+{
+  "_synthetic": true,
+  "session_id": "grok_fork",
+  "parent_session_id": "grok_parent",
+  "cwd": "/example/repo",
+  "git_branch": "feature/example",
+  "model": "grok-code-fast-1",
+  "started_at": "2026-05-06T18:00:00.000Z",
+  "inherited_usage": { "input_tokens": 1000, "cached_input_tokens": 200, "output_tokens": 100 },
+  "usage": { "input_tokens": 1700, "cached_input_tokens": 400, "output_tokens": 180 }
+}

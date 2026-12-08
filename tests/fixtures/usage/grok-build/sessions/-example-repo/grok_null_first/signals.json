@@ -1,0 +1,14 @@
+{
+  "_synthetic": true,
+  "session_id": "grok_null_first",
+  "cwd": "/example/repo",
+  "git_branch": "feature/example",
+  "model": "grok-code-fast-1",
+  "started_at": "2026-05-06T12:00:00.000Z",
+  "turns": [
+    null,
+    {},
+    { "id": "t0", "completed": true, "usage": null },
+    { "id": "t1", "completed": true, "usage": { "input_tokens": 700, "cached_input_tokens": 200, "output_tokens": 90 } }
+  ]
+}

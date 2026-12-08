@@ -1,0 +1,13 @@
+{
+  "_synthetic": true,
+  "session_id": "grok_duplicated",
+  "cwd": "/example/repo",
+  "git_branch": "feature/example",
+  "model": "grok-code-fast-1",
+  "started_at": "2026-05-06T13:00:00.000Z",
+  "turns": [
+    { "id": "d1", "completed": true, "usage": { "input_tokens": 100, "output_tokens": 20 } },
+    { "id": "d1", "completed": true, "usage": { "input_tokens": 100, "output_tokens": 20 } },
+    { "id": "d2", "completed": true, "usage": { "input_tokens": 70, "cached_input_tokens": 40, "output_tokens": 21 } }
+  ]
+}

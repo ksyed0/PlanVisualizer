@@ -100,6 +100,30 @@ and JSON-only reading continues. Model ids not in the rates table price as
 `fallback` unless mapped via `costs.modelRates`. Opt in with
 `costs.adapters.opencode = "native"`.
 
+## grok-build `read(opts)`
+
+Unverified (synthetic fixtures); the whole layout below is **assumed** until a real
+sample confirms it. Sources: `grok usage <id>` JSON when the `grok` binary is on PATH
+(execFile with an args array, no shell, 5s timeout; inject `exec` in tests, `cli: false`
+disables it), else `~/.grok/sessions/**/signals.json` (override with `sessionsDir`;
+the spec names no env var). `signals.json` is always read for the session's `cwd`,
+`git_branch` (sessions without one are skipped, `stats.skippedNoBranch`), `model` and
+`started_at`. A missing binary (ENOENT) is silent and probed once; any other failure or
+unusable output adds a warning (`opts.warnings` / `stats.warnings`) and that session
+falls back to `signals.json`. `input = input_tokens - cached_input_tokens` (never
+negative), `cacheRead = cached_input_tokens`, `output = output_tokens + reasoning_tokens`
+(both assumptions). Records are `granularity: 'session'` (priced `computed-approx`), one
+per (session, model); session ids are `grok-build:<session_id>`; provider is `xai`.
+Inherited history on resume/fork is not double counted: turns flagged `inherited` are
+dropped, a turn id (or timestamp + token fingerprint) already counted under an earlier
+session is dropped (earliest start first, path as tiebreak, state shared across the
+whole `read()`), and in totals mode `inherited_usage` is subtracted, else the
+`parent_session_id` session's own totals (assumes the fork's totals contain the parent's
+at fork time). A session killed mid-turn counts completed turns only (`completed: false`
+or usage-less turns are ignored). No Grok model is in `default-rates.json`, so map one
+via `costs.modelRates` or rows price as `fallback`. Opt in with
+`costs.adapters["grok-build"] = "native"`.
+
 ## Stubs
 
 `stubs/antigravity.js` and `stubs/warp.js` are `{ verified: false, stub: true,
