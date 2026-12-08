@@ -1,0 +1,9 @@
+{
+  "_synthetic": true,
+  "session_id": "grok_normal",
+  "cwd": "/example/repo",
+  "git_branch": "feature/example",
+  "model": "grok-code-fast-1",
+  "started_at": "2026-05-06T10:00:00.000Z",
+  "usage": { "input_tokens": 1500, "cached_input_tokens": 500, "output_tokens": 300, "reasoning_tokens": 100 }
+}

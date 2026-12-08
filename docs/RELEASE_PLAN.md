@@ -5270,10 +5270,10 @@ Status: Planned
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1105: The Grok Build adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [ ] AC-1106: The Grok Build adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
-- [ ] AC-1107: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Grok Build adapter (spec AC 3a, 6).
-- [ ] AC-1108: Inherited history on resume/fork is not double counted, a session killed mid-turn counts completed turns only, and `signals.json` emits `granularity: session`.
+- [x] AC-1105: The Grok Build adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
+- [x] AC-1106: The Grok Build adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because `signals.json` records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1107: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Grok Build adapter (spec AC 3a, 6).
+- [x] AC-1108: Inherited history on resume/fork is not double counted, a session killed mid-turn counts completed turns only, and `signals.json` emits `granularity: session`.
 
 Definition of Done:
 

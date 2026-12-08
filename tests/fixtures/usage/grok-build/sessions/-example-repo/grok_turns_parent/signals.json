@@ -1,0 +1,12 @@
+{
+  "_synthetic": true,
+  "session_id": "grok_turns_parent",
+  "cwd": "/example/repo",
+  "git_branch": "feature/example",
+  "model": "grok-code-fast-1",
+  "started_at": "2026-05-06T19:00:00.000Z",
+  "turns": [
+    { "id": "p1", "completed": true, "usage": { "input_tokens": 300, "output_tokens": 30 } },
+    { "id": "p2", "completed": true, "usage": { "input_tokens": 400, "output_tokens": 40 } }
+  ]
+}
