@@ -107,6 +107,7 @@ function loadConfig() {
         modelRates: raw.costs?.modelRates,
         adapters: raw.costs?.adapters,
         autoIngest: raw.costs?.autoIngest ?? false,
+        driftTolerance: raw.costs?.driftTolerance ?? 0.15,
         ingestSinceDays: raw.costs?.ingestSinceDays,
         tshirtHours: {
           ...DEFAULTS.costs.tshirtHours,

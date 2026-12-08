@@ -1,0 +1,6 @@
+{"_synthetic":true,"note":"SYNTHETIC fixture written from the spec description of the Pi session format; not a real session"}
+null
+
+not json
+{"type":"session","version":3,"id":"pi-sess-nullfirst","timestamp":"2026-05-06T10:00:00.000Z","cwd":"/example/repo","gitBranch":"feature/example"}
+{"type":"message","id":"n1","parentId":null,"timestamp":"2026-05-06T12:00:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":7,"output":9,"cacheRead":0,"cacheWrite":0,"cost":{"total":0}}}}

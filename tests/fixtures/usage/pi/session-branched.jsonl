@@ -1,0 +1,8 @@
+{"_synthetic":true,"note":"SYNTHETIC fixture written from the spec description of the Pi session format; not a real session"}
+{"type":"session","version":3,"id":"pi-sess-branched","timestamp":"2026-05-06T10:00:00.000Z","cwd":"/example/repo","gitBranch":"feature/example"}
+{"type":"message","id":"b1","parentId":null,"timestamp":"2026-05-06T14:00:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":10,"output":20,"cacheRead":30,"cacheWrite":40,"cost":{"total":0.001}}}}
+{"type":"message","id":"b2","parentId":"b1","timestamp":"2026-05-06T14:01:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":11,"output":21,"cacheRead":31,"cacheWrite":41,"cost":{"total":0.002}}}}
+{"type":"branch_summary","id":"bs1","parentId":"b1","timestamp":"2026-05-06T14:02:00.000Z","summary":"synthetic"}
+{"type":"message","id":"b1x","parentId":"bs1","timestamp":"2026-05-06T14:00:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":10,"output":20,"cacheRead":30,"cacheWrite":40,"cost":{"total":0.001}}}}
+{"type":"message","id":"b3","parentId":"bs1","timestamp":"2026-05-06T14:03:05.000Z","message":{"role":"assistant","provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":12,"output":22,"cacheRead":32,"cacheWrite":42,"cost":{"total":0.003}}}}
+{"type":"compaction","id":"cp1","parentId":"b3","timestamp":"2026-05-06T14:04:00.000Z","summary":"synthetic summary","firstKeptEntryId":"b3","tokensBefore":1000,"provider":"anthropic","model":"claude-sonnet-4-6","usage":{"input":100,"output":50,"cacheRead":0,"cacheWrite":0,"cost":{"total":0.01}}}
