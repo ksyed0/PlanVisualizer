@@ -85,21 +85,20 @@ no `tokens` and are skipped), granularity `request`. `input = tokens.input`,
 `cacheRead = tokens.cache.read`, `cacheWrite5m = tokens.cache.write`,
 `output = tokens.output + tokens.reasoning` (reasoning is billed as output; assumes
 OpenCode's `output` excludes it). `cost` is carried as `reportedCostUsd` only when
-
-> 0 (`cost: 0` means unknown and leaves it null); it never overrides the computed
-> cost. Provider is `providerID`; session ids are `opencode:<sessionID>` (directory
-> name). Messages are deduped across the whole `read()` by id + timestamp + token
-> counts (earliest session first, session id as tiebreak). OpenCode's documented
-> message JSON has no branch field: the adapter reads an assumed optional `branch`,
-> `gitBranch` or `path.branch`, and sessions without one are skipped
-> (`stats.skippedNoBranch`), so real sessions may all be skipped until a branch
-> source is verified. Secondary, best-effort: when `<data dir>/opencode.db` exists
-> the `sqlite3` CLI is run read-only (`-readonly -json`, no shell, 5s timeout) over
-> an assumed `message(id, session_id, data)` table and merged with the JSON files;
-> a missing CLI or failing query adds a warning (`opts.warnings` / `stats.warnings`)
-> and JSON-only reading continues. Model ids not in the rates table price as
-> `fallback` unless mapped via `costs.modelRates`. Opt in with
-> `costs.adapters.opencode = "native"`.
+greater than 0 (`cost: 0` means unknown and leaves it null); it never overrides the computed
+cost. Provider is `providerID`; session ids are `opencode:<sessionID>` (directory
+name). Messages are deduped across the whole `read()` by message id (timestamp + token
+counts only when a message has no id; earliest session first, session id as tiebreak). OpenCode's documented
+message JSON has no branch field: the adapter reads an assumed optional `branch`,
+`gitBranch` or `path.branch`, and sessions without one are skipped
+(`stats.skippedNoBranch`), so real sessions may all be skipped until a branch
+source is verified. Secondary, best-effort: when `<data dir>/opencode.db` exists
+the `sqlite3` CLI is run read-only (`-readonly -json`, no shell, 5s timeout) over
+an assumed `message(id, session_id, data)` table and merged with the JSON files;
+a missing CLI or failing query adds a warning (`opts.warnings` / `stats.warnings`)
+and JSON-only reading continues. Model ids not in the rates table price as
+`fallback` unless mapped via `costs.modelRates`. Opt in with
+`costs.adapters.opencode = "native"`.
 
 ## Stubs
 

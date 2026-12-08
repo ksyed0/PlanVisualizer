@@ -5478,7 +5478,7 @@ Type: Dev
 Assignee: Human
 Status: Planned
 Branch: TBD
-Notes: Blocked until a real redacted sample is available (none on 2026-12-07). Replace synthetic fixture, run adapter tests, flip verified: true, update docs/COST_CAPTURE.md. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
+Notes: Blocked until a real redacted sample is available (none on 2026-12-07). Replace synthetic fixture, run adapter tests, flip verified: true, update docs/COST_CAPTURE.md. Also confirm whether `tokens.output` already includes reasoning, per provider (the adapter currently adds `tokens.reasoning` to output). Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
 
 TASK-0073 (US-0287): Verify Pi adapter against a real session (including a branched session)
 Type: Dev

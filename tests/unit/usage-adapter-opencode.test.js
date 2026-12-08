@@ -263,6 +263,14 @@ describe('opencode usage adapter', () => {
       expect(recs.map((r) => r.sessionId)).toEqual(['opencode:zzz_orig', 'opencode:zzz_orig', 'opencode:aaa_fork']);
     });
 
+    it('a message id counts once even if its snapshots differ (JSON file vs later copy)', async () => {
+      put(dir, 's1', 'msg_1.json', msg('same', { time: { created: T0 } }));
+      put(dir, 's2', 'msg_1.json', msg('same', { time: { created: T0 + 500 }, tokens: { input: 99, output: 9 } }));
+      const recs = await run(dir);
+      expect(recs).toHaveLength(1);
+      expect(recs[0].sessionId).toBe('opencode:s1');
+    });
+
     it('messages without an id are fingerprinted by timestamp + tokens', async () => {
       put(dir, 's1', 'msg_1.json', msg(undefined, {}));
       put(dir, 's1', 'msg_2.json', msg(undefined, {}));
@@ -452,17 +460,39 @@ describe('opencode usage adapter', () => {
       }
     });
 
-    it('the default exec runs sqlite3 without a shell and reports a missing db/binary as a warning', async () => {
-      const warnings = [];
-      const recs = await adapter.read({
-        repoRoot: REPO,
-        worktrees: [],
-        storageDir: dir,
-        dbPath: dbPath(), // empty placeholder file: sqlite3 (if installed) finds no table; if absent, ENOENT
-        warnings,
-      });
-      expect(recs).toHaveLength(1);
-      expect(warnings.length).toBeLessThanOrEqual(1);
+    it('the default exec runs sqlite3 by name with no shell (child_process stubbed)', async () => {
+      jest.resetModules();
+      const calls = [];
+      jest.doMock('child_process', () => ({
+        execFileSync: jest.fn((...a) => {
+          if (a[0] === 'sqlite3') {
+            calls.push(a);
+            throw Object.assign(new Error('spawn sqlite3 ENOENT'), { code: 'ENOENT' });
+          }
+          throw new Error('git unavailable'); // repo-filter falls back
+        }),
+      }));
+      try {
+        const fresh = require('../../tools/lib/usage-adapters/opencode');
+        const warnings = [];
+        const recs = await fresh.read({
+          repoRoot: REPO,
+          worktrees: [],
+          storageDir: dir,
+          dbPath: dbPath(),
+          warnings,
+        });
+        expect(recs).toHaveLength(1);
+        expect(calls).toHaveLength(1);
+        expect(calls[0][0]).toBe('sqlite3');
+        expect(calls[0][2].shell).toBeUndefined();
+        expect(calls[0][2].timeout).toBe(5000);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toMatch(/sqlite3 CLI not found/);
+      } finally {
+        jest.dontMock('child_process');
+        jest.resetModules();
+      }
     });
   });
 
@@ -473,9 +503,6 @@ describe('opencode usage adapter', () => {
     });
 
     it('prices real default-rates models as computed-unverified, ignoring reported cost', async () => {
-      const models = require('../../tools/lib/default-rates.json').models;
-      const s = models['claude-sonnet-4-6'];
-      const g = models['gpt-5.4'];
       const recs = await adapter.readSession(fxSession('ses_normal'), OPTS);
       const rows = priceRecords(recs, {}, { verified: false });
       const sonnet = rows.find((r) => r.model === 'claude-sonnet-4-6');
@@ -483,10 +510,12 @@ describe('opencode usage adapter', () => {
       expect(sonnet.source).toBe('computed-unverified');
       expect(gpt.source).toBe('computed-unverified');
       // sonnet: input 1000, 5m write 500, output 200 (reported cost 0.0123 is NOT used)
-      expect(sonnet.costUsd).toBeCloseTo((1000 * s.input + 500 * s.cacheWrite5m + 200 * s.output) / 1e6, 10);
+      // $/1M: sonnet-4-6 input 3, 5m write 3.75, output 15 -> 3000 + 1875 + 3000 = 7875 micro-dollars
+      expect(sonnet.costUsd).toBeCloseTo(0.007875, 10);
       expect(sonnet.costUsd).not.toBeCloseTo(0.0123, 6);
       // gpt-5.4: input 400, cacheRead 300, output 100 + reasoning 50
-      expect(gpt.costUsd).toBeCloseTo((400 * g.input + 300 * g.cacheRead + 150 * g.output) / 1e6, 10);
+      // $/1M: gpt-5.4 input 2.5, cacheRead 0.25, output 15 -> 1000 + 75 + 2250 = 3325 micro-dollars
+      expect(gpt.costUsd).toBeCloseTo(0.003325, 10);
     });
 
     it('a model id missing from the rates table prices as fallback', async () => {

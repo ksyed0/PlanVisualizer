@@ -29,8 +29,8 @@
  * OpenCode's documented message JSON; it is read from an optional `branch`,
  * `gitBranch` or `path.branch` field, and a session without one is skipped and
  * counted (so real sessions are skipped until a branch source is verified).
- * Messages are deduped across the whole read() call by message id + timestamp
- * + token counts (earliest session first, session id as tiebreak).
+ * Messages are deduped across the whole read() call by message id (timestamp +
+ * token counts when a message has no id) (earliest session first, session id as tiebreak).
  */
 
 const fs = require('fs');
@@ -118,7 +118,9 @@ const byTimeThenKey = (a, b) => {
 
 function fingerprint(m) {
   const u = m.usage;
-  return [m.id || '-', m.created, u.input, u.cacheRead, u.cacheWrite5m, u.output].join('|');
+  // A message id identifies the message however it was snapshotted (JSON file vs db row).
+  if (m.id) return `id:${m.id}`;
+  return ['fp', m.created, u.input, u.cacheRead, u.cacheWrite5m, u.output].join('|');
 }
 
 /** Turn parsed messages (already time-sorted) into UsageRecords, deduping via `seen`. */
