@@ -1,0 +1,28 @@
+{
+  "_synthetic": true,
+  "id": "msg_003",
+  "sessionID": "ses_normal",
+  "role": "assistant",
+  "time": {
+    "created": 1778061720000,
+    "completed": 1778061721000
+  },
+  "modelID": "gpt-5.4",
+  "providerID": "openai",
+  "mode": "build",
+  "path": {
+    "cwd": "/example/repo",
+    "root": "/example/repo"
+  },
+  "branch": "feature/example",
+  "cost": 0,
+  "tokens": {
+    "input": 400,
+    "output": 100,
+    "reasoning": 50,
+    "cache": {
+      "read": 300,
+      "write": 0
+    }
+  }
+}

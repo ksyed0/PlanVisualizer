@@ -1,0 +1,14 @@
+{
+  "_synthetic": true,
+  "id": "msg_001",
+  "sessionID": "ses_normal",
+  "role": "user",
+  "time": {
+    "created": 1778061600000
+  },
+  "path": {
+    "cwd": "/example/repo",
+    "root": "/example/repo"
+  },
+  "branch": "feature/example"
+}

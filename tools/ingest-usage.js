@@ -80,6 +80,7 @@ async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new D
     try {
       const stats = {};
       const records = await adapter.read({ sinceDate, repoRoot: root, cwd: root, stats });
+      for (const w of Array.isArray(stats.warnings) ? stats.warnings : []) result.warnings.push(`${name}: ${w}`);
       result.skipped.otherRepo += (stats.skippedOtherRepo || 0) + (stats.skippedNoCwd || 0);
       result.skipped.noBranch += stats.skippedNoBranch || 0;
       const rows = priceRecords(Array.isArray(records) ? records : [], config, { verified: adapter.verified });

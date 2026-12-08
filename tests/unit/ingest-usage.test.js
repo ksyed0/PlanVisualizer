@@ -173,6 +173,14 @@ describe('ingest', () => {
     expect(ledger()[0].costSource).toBe('computed-unverified');
   });
 
+  test('surfaces adapter stats.warnings (prefixed, per adapter, not duplicated)', async () => {
+    const a = fake('opencode', [], { stats: { warnings: ['sqlite3 CLI not found'] } });
+    const b = fake('pi', [], { stats: { warnings: ['w1', 'w2'] } });
+    const c = fake('codex', []);
+    const r = await run([a, b, c]);
+    expect(r.warnings).toEqual(['opencode: sqlite3 CLI not found', 'pi: w1', 'pi: w2']);
+  });
+
   test('aggregates skipped counts from adapter stats', async () => {
     const a = fake('claude-code', [], { stats: { skippedOtherRepo: 2, skippedNoCwd: 1, skippedNoBranch: 4 } });
     const r = await run([a]);
