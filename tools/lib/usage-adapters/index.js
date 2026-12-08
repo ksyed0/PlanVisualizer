@@ -10,11 +10,12 @@
 
 const claudeCode = require('./claude-code');
 const pi = require('./pi');
+const codex = require('./codex');
 const antigravity = require('./stubs/antigravity');
 const warp = require('./stubs/warp');
 
 // Extension point: add new adapters here (one entry per harness).
-const ADAPTERS = [claudeCode, pi, antigravity, warp];
+const ADAPTERS = [claudeCode, pi, codex, antigravity, warp];
 
 const MODES = ['native', 'otlp', 'off'];
 const DEFAULT_MODES = { 'claude-code': 'native' };

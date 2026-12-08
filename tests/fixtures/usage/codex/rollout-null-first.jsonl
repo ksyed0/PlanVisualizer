@@ -1,0 +1,8 @@
+{"_synthetic":true,"note":"SYNTHETIC fixture written from the spec description of the Codex rollout format; not a real session"}
+null
+
+not json
+{"timestamp":"2026-05-06T10:00:00.000Z","type":"session_meta","payload":{"id":"codex-sess-nullfirst","timestamp":"2026-05-06T10:00:00.000Z","cwd":"/example/repo","git":{"branch":"feature/example","commit_hash":"0000000"}}}
+{"timestamp":"2026-05-06T12:00:01.000Z","type":"turn_context","payload":{"cwd":"/example/repo","model":"gpt-5.3-codex"}}
+{"timestamp":"2026-05-06T12:00:02.000Z","type":"event_msg","payload":{"type":"token_count","info":null}}
+{"timestamp":"2026-05-06T12:01:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":70,"cached_input_tokens":0,"output_tokens":9,"reasoning_output_tokens":0,"total_tokens":79},"last_token_usage":{"input_tokens":70,"cached_input_tokens":0,"output_tokens":9,"reasoning_output_tokens":0,"total_tokens":79}}}}

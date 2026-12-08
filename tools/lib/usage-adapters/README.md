@@ -56,6 +56,25 @@ are `pi:<header id>`. The branch comes from the header's `gitBranch` / `branch`;
 sessions without one are skipped (`stats.skippedNoBranch`). Opt in with
 `costs.adapters.pi = "native"`.
 
+## codex `read(opts)`
+
+Unverified (synthetic fixtures). Scans `<CODEX_HOME or ~/.codex>/sessions/**/rollout-*.jsonl`
+(override with `sessionsDir`). One record per `token_count` turn (null `info` is
+ignored). `input = input_tokens - cached_input_tokens` (never negative),
+`cacheRead = cached_input_tokens`, `output = output_tokens` as-is (reasoning is
+believed to be included, so it is not added again), no cache-write bucket. The
+per-turn `last_token_usage` is the record when present, otherwise consecutive
+cumulative `total_token_usage` values are differenced; an unchanged cumulative
+total is a repeat and is skipped, so nothing double counts. Replayed events in
+forked rollouts are deduped by timestamp + token fingerprint across files
+(earliest start first, path as tiebreak). Session ids are `codex:<session_meta id>`;
+provider is `openai`. Assumed (unverified) locations: `cwd` and `git.branch` in
+`session_meta`'s `payload`, `model` in `turn_context`'s `payload`; sessions without
+a branch are skipped (`stats.skippedNoBranch`). Events lacking a timestamp are not
+fingerprinted, so a fork replaying them would double count. Model ids not in the
+rates table (e.g. `gpt-5-codex`) price as `fallback` unless mapped via
+`costs.modelRates`. Opt in with `costs.adapters.codex = "native"`.
+
 ## Stubs
 
 `stubs/antigravity.js` and `stubs/warp.js` are `{ verified: false, stub: true,

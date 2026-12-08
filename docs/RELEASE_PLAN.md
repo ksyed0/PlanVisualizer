@@ -5224,10 +5224,10 @@ Status: Planned
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1097: The Codex adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [ ] AC-1098: The Codex adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
-- [ ] AC-1099: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Codex adapter (spec AC 3a, 6).
-- [ ] AC-1100: Cached input is subtracted from input, `output_tokens` is used as-is (reasoning not added again), cumulative vs last token usage never double counts, and replayed events in a forked session are skipped.
+- [x] AC-1097: The Codex adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
+- [x] AC-1098: The Codex adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
+- [x] AC-1099: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Codex adapter (spec AC 3a, 6).
+- [x] AC-1100: Cached input is subtracted from input, `output_tokens` is used as-is (reasoning not added again), cumulative vs last token usage never double counts, and replayed events in a forked session are skipped.
 
 Definition of Done:
 
