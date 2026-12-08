@@ -20,20 +20,40 @@ function stripConflictMarkers(markdown) {
 const COST_LOG_REGEX =
   /^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(\S+)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|/;
 
+// Cells after Cost USD: Model | Provider | Harness | Cost Source (11-column rows).
+// A row is valid with 7 (legacy) or 11 columns; anything else is malformed but
+// still parsed as legacy from its first 7 fields.
+const NEW_COLUMN_COUNT = 4;
+
+function trailingCells(rest) {
+  // Only pipe-terminated cells count; text after the last pipe is not a cell.
+  const parts = rest.split('|');
+  parts.pop();
+  return parts.map((c) => c.trim());
+}
+
 function parseCostLog(markdown) {
   const rows = [];
   const lines = markdown.split('\n');
   for (const line of lines) {
     const m = line.match(COST_LOG_REGEX);
     if (!m) continue;
+    const cells = trailingCells(line.slice(m[0].length));
+    const isNew = cells.length === NEW_COLUMN_COUNT;
+    const sessionId = m[2];
     rows.push({
       date: m[1],
-      sessionId: m[2],
+      sessionId,
       branch: m[3],
       inputTokens: parseInt(m[4], 10),
       outputTokens: parseInt(m[5], 10),
       cacheReadTokens: parseInt(m[6], 10),
       costUsd: parseFloat(m[7]) || 0,
+      model: isNew ? cells[0] : 'unknown (legacy)',
+      provider: isNew ? cells[1] : 'anthropic',
+      harness: isNew ? cells[2] : 'claude-code',
+      costSource: isNew ? cells[3] : sessionId.endsWith('-est') ? 'estimated' : 'legacy',
+      malformed: cells.length !== 0 && !isNew,
     });
   }
   return rows;
@@ -77,19 +97,49 @@ function backfillUnattributed(rows, gitLog, opts = {}) {
   return result;
 }
 
+const SNAPSHOT_SOURCES = new Set(['legacy', 'estimated']);
+
+function totalTokens(row) {
+  return row.inputTokens + row.outputTokens + row.cacheReadTokens;
+}
+
+// Rows are cumulative snapshots keyed by (sessionId, model). The winner is the
+// row with the greatest total tokens (ties: later in file order); an
+// 'unmeasured' row never displaces a measured one. For monotonic cumulative
+// data this equals last-row-wins. Legacy/estimated rows keep last-row-wins
+// outright: the real ledger has non-monotonic legacy sequences (branch
+// back-fill rewrites), and the golden snapshot pins that behaviour. Legacy/estimated rows are dropped for any
+// session that also has a new-format row: the new rows are cumulative over the
+// whole transcript and subsume the legacy snapshot.
 function deduplicateSessions(rows) {
-  // The Stop hook fires on every turn, appending cumulative rows for the same session.
-  // Keep only the last row per session_id (the highest cumulative total).
-  const seen = new Map();
+  const hasNewRows = new Set();
   for (const row of rows) {
-    seen.set(row.sessionId, row);
+    if (!SNAPSHOT_SOURCES.has(row.costSource)) hasNewRows.add(row.sessionId);
   }
-  return Array.from(seen.values());
+  const winners = new Map();
+  for (const row of rows) {
+    if (SNAPSHOT_SOURCES.has(row.costSource) && hasNewRows.has(row.sessionId)) continue;
+    const key = `${row.sessionId}\u0000${row.model}`;
+    const cur = winners.get(key);
+    if (!cur) {
+      winners.set(key, row);
+      continue;
+    }
+    const curMeasured = cur.costSource !== 'unmeasured';
+    const rowMeasured = row.costSource !== 'unmeasured';
+    if (curMeasured !== rowMeasured) {
+      if (rowMeasured) winners.set(key, row);
+    } else if (SNAPSHOT_SOURCES.has(row.costSource) || totalTokens(row) >= totalTokens(cur)) {
+      winners.set(key, row);
+    }
+  }
+  return Array.from(winners.values());
 }
 
 function aggregateCostByBranch(rows) {
   const deduped = deduplicateSessions(rows);
   const agg = {};
+  const sessionIds = {};
   for (const row of deduped) {
     if (!agg[row.branch]) {
       agg[row.branch] = {
@@ -99,12 +149,14 @@ function aggregateCostByBranch(rows) {
         costUsd: 0,
         sessions: 0,
       };
+      sessionIds[row.branch] = new Set();
     }
     agg[row.branch].inputTokens += row.inputTokens;
     agg[row.branch].outputTokens += row.outputTokens;
     agg[row.branch].cacheReadTokens += row.cacheReadTokens;
     agg[row.branch].costUsd += row.costUsd;
-    agg[row.branch].sessions += 1;
+    sessionIds[row.branch].add(row.sessionId);
+    agg[row.branch].sessions = sessionIds[row.branch].size;
   }
   return agg;
 }
