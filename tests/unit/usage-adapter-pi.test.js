@@ -213,6 +213,62 @@ describe('pi usage adapter', () => {
     });
   });
 
+  describe('forked sessions across files', () => {
+    const turn = (id, ts, n) =>
+      JSON.stringify({
+        type: 'message',
+        id,
+        timestamp: ts,
+        message: { role: 'assistant', model: 'm', provider: 'anthropic', usage: { input: n, output: n } },
+      });
+    const header = (id, ts) =>
+      JSON.stringify({ type: 'session', id, timestamp: ts, cwd: '/example/repo', gitBranch: 'feature/x' });
+    const original = [
+      header('orig', '2026-05-06T10:00:00.000Z'),
+      turn('t1', '2026-05-06T10:01:00.000Z', 1),
+      turn('t2', '2026-05-06T10:02:00.000Z', 2),
+    ].join('\n');
+    const fork = [
+      header('fork', '2026-05-06T11:00:00.000Z'),
+      turn('t1', '2026-05-06T10:01:00.000Z', 1),
+      turn('t2', '2026-05-06T10:02:00.000Z', 2),
+      turn('t3', '2026-05-06T11:05:00.000Z', 3),
+    ].join('\n');
+
+    it('fork contributes only its new turn, whatever the listing order', async () => {
+      for (const [origName, forkName] of [
+        ['a.jsonl', 'z.jsonl'],
+        ['z.jsonl', 'a.jsonl'],
+      ]) {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
+        try {
+          fs.writeFileSync(path.join(dir, origName), original);
+          fs.writeFileSync(path.join(dir, forkName), fork);
+          const recs = await adapter.read({ repoRoot: '/example/repo', worktrees: [], sessionsDir: dir });
+          expect(recs.map((r) => [r.sessionId, r.tokens.input])).toEqual([
+            ['pi:orig', 1],
+            ['pi:orig', 2],
+            ['pi:fork', 3],
+          ]);
+        } finally {
+          fs.rmSync(dir, { recursive: true, force: true });
+        }
+      }
+    });
+
+    it('same start time: file name breaks the tie deterministically', async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
+      try {
+        fs.writeFileSync(path.join(dir, 'b.jsonl'), original.replace('orig', 'second'));
+        fs.writeFileSync(path.join(dir, 'a.jsonl'), original.replace('orig', 'first'));
+        const recs = await adapter.read({ repoRoot: '/example/repo', worktrees: [], sessionsDir: dir });
+        expect(recs.map((r) => r.sessionId)).toEqual(['pi:first', 'pi:first']);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe('detect / env override', () => {
     const saved = process.env.PI_CODING_AGENT_DIR;
     afterEach(() => {
@@ -221,18 +277,30 @@ describe('pi usage adapter', () => {
     });
     it('uses <PI_CODING_AGENT_DIR>/sessions', async () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-detect-'));
-      process.env.PI_CODING_AGENT_DIR = dir;
-      expect(adapter.detect('/x')).toBe(false);
-      fs.mkdirSync(path.join(dir, 'sessions', 'p'), { recursive: true });
-      fs.copyFileSync(fx('session-normal.jsonl'), path.join(dir, 'sessions', 'p', 's.jsonl'));
-      expect(adapter.detect('/x')).toBe(true);
-      const recs = await adapter.read({ repoRoot: '/example/repo', worktrees: [] });
-      expect(recs).toHaveLength(3);
-      fs.rmSync(dir, { recursive: true, force: true });
+      try {
+        process.env.PI_CODING_AGENT_DIR = dir;
+        expect(adapter.detect('/x')).toBe(false);
+        fs.mkdirSync(path.join(dir, 'sessions', 'p'), { recursive: true });
+        fs.copyFileSync(fx('session-normal.jsonl'), path.join(dir, 'sessions', 'p', 's.jsonl'));
+        expect(adapter.detect('/x')).toBe(true);
+        const recs = await adapter.read({ repoRoot: '/example/repo', worktrees: [] });
+        expect(recs).toHaveLength(3);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     });
-    it('defaults to ~/.pi/agent/sessions when unset', () => {
+    it('defaults to ~/.pi/agent/sessions (under the home dir) when unset', () => {
       delete process.env.PI_CODING_AGENT_DIR;
-      expect(typeof adapter.detect('/x')).toBe('boolean');
+      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-home-'));
+      const spy = jest.spyOn(os, 'homedir').mockReturnValue(home);
+      try {
+        expect(adapter.detect('/x')).toBe(false);
+        fs.mkdirSync(path.join(home, '.pi', 'agent', 'sessions'), { recursive: true });
+        expect(adapter.detect('/x')).toBe(true);
+      } finally {
+        spy.mockRestore();
+        fs.rmSync(home, { recursive: true, force: true });
+      }
     });
   });
 

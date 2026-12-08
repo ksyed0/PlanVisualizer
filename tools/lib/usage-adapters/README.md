@@ -51,7 +51,7 @@ Unverified (synthetic fixtures). Scans `<PI_CODING_AGENT_DIR or ~/.pi/agent>/ses
 (override with `sessionsDir`). One record per assistant message and per
 `compaction` entry with usage; `cacheWrite` maps to the 5m bucket; `cost.total`
 (> 0) is carried as `reportedCostUsd` (never used for pricing). Repeated turns
-in branched sessions are deduped by timestamp + token fingerprint. Session ids
+in branched sessions, and turns copied into a forked session file, are deduped (sessions are read earliest-start first, path as tiebreak, sharing one fingerprint set per `read()`; fork semantics unverified) by timestamp + token fingerprint. Session ids
 are `pi:<header id>`. The branch comes from the header's `gitBranch` / `branch`;
 sessions without one are skipped (`stats.skippedNoBranch`). Opt in with
 `costs.adapters.pi = "native"`.

@@ -77,7 +77,7 @@ async function eachEntry(file, fn) {
  * `measured: false` record so pricing reports the session as unmeasured.
  * @returns {Promise<object[]>} UsageRecord[]
  */
-async function readSession(file, { sessionId, branch = null, date } = {}) {
+async function readSession(file, { sessionId, branch = null, date, seen } = {}) {
   const sessionDate = date || todayUtc();
   const base = {
     harness: 'pi',
@@ -101,8 +101,8 @@ async function readSession(file, { sessionId, branch = null, date } = {}) {
   if (!file || !fs.existsSync(file)) return unmeasured();
 
   const records = [];
-  const seenIds = new Set();
-  const seenFingerprints = new Set();
+  // `seen` is shared across files by read() so forked sessions that copy earlier turns count them once.
+  const { ids: seenIds, fps: seenFingerprints } = seen || { ids: new Set(), fps: new Set() };
   let lastModel = null;
   let lastProvider = 'unknown';
   try {
@@ -207,6 +207,7 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, sessionsDir, stats } 
   const root = repoRoot || cwd || repoRootFor(process.cwd());
   const trees = worktrees || listWorktrees(root);
   const records = [];
+  const eligible = [];
 
   for (const file of walk(sessionsDir || sessionsRoot())) {
     const meta = await readSessionMeta(file);
@@ -235,9 +236,22 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, sessionsDir, stats } 
       continue;
     }
 
+    eligible.push({ file, meta, date });
+  }
+
+  // Deterministic order (earliest start first, file path as tiebreak) so the original
+  // session keeps its turns and a fork only contributes the turns it adds.
+  eligible.sort((a, b) => {
+    const ta = a.meta.timestamp || a.date;
+    const tb = b.meta.timestamp || b.date;
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return a.file < b.file ? -1 : a.file > b.file ? 1 : 0;
+  });
+  const seen = { ids: new Set(), fps: new Set() };
+  for (const { file, meta, date } of eligible) {
     st.sessions++;
     const nativeId = meta.id || path.basename(file, '.jsonl');
-    records.push(...(await readSession(file, { sessionId: `pi:${nativeId}`, branch: meta.branch, date })));
+    records.push(...(await readSession(file, { sessionId: `pi:${nativeId}`, branch: meta.branch, date, seen })));
   }
   return records;
 }
