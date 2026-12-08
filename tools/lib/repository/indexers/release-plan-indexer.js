@@ -3,6 +3,17 @@ const fs = require('fs');
 const { parseReleasePlan } = require('../../parse-release-plan');
 const { createTryInsert } = require('../insert-helper');
 
+const DONE_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** True when `value` is a real calendar date written as YYYY-MM-DD. */
+function isValidIsoDate(value) {
+  const m = DONE_DATE_RE.exec(value || '');
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
 /**
  * Index docs/RELEASE_PLAN.md into SQLite using parseReleasePlan() as the
  * canonical entity extractor. Phase C.5 (EPIC-0042): the previous AST-based
@@ -88,6 +99,22 @@ function indexReleasePlan({ index, markdown, rel }) {
           counts.acs++;
           acPos++;
         }
+      }
+    }
+    for (const s of stories) {
+      if (s.status !== 'Done') continue;
+      if (!s.doneDate) {
+        warnings.push({
+          code: 'story-done-missing-donedate',
+          entityId: s.id,
+          message: `Done story ${s.id} has no DoneDate: (stamp YYYY-MM-DD when closing)`,
+        });
+      } else if (!isValidIsoDate(s.doneDate)) {
+        warnings.push({
+          code: 'story-donedate-invalid',
+          entityId: s.id,
+          message: `Story ${s.id} has DoneDate "${s.doneDate}", expected a real YYYY-MM-DD date`,
+        });
       }
     }
     for (const t of tasks) {

@@ -1,7 +1,9 @@
 'use strict';
 
 const { loadRates } = require('./pricing');
-const { deduplicateSessions } = require('./parse-cost-log');
+const { deduplicateSessions, aggregateDirectCostByBranch } = require('./parse-cost-log');
+const { tshirtPoints } = require('./tshirt');
+const { isValidDateString, isoWeekFromDateString, quantile } = require('./iso-week');
 
 function computeProjectedCost(estimate, hoursMap, rate) {
   const hours = hoursMap[estimate];
@@ -473,7 +475,143 @@ function effectiveCostMultiplier(model, baseline, mix, rates, factors = DEFAULT_
   return Number.isFinite(out) ? out : null;
 }
 
+// US-0290 (ENH-0008): $/story-point for Done stories with real, directly
+// attributed cost. `directCostByBranch` is aggregateDirectCostByBranch output
+// (never the spread cost from attributeAICosts). Exclusion precedence:
+// no-donedate -> no-points -> no-branch -> shared-branch -> no-real-cost.
+function computeCostPerPoint(stories, directCostByBranch, config) {
+  // Same claim counting as attributeAICosts (BUG-0217): over ALL stories, any status.
+  const claims = {};
+  for (const s of stories) {
+    if (s.branch) claims[s.branch] = (claims[s.branch] || 0) + 1;
+  }
+  const perStory = [];
+  const excluded = [];
+  for (const s of stories) {
+    if (s.status !== 'Done') continue;
+    const reason = (() => {
+      if (!isValidDateString(s.doneDate)) return 'no-donedate';
+      if (!(tshirtPoints(s.estimate, config) > 0)) return 'no-points';
+      if (!s.branch) return 'no-branch';
+      if (claims[s.branch] > 1) return 'shared-branch';
+      const cost = directCostByBranch && directCostByBranch[s.branch];
+      if (!cost || !(cost.costUsd > 0)) return 'no-real-cost';
+      return null;
+    })();
+    if (reason) {
+      excluded.push({ storyId: s.id, reason });
+      continue;
+    }
+    const points = tshirtPoints(s.estimate, config);
+    const costUsd = directCostByBranch[s.branch].costUsd;
+    perStory.push({
+      storyId: s.id,
+      epicId: s.epicId,
+      doneDate: s.doneDate,
+      points,
+      costUsd,
+      costPerPoint: _r6(costUsd / points),
+    });
+  }
+  return { perStory, excluded };
+}
+
+// US-0291: weekly median and interquartile band of costPerPoint, bucketed by
+// ISO week of doneDate. Weeks with n < 3 are lowSample (no band is drawn).
+function costPerPointByWeek(perStory) {
+  const byWeek = new Map();
+  for (const s of perStory) {
+    const week = isoWeekFromDateString(s.doneDate);
+    if (!week || !Number.isFinite(s.costPerPoint)) continue;
+    if (!byWeek.has(week)) byWeek.set(week, []);
+    byWeek.get(week).push(s.costPerPoint);
+  }
+  const weeks = Array.from(byWeek.keys())
+    .sort()
+    .map((week) => {
+      const v = byWeek.get(week).sort((a, b) => a - b);
+      return {
+        week,
+        n: v.length,
+        median: _r6(quantile(v, 0.5)),
+        p25: _r6(quantile(v, 0.25)),
+        p75: _r6(quantile(v, 0.75)),
+        lowSample: v.length < 3,
+      };
+    });
+  return { weeks, plottedWeeks: weeks.filter((w) => !w.lowSample).length };
+}
+
+// US-0291: per-epic $/point = sum(cost)/sum(points) over qualifying stories
+// (not a mean of ratios). null below 3 qualifying stories or zero points.
+// trend compares with the previous (by latest doneDate) epic that has a value;
+// flat within +/-10%.
+function costPerPointByEpic(perStory, epics) {
+  const rows = [];
+  for (const epic of epics || []) {
+    const mine = perStory.filter((s) => s.epicId === epic.id);
+    if (mine.length === 0) continue;
+    const cost = mine.reduce((a, s) => a + s.costUsd, 0);
+    const points = mine.reduce((a, s) => a + s.points, 0);
+    const avg = mine.length >= 3 && points > 0 ? _r6(cost / points) : null;
+    const dates = mine.map((s) => s.doneDate).filter(Boolean);
+    rows.push({
+      epicId: epic.id,
+      title: epic.title,
+      qualifying: mine.length,
+      avgCostPerPoint: avg,
+      latestDoneDate: dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null,
+      trend: null,
+    });
+  }
+  rows.sort((a, b) => {
+    if (a.latestDoneDate === b.latestDoneDate) return 0;
+    if (a.latestDoneDate === null) return 1;
+    if (b.latestDoneDate === null) return -1;
+    return a.latestDoneDate < b.latestDoneDate ? -1 : 1;
+  });
+  let prev = null;
+  for (const row of rows) {
+    if (row.avgCostPerPoint === null) continue;
+    if (prev !== null) {
+      const ratio = row.avgCostPerPoint / prev;
+      row.trend = Math.abs(ratio - 1) <= 0.1 ? 'flat' : ratio > 1 ? 'up' : 'down';
+    }
+    prev = row.avgCostPerPoint;
+  }
+  return rows;
+}
+
+const EXCLUSION_REASONS = ['no-donedate', 'no-points', 'no-branch', 'shared-branch', 'no-real-cost'];
+
+// US-0291: everything the Costs tab needs for the $/point trend. Reads only
+// the plan, the live ledger rows and config (never snapshots/.history).
+function buildCostPerPoint({ stories = [], epics = [], costRows = [], config = {} } = {}) {
+  const direct = aggregateDirectCostByBranch(costRows);
+  const { perStory, excluded } = computeCostPerPoint(stories, direct, config);
+  const { weeks, plottedWeeks } = costPerPointByWeek(perStory);
+  const excludedByReason = Object.fromEntries(EXCLUSION_REASONS.map((r) => [r, 0]));
+  for (const e of excluded) excludedByReason[e.reason] += 1;
+  return {
+    perStory,
+    excluded,
+    weeks,
+    plottedWeeks,
+    epics: costPerPointByEpic(perStory, epics),
+    totals: {
+      done: stories.filter((s) => s.status === 'Done').length,
+      plotted: perStory.length,
+      excludedByReason,
+    },
+  };
+}
+
 module.exports = {
+  buildCostPerPoint,
+  costPerPointByEpic,
+  isValidDateString,
+  computeCostPerPoint,
+  costPerPointByWeek,
   aggregateBySession,
   buildSessionTimeline,
   buildCostHistory,

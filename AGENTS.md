@@ -292,6 +292,8 @@ Lesson Encoded: [Yes — see docs/LESSONS.md | No]
 ```
 
 > **Rule:** No story may be worked on unless it meets the DOR. No story may be closed unless it meets the DOD. The release plan is a living document — keep it current.
+>
+> **Closing step:** when a story's `Status:` moves to `Done`, also stamp `DoneDate: YYYY-MM-DD` (the merge or completion date) in the story block, before `Dependencies:`. `npm run plan:lint` warns on `story-done-missing-donedate` and `story-donedate-invalid`.
 
 ### 10. Test Case Management
 

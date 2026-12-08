@@ -72,3 +72,4 @@ Types: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `style`, `perf`
 - [ ] **Before any `git stash` or branch-switch:** commit `docs/AI_COST_LOG.md` first (`git add docs/AI_COST_LOG.md && git commit -m "chore: sync AI_COST_LOG before branch-switch"`). Rows trapped in stashes are orphaned and never reach develop — see BUG-0252 / L-0051.
 - [ ] Coverage verified above 80%
 - [ ] All stories shipped this session show `Status: Done` with all ACs checked in `docs/RELEASE_PLAN.md` (fixes BUG-0182)
+- [ ] Every story moved to `Done` this session has a `DoneDate: YYYY-MM-DD` line in `docs/RELEASE_PLAN.md` (`npm run plan:lint` warns on `story-done-missing-donedate`; ENH-0008 uses it for the cost-per-point trend)

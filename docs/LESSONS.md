@@ -1380,3 +1380,51 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** Never partially edit a conflict-marker line by hand (e.g. deleting `>>>>>>>` character-by-character to "tidy" the line) — always either run `git mergetool`/accept-ours/accept-theirs cleanly, or delete the _entire_ marker line in one edit. When a markdown table is also a data source consumed by a parser, add a lint rule asserting the table is free of conflict-marker substrings; don't rely on visual review to catch it, since `> > > > > > > ` reads as cosmetic noise rather than a data-loss bug at a glance.
 
 **Date:** 2026-06-30
+
+---
+
+## L-0098: Dedupe usage records on the API request identity (`message.id`/`requestId`), not the transcript line `uuid` @agent:Conductor
+
+**Context:** Session 67, 2026-12-08 (ENH-0007, PR #1209). The Claude Code transcript adapter first deduplicated records by the transcript line `uuid`. A `uuid` identifies one line in a transcript file, while `message.id`/`requestId` identifies the API response the usage belongs to, so the same billed request can appear under more than one line (for example across resumed or replayed transcripts) and be counted twice.
+
+**Fix:** Dedupe key changed to `message.id`/`requestId`. Past ledger rows were deliberately not restated (user decision: correcting the method going forward matters more than historical accuracy).
+
+**Prevention:** When de-duplicating usage or billing records, key on the identity of the billed event (the provider's request/response id), never on a storage-layer id such as a line or row uuid. When changing a dedupe key, state explicitly whether history is restated and record the decision.
+
+**Date:** 2026-12-08
+
+---
+
+## L-0099: Build the data-quality lint and a dry-run backfill before the chart that depends on the field @agent:Conductor
+
+**Context:** Session 67, 2026-12-08 (ENH-0008). The cost-per-point trend buckets stories by `DoneDate:`, but the close process never required that field: 215 of 238 Done stories had none. The first end-to-end read of real data therefore plotted 0 stories. The backfill (`tools/backfill-donedate.js`) could resolve 139 dates from merged PRs and left 77 unresolved, and shared feature branches would stamp identical dates on many stories, so a blind `--write` was unsafe.
+
+**Fix:** Added `story-done-missing-donedate` / `story-donedate-invalid` `plan:lint` warnings, a DoneDate stamping step in the close checklist, a backfill that is dry-run by default, and a thin-data state on the chart that says why nothing is plotted instead of drawing a misleading line. The `--write` run was left for the user to approve after reviewing the dry-run.
+
+**Prevention:** Before building a metric on a field, measure how many records actually carry it. Ship the lint (warning tier first) and a dry-run-by-default backfill with the metric, and make the UI state "N plotted, M excluded, and why". Bulk edits to the plan file need user review of the dry-run output first.
+
+**Date:** 2026-12-08
+
+---
+
+## L-0100: Re-check the ID registry on `develop` immediately before registering a plan's tasks @agent:Conductor
+
+**Context:** Session 67, 2026-12-07/08. The ENH-0008 plan was drafted while ENH-0007 was still being built. By the time EPIC-0051 was registered, `TASK-0071..TASK-0094` had been taken by ENH-0007, so the plan's task numbering had to be moved to `TASK-0095..TASK-0105` (and the plan's Plan Task to TASK ID map recorded in the epic).
+
+**Fix:** Re-read `docs/ID_REGISTRY.md` on `develop`, renumbered, and recorded the map in the EPIC-0051 description.
+
+**Prevention:** When two plans are in flight, treat IDs written into a plan as provisional until the registration task (Plan Task 0) runs, and re-check the registry on `develop` at that moment. Keep a Plan Task to TASK ID table in the epic so the plan and the plan file stay traceable after renumbering.
+
+**Date:** 2026-12-08
+
+---
+
+## L-0101: Jest finds no tests inside a worktree under `.claude/`; run it with a throwaway config @agent:Conductor
+
+**Context:** Session 67, 2026-12-08. `jest.config.js` ignores `/\.claude/` paths (BUG-0265) so stale worktrees do not leak phantom tests. A worktree itself lives under `.claude/worktrees/`, so `npx jest` inside it reports "No tests found". A fresh worktree also has no `node_modules` (`npm ci` fixes that), and the first run of the Claude Code adapter test can exceed the default 5 s timeout on a machine with a large `~/.claude` tree.
+
+**Fix:** Run the suite with a temporary config outside the repo that spreads `jest.config.js` and sets `rootDir` to the worktree, `testPathIgnorePatterns: ['/node_modules/']` and `modulePathIgnorePatterns: []`, plus `--testTimeout=60000` if a timeout appears. Result at close: 3444/3444 passing, 91.54% statements, 83.11% branches, 91.81% functions, 93.12% lines.
+
+**Prevention:** Do not edit the repo's ignore patterns to work around this (it would re-open BUG-0265). Keep the throwaway config in the scratchpad.
+
+**Date:** 2026-12-08

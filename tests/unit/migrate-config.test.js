@@ -63,6 +63,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
           adapters: {},
           modelRates: {},
+          tshirtPoints: {},
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
@@ -130,6 +131,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
           adapters: {},
           modelRates: {},
+          tshirtPoints: {},
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
@@ -189,6 +191,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
           tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
           adapters: {},
           modelRates: {},
+          tshirtPoints: {},
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
@@ -227,6 +230,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
           tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
           adapters: {},
           modelRates: {},
+          tshirtPoints: {},
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
@@ -312,5 +316,29 @@ describe('migrate-config: ENH-0007 costs blocks', () => {
     expect(cfg.costs.autoIngest).toBe(false);
     migratePlanVisualizerConfig(f);
     expect(fs.readFileSync(f, 'utf8')).toBe(once);
+  });
+});
+
+describe('migrate-config: costs.tshirtPoints (US-0288)', () => {
+  test('adds empty costs.tshirtPoints without altering existing keys, idempotently', () => {
+    const f = path.join(tmpDir(), 'plan-visualizer.config.json');
+    fs.writeFileSync(f, JSON.stringify({ costs: { hourlyRate: 150, tshirtHours: { XS: 2, M: 9 } } }));
+    const r = migratePlanVisualizerConfig(f);
+    expect(r.additions).toContain('costs.tshirtPoints');
+    const once = fs.readFileSync(f, 'utf8');
+    const cfg = JSON.parse(once);
+    expect(cfg.costs.tshirtPoints).toEqual({});
+    expect(cfg.costs.hourlyRate).toBe(150);
+    expect(cfg.costs.tshirtHours.M).toBe(9);
+    migratePlanVisualizerConfig(f);
+    expect(fs.readFileSync(f, 'utf8')).toBe(once);
+  });
+
+  test('preserves a user-set costs.tshirtPoints', () => {
+    const f = path.join(tmpDir(), 'plan-visualizer.config.json');
+    fs.writeFileSync(f, JSON.stringify({ costs: { tshirtPoints: { M: 4 } } }));
+    const r = migratePlanVisualizerConfig(f);
+    expect(r.additions).not.toContain('costs.tshirtPoints');
+    expect(JSON.parse(fs.readFileSync(f, 'utf8')).costs.tshirtPoints).toEqual({ M: 4 });
   });
 });

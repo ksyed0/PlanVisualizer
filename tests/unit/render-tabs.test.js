@@ -1263,3 +1263,110 @@ describe('renderCostsTab — US-0278 cost-by-model integration', () => {
     expect(squash(stripped)).toBe(squash(renderCostsTab(base)));
   });
 });
+
+describe('renderCostsTab — US-0291 cost-per-point section (TASK-0105)', () => {
+  const { renderCostsTab, renderCostPerPointSection } = require('../../tools/lib/render-tabs');
+  const { renderScripts } = require('../../tools/lib/render-scripts');
+  const base = {
+    stories: [],
+    bugs: [],
+    epics: [],
+    costs: { _totals: { costUsd: 0, inputTokens: 0, outputTokens: 0 }, _bugs: {} },
+    costHistory: {},
+  };
+  const zeroReasons = { 'no-donedate': 0, 'no-points': 0, 'no-branch': 0, 'shared-branch': 0, 'no-real-cost': 0 };
+  const rich = {
+    perStory: [],
+    excluded: [],
+    plottedWeeks: 2,
+    weeks: [
+      { week: '2026-W48', n: 4, median: 1.5, p25: 1.2, p75: 1.9, lowSample: false },
+      { week: '2026-W49', n: 3, median: 2.5, p25: 2.0, p75: 3.0, lowSample: false },
+      { week: '2026-W50', n: 1, median: 9.9, p25: 9.9, p75: 9.9, lowSample: true },
+    ],
+    epics: [
+      { epicId: 'EPIC-1', title: 'A <b>', qualifying: 5, avgCostPerPoint: 1.0, trend: null },
+      { epicId: 'EPIC-2', title: 'B', qualifying: 4, avgCostPerPoint: 1.5, trend: 'up' },
+      { epicId: 'EPIC-3', title: 'C', qualifying: 4, avgCostPerPoint: 1.0, trend: 'down' },
+      { epicId: 'EPIC-4', title: 'D', qualifying: 4, avgCostPerPoint: 1.02, trend: 'flat' },
+      { epicId: 'EPIC-5', title: 'E', qualifying: 2, avgCostPerPoint: null, trend: null },
+    ],
+    totals: { done: 20, plotted: 8, excludedByReason: { ...zeroReasons, 'no-donedate': 12 } },
+  };
+
+  it('is omitted entirely without data.costPerPoint', () => {
+    expect(renderCostsTab(base)).not.toContain('cost-per-point');
+    expect(renderCostPerPointSection(undefined)).toBe('');
+  });
+
+  it('renders canvas, series and init script when >= 2 weeks plotted; band excluded for low-sample weeks', () => {
+    const html = renderCostsTab({ ...base, costPerPoint: rich });
+    expect(html).toContain('<canvas id="chart-cost-per-point">');
+    expect(html).toContain('function initCostPerPointChart()');
+    expect(html).toContain('"labels":["2026-W48","2026-W49","2026-W50"]');
+    expect(html).toContain('"median":[1.5,2.5,null]');
+    expect(html).toContain('"p25":[1.2,2,null]');
+    expect(html).toContain('"p75":[1.9,3,null]');
+    expect(html).toContain('"low":[null,null,9.9]');
+    expect(html).not.toContain('the trend appears as more accumulate');
+    expect(html).toContain('Plotted 8 of 20 Done stories');
+    expect(html).toContain('no-donedate 12, no-points 0, no-branch 0, shared-branch 0, no-real-cost 0');
+    expect(html).toContain("billed to the last row's branch");
+    expect(html).toContain('cost dated after the completion week still counts toward the story');
+  });
+
+  it('renders epic table: dash below 3 stories, arrows, escaped titles', () => {
+    const html = renderCostPerPointSection(rich);
+    expect(html).toContain('A &lt;b&gt;');
+    expect(html).not.toContain('A <b>');
+    const row = (id) => html.match(new RegExp(`<tr data-epic="${id}">.*?</tr>`))[0];
+    expect(row('EPIC-5')).toContain('>–<');
+    expect(row('EPIC-2')).toContain('▲');
+    expect(row('EPIC-3')).toContain('▼');
+    expect(row('EPIC-4')).toContain('►');
+    expect(row('EPIC-1')).toContain('$1.00');
+    expect(row('EPIC-1')).not.toMatch(/[▲▼►]/);
+  });
+
+  it('thin-data: message with real numbers, no canvas, no script, caption present', () => {
+    const thin = {
+      ...rich,
+      plottedWeeks: 1,
+      epics: [],
+      totals: {
+        done: 238,
+        plotted: 5,
+        excludedByReason: { ...zeroReasons, 'no-donedate': 216, 'no-branch': 12, 'no-real-cost': 5 },
+      },
+    };
+    const html = renderCostsTab({ ...base, costPerPoint: thin });
+    expect(html).toContain(
+      '5 of 238 Done stories have real attributed cost and a completion date; the trend appears as more accumulate.',
+    );
+    expect(html).not.toContain('<canvas id="chart-cost-per-point"');
+    expect(html).not.toContain('initCostPerPointChart');
+    expect(html).toContain('no-donedate 216, no-points 0, no-branch 12, shared-branch 0, no-real-cost 5');
+  });
+
+  it('zero-data and partial input render without throwing or NaN', () => {
+    const html = renderCostPerPointSection({});
+    expect(html).toContain('0 of 0 Done stories have real attributed cost');
+    expect(html).not.toMatch(/NaN|undefined/);
+    expect(() => renderCostPerPointSection({ weeks: null, epics: null, totals: null })).not.toThrow();
+  });
+
+  it('script-breaking text in week labels cannot close the script tag', () => {
+    const evil = {
+      ...rich,
+      weeks: [{ week: '</script><x>', n: 4, median: 1, p25: 1, p75: 1, lowSample: false }, ...rich.weeks],
+    };
+    const html = renderCostPerPointSection(evil);
+    expect(html).not.toContain('</script><x>');
+    expect(html).toContain('\\u003c/script>');
+  });
+
+  it('switchTab initialises the chart when the costs tab opens', () => {
+    const js = renderScripts({ epics: [], stories: [] });
+    expect(js).toContain("name === 'costs' && typeof initCostPerPointChart === 'function'");
+  });
+});

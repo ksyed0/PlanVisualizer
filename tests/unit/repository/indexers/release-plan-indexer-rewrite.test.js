@@ -121,3 +121,60 @@ describe('release-plan-indexer rewrite — parseReleasePlan as canonical extract
     expect(taskIds).toEqual(['TASK-0001']);
   });
 });
+
+describe('release-plan-indexer DoneDate lint (US-0289 / TASK-0098)', () => {
+  const { classify } = require('../../../../tools/lib/repository/validation');
+  let root, repo;
+  const plan = (storyBody) =>
+    `
+\`\`\`
+EPIC-0001: E
+Status: In Progress
+\`\`\`
+\`\`\`
+US-0001 (EPIC-0001): S
+Priority: High (P1)
+Estimate: M
+${storyBody}
+\`\`\`
+`;
+  const run = (body) => {
+    ({ root, repo } = setup(plan(body)));
+    return indexReleasePlan({ index: repo.index, markdown: repo.markdown, rel: 'docs/RELEASE_PLAN.md' }).warnings;
+  };
+  const codes = (w) => w.map((x) => x.code).filter((c) => c.startsWith('story-'));
+
+  afterEach(() => {
+    Repository._reset();
+    if (root) fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  test('Done story without DoneDate warns once', () => {
+    const w = run('Status: Done');
+    expect(codes(w)).toEqual(['story-done-missing-donedate']);
+    expect(w.find((x) => x.code === 'story-done-missing-donedate').entityId).toBe('US-0001');
+  });
+
+  test('impossible calendar date warns invalid only', () => {
+    expect(codes(run('Status: Done\nDoneDate: 2026-13-45'))).toEqual(['story-donedate-invalid']);
+  });
+
+  test('non-ISO text and a non-leap Feb 29 are invalid', () => {
+    expect(codes(run('Status: Done\nDoneDate: 12/07/2026'))).toEqual(['story-donedate-invalid']);
+    Repository._reset();
+    fs.rmSync(root, { recursive: true, force: true });
+    expect(codes(run('Status: Done\nDoneDate: 2026-02-29'))).toEqual(['story-donedate-invalid']);
+  });
+
+  test('valid date and non-Done stories produce no DoneDate warning', () => {
+    expect(codes(run('Status: Done\nDoneDate: 2026-12-07'))).toEqual([]);
+    Repository._reset();
+    fs.rmSync(root, { recursive: true, force: true });
+    expect(codes(run('Status: In Progress'))).toEqual([]);
+  });
+
+  test('both codes classify as warning', () => {
+    expect(classify({ code: 'story-done-missing-donedate' })).toBe('warning');
+    expect(classify({ code: 'story-donedate-invalid' })).toBe('warning');
+  });
+});

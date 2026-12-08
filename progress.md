@@ -2743,3 +2743,50 @@ Pricing audit + ENH-0007 update:
 **Blockers:** None.
 
 **Next Session (68):** No specific handoff queued. Candidate backlog: ENH-0006 (per-turn/per-tool token attribution), ENH-0008 (cost trend chart + $/point metric), ENH-0013/0014/0015 (OTel / graphify / session trace viewer) — all logged in `docs/ENHANCEMENTS.md`, none yet scheduled.
+
+---
+
+## Session 67 (continued) — 2026-12-04/08 (ENH-0007 shipped; ENH-0008 cost-per-point implemented on branch)
+
+### What Was Done
+
+**ENH-0007 (EPIC-0050) fully merged to `develop`** as PRs #1197 (docs) and #1200-#1209. US-0274..US-0286 and US-0281 Done (DoneDate 2026-12-07).
+
+- Pricing module plus `default-rates.json` (multi-model, dated rates); 11-column ledger (Model, Provider, Harness, Cost Source); Claude Code adapter; cost-by-model and cost-by-harness tables on the Costs tab.
+- Adapter registry with repo filter; `cost:record`; `cost:ingest`; adapters for Pi, Codex, OpenCode, Grok Build, Factory, OTLP and Gemini (all unverified, off by default, synthetic fixtures).
+- Replay-window dedupe fix; final-review fixes (unknown-model labelling, hook skipped when `claude-code=otlp`, parse-safe ledger cells).
+- #1209 follow-ups: Claude transcript dedupe key changed from `uuid` to `message.id`/`requestId` (past ledger rows not restated, user decision); AC-1119 drift badge via sidecar `docs/.cost-reported.json` (badge only when every record of a session has a reported cost; `costs.driftTolerance` default 0.15 plus $0.05 floor; Cost by Model table only).
+
+**ENH-0016** (rate-table currency check, 30-day staleness ask, guided refresh preserving dated history) logged as Backlog in `docs/ENHANCEMENTS.md`, with Opus review recommendations folded in (merged in #1197).
+
+**ENH-0008 (EPIC-0051) implemented on `feature/ENH-0008-cost-per-point`**, 11 plan tasks (TASK-0095..TASK-0105, US-0288..US-0291, AC-1120..AC-1131). Not yet pushed or merged.
+
+| Story   | Deliverable                                                                                            | Status      |
+| ------- | ------------------------------------------------------------------------------------------------------ | ----------- |
+| US-0288 | `tools/lib/tshirt.js`, importable `generate-plan.js`, `costs.*` config passthrough                     | Done        |
+| US-0289 | `plan:lint` DoneDate warnings, close-checklist docs, `tools/backfill-donedate.js` (dry-run by default) | In Progress |
+| US-0290 | Direct non-estimated per-branch cost, `computeCostPerPoint`                                            | Done        |
+| US-0291 | ISO-week series (median/IQR, n>=3), per-epic Avg $/point, Costs tab chart and thin-data state          | Done        |
+
+US-0289 stays In Progress: AC-1125 is open until `backfill-donedate.js --write` is run (dry-run: 139 proposed, 77 unresolved). The `--write` run was NOT executed and awaits user approval, because shared feature branches would stamp identical dates on many stories.
+
+**Real-data result today:** 238 Done stories, 0 plotted (215 lack a DoneDate), so the Costs tab shows the thin-data message until the backfill runs.
+
+**Docs updated at close:** `docs/RELEASE_PLAN.md` (US-0288/0290/0291 Done with DoneDate 2026-12-08 and ACs checked; US-0289 In Progress; EPIC-0050 and EPIC-0051 In Progress; TASK-0079..0094 and TASK-0095..0105 Done; DoneDate added to US-0281, the only EPIC-0050 Done story missing it), `docs/ENHANCEMENTS.md` (ENH-0007 Shipped, ENH-0008 In Progress with detail), `docs/LESSONS.md` (L-0098..L-0101), `docs/ID_REGISTRY.md` (Lesson next L-0102), `MIGRATION_LOG.md`, `PROMPT_LOG.md`, `MEMORY.md` plus `docs/memory/sessions/2026-12-08-session-67-multi-harness-cost-and-cost-per-point.md` and the `cost-attribution` topic.
+
+### Test Results
+
+Run in this worktree at close with a temporary Jest config (see L-0101): **155 suites, 3444/3444 tests passing**. Coverage: 91.54% statements, 83.11% branches, 91.81% functions, 93.12% lines (gate 80/70/80/80). `npx prettier --check .` clean; `npm run check:ids` in sync; `npm run plan:lint` 0 errors, 215 warnings (all `story-done-missing-donedate`, expected until the backfill runs).
+
+### Errors / Blockers
+
+- `chart.js` dist is missing in this worktree, so `generate-plan.js` was not run end to end locally; CI will cover it.
+- With the default 5 s Jest timeout, `usage-adapter-claude-code.test.js` "read() returns no records..." timed out once locally on a cold run; it passes with `--testTimeout=60000`. Likely environmental (large local `~/.claude` tree); worth a look if it flakes in CI.
+- Deferred minors (ENH-0008): backfill swallows `gh` errors as `no-merged-pr`; CRLF and subdirectory edge cases; median line breaks at low-sample weeks; chart colours not re-themed on theme toggle; `computeCompletion` unknown size is now 0 points instead of 1.
+
+### Next Session
+
+1. Review the `backfill-donedate.js` dry-run, then run `--write` and close US-0289 (then EPIC-0051).
+2. Open the ENH-0008 PR to `develop` (branch is behind `develop` by version-bump commits; rebase first).
+3. Verify unverified adapters when real harness samples exist (US-0287, TASK-0071..TASK-0078).
+4. Implement ENH-0016.

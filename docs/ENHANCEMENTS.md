@@ -204,7 +204,7 @@ The Stop hook writes one row per session — a single bag of tokens with no brea
 ## ENH-0007 — Multi-model pricing + Model dimension in cost log
 
 **Surface:** AI cost pipeline (`tools/capture-cost.js`, `tools/lib/compute-costs.js`, `plan-visualizer.config.json`)
-**Status:** In Progress
+**Status:** Shipped (US-0274..US-0286, Session 67, 2026-12-07; US-0287 real-sample adapter verification pending)
 **Epic:** EPIC-0050
 **Origin:** Session telemetry review (2026-06-05)
 
@@ -350,7 +350,8 @@ Implication: rate-card swaps need an effective-cost adjustment when the tokenize
 ## ENH-0008 — Cost trend chart + cost-per-unit-of-work metric
 
 **Surface:** Dashboard (Costs tab) + `tools/lib/compute-costs.js`
-**Status:** Backlog
+**Status:** In Progress (US-0288, US-0290, US-0291 Done 2026-12-08; US-0289 open until `tools/backfill-donedate.js --write` is run, Session 67)
+**Epic:** EPIC-0051
 **Origin:** Session telemetry review (2026-06-05)
 
 **Opportunity:**

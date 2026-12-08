@@ -3,6 +3,10 @@ const {
   computeProjectedCost,
   attributeAICosts,
   attributeBugCosts,
+  computeCostPerPoint,
+  costPerPointByWeek,
+  costPerPointByEpic,
+  buildCostPerPoint,
   cacheHitRatio,
   computeCacheHitSeries,
   rollupCostByModel,
@@ -777,5 +781,288 @@ describe('resolveTokenizerFactors', () => {
       'claude-5': 1.2,
       other: 2,
     });
+  });
+});
+
+describe('computeCostPerPoint (US-0290)', () => {
+  const st = (id, o = {}) => ({
+    id,
+    epicId: 'EPIC-1',
+    status: 'Done',
+    estimate: 'M',
+    branch: `feature/${id}`,
+    doneDate: '2026-12-01',
+    ...o,
+  });
+  const cost = (usd) => ({ costUsd: usd, sessions: 1 });
+
+  it('qualifies one story and reports each exclusion reason exactly once', () => {
+    const stories = [
+      st('US-1'),
+      st('US-2', { doneDate: null }),
+      st('US-3', { estimate: 'XXL' }),
+      st('US-4', { branch: '' }),
+      st('US-5', { branch: 'feature/shared' }),
+      st('US-6', { branch: 'feature/shared' }),
+      st('US-7'),
+      st('US-8', { status: 'In Progress' }),
+    ];
+    const direct = { 'feature/US-1': cost(12), 'feature/shared': cost(50), 'feature/other': cost(9) };
+    const out = computeCostPerPoint(stories, direct, {});
+    expect(out.perStory).toEqual([
+      { storyId: 'US-1', epicId: 'EPIC-1', doneDate: '2026-12-01', points: 3, costUsd: 12, costPerPoint: 4 },
+    ]);
+    expect(out.excluded).toEqual([
+      { storyId: 'US-2', reason: 'no-donedate' },
+      { storyId: 'US-3', reason: 'no-points' },
+      { storyId: 'US-4', reason: 'no-branch' },
+      { storyId: 'US-5', reason: 'shared-branch' },
+      { storyId: 'US-6', reason: 'shared-branch' },
+      { storyId: 'US-7', reason: 'no-real-cost' },
+    ]);
+  });
+
+  it('a Done story sharing a branch with a Retired/Superseded story is still shared-branch; the other is not listed', () => {
+    const stories = [
+      st('US-1', { branch: 'feature/x' }),
+      st('US-2', { branch: 'feature/x', status: 'Retired' }),
+      st('US-3', { branch: 'feature/y' }),
+      st('US-4', { branch: 'feature/y', status: 'Superseded' }),
+    ];
+    const out = computeCostPerPoint(stories, { 'feature/x': cost(5), 'feature/y': cost(5) }, {});
+    expect(out.perStory).toEqual([]);
+    expect(out.excluded).toEqual([
+      { storyId: 'US-1', reason: 'shared-branch' },
+      { storyId: 'US-3', reason: 'shared-branch' },
+    ]);
+  });
+
+  it('treats malformed or impossible doneDate as no-donedate (checked first)', () => {
+    const stories = [
+      st('US-1', { doneDate: '2026-02-30' }),
+      st('US-2', { doneDate: '12/01/2026', estimate: '' }),
+      st('US-3', { doneDate: '2026-12-01T10:00' }),
+    ];
+    const out = computeCostPerPoint(stories, {}, {});
+    expect(out.excluded.map((e) => e.reason)).toEqual(['no-donedate', 'no-donedate', 'no-donedate']);
+  });
+
+  it('zero-cost branch is no-real-cost; override points apply; empty input is safe', () => {
+    const zero = computeCostPerPoint([st('US-1')], { 'feature/US-1': cost(0) }, {});
+    expect(zero.excluded).toEqual([{ storyId: 'US-1', reason: 'no-real-cost' }]);
+    const o = computeCostPerPoint([st('US-1')], { 'feature/US-1': cost(12) }, { costs: { tshirtPoints: { M: 4 } } });
+    expect(o.perStory[0].costPerPoint).toBe(3);
+    expect(computeCostPerPoint([], {}, {})).toEqual({ perStory: [], excluded: [] });
+  });
+});
+
+describe('costPerPointByWeek (US-0291)', () => {
+  const ps = (doneDate, costPerPoint) => ({
+    storyId: 'x',
+    epicId: 'E',
+    doneDate,
+    points: 1,
+    costUsd: costPerPoint,
+    costPerPoint,
+  });
+
+  it('summarises one week of [1,2,3,4] as median 2.5, p25 1.75, p75 3.25', () => {
+    const out = costPerPointByWeek([1, 2, 3, 4].map((v) => ps('2026-12-02', v)));
+    expect(out.weeks).toEqual([{ week: '2026-W49', n: 4, median: 2.5, p25: 1.75, p75: 3.25, lowSample: false }]);
+    expect(out.plottedWeeks).toBe(1);
+  });
+
+  it('marks n < 3 as lowSample, sorts chronologically across year end, counts plotted weeks', () => {
+    const rows = [
+      ps('2027-01-04', 5),
+      ps('2027-01-04', 6),
+      ps('2027-01-04', 7),
+      ps('2026-12-28', 1),
+      ps('2027-01-01', 2),
+      ps('2026-12-29', 3),
+    ];
+    const out = costPerPointByWeek(rows);
+    expect(out.weeks.map((w) => [w.week, w.n, w.lowSample])).toEqual([
+      ['2026-W53', 3, false],
+      ['2027-W01', 3, false],
+    ]);
+    expect(out.plottedWeeks).toBe(2);
+    const thin = costPerPointByWeek([ps('2026-12-02', 1), ps('2026-12-03', 2)]);
+    expect(thin.weeks[0].lowSample).toBe(true);
+    expect(thin.plottedWeeks).toBe(0);
+  });
+
+  it('ignores malformed dates and returns empty for empty input', () => {
+    expect(costPerPointByWeek([ps('bogus', 1), ps(null, 2)])).toEqual({ weeks: [], plottedWeeks: 0 });
+    expect(costPerPointByWeek([])).toEqual({ weeks: [], plottedWeeks: 0 });
+  });
+});
+
+describe('costPerPointByEpic (US-0291)', () => {
+  const mk = (epicId, doneDate, costUsd, points = 1) => ({
+    storyId: `${epicId}-${doneDate}-${costUsd}`,
+    epicId,
+    doneDate,
+    points,
+    costUsd,
+    costPerPoint: costUsd / points,
+  });
+  const epics = [
+    { id: 'E-A', title: 'A' },
+    { id: 'E-B', title: 'B' },
+    { id: 'E-C', title: 'C' },
+    { id: 'E-D', title: 'D' },
+    { id: 'E-EMPTY', title: 'Empty' },
+  ];
+
+  it('orders by latest doneDate and sets flat/up arrows vs the previous valued epic', () => {
+    const per = [
+      ...[2, 2, 2].map((c, i) => mk('E-A', `2026-11-0${i + 1}`, c)),
+      ...[2.1, 2.1, 2.1].map((c, i) => mk('E-B', `2026-11-1${i}`, c)),
+      ...[3, 3, 3].map((c, i) => mk('E-C', `2026-11-2${i}`, c)),
+    ];
+    const out = costPerPointByEpic(per, [epics[2], epics[0], epics[1], epics[4]]);
+    expect(out.map((r) => [r.epicId, r.avgCostPerPoint, r.trend])).toEqual([
+      ['E-A', 2, null],
+      ['E-B', 2.1, 'flat'],
+      ['E-C', 3, 'up'],
+    ]);
+    expect(out[2]).toMatchObject({ title: 'C', qualifying: 3, latestDoneDate: '2026-11-22' });
+  });
+
+  it('reports down arrows; thin epics are listed with null and do not break the arrow chain', () => {
+    const per = [
+      ...[4, 4, 4].map((c, i) => mk('E-A', `2026-11-0${i + 1}`, c)),
+      mk('E-B', '2026-11-15', 9),
+      mk('E-B', '2026-11-16', 9),
+      ...[2, 2, 2].map((c, i) => mk('E-C', `2026-11-2${i}`, c)),
+    ];
+    const out = costPerPointByEpic(per, epics);
+    expect(out.map((r) => [r.epicId, r.avgCostPerPoint, r.trend])).toEqual([
+      ['E-A', 4, null],
+      ['E-B', null, null],
+      ['E-C', 2, 'down'],
+    ]);
+  });
+
+  it('uses sum(cost)/sum(points), not a mean of ratios, and never emits NaN for zero points', () => {
+    const out = costPerPointByEpic(
+      [mk('E-A', '2026-11-01', 10, 5), mk('E-A', '2026-11-02', 1, 1), mk('E-A', '2026-11-03', 1, 1)],
+      epics,
+    );
+    expect(out[0].avgCostPerPoint).toBeCloseTo(12 / 7, 5);
+    const zero = costPerPointByEpic(
+      [mk('E-A', '2026-11-01', 1, 0), mk('E-A', '2026-11-02', 1, 0), mk('E-A', '2026-11-03', 1, 0)],
+      epics,
+    );
+    expect(zero[0].avgCostPerPoint).toBeNull();
+    expect(JSON.stringify(zero)).not.toContain('NaN');
+  });
+
+  it('is empty with no qualifying stories or no epics; nulls-last ordering on missing dates', () => {
+    expect(costPerPointByEpic([], epics)).toEqual([]);
+    expect(costPerPointByEpic([mk('E-A', '2026-11-01', 1)], undefined)).toEqual([]);
+    const out = costPerPointByEpic([mk('E-A', null, 1), mk('E-B', '2026-11-01', 1)], epics);
+    expect(out.map((r) => r.epicId)).toEqual(['E-B', 'E-A']);
+  });
+});
+
+describe('buildCostPerPoint (US-0291)', () => {
+  const { parseCostLog } = require('../../tools/lib/parse-cost-log');
+  const row = (sid, branch, cost, src = 'computed', tok = 100) =>
+    `| 2026-12-01 | ${sid} | ${branch} | ${tok} | 10 | 0 | ${cost} | claude-opus-4-8 | anthropic | claude-code | ${src} |`;
+  const st = (id, o = {}) => ({
+    id,
+    epicId: 'E-1',
+    status: 'Done',
+    estimate: 'M',
+    branch: `feature/${id}`,
+    doneDate: '2026-12-02',
+    ...o,
+  });
+  const epics = [{ id: 'E-1', title: 'One' }];
+
+  it('plotted plus excluded-by-reason always sums to the Done count; spread cost is never used', () => {
+    const stories = [
+      st('US-1'),
+      st('US-2'),
+      st('US-3'),
+      st('US-4', { doneDate: null }),
+      st('US-5', { estimate: '' }),
+      st('US-6', { branch: '' }),
+      st('US-7', { branch: 'feature/shared' }),
+      st('US-8', { branch: 'feature/shared' }),
+      st('US-9', { branch: 'feature/est-only' }),
+      st('US-10', { status: 'In Progress' }),
+    ];
+    const costRows = parseCostLog(
+      [
+        row('a', 'feature/US-1', 6),
+        row('b', 'feature/US-2', 9),
+        row('c', 'feature/US-3', 12),
+        row('d', 'feature/shared', 50),
+        row('e-est', 'feature/est-only', 0.4, 'estimated'),
+        row('f', 'feature/unclaimed', 300),
+      ].join('\n'),
+    );
+    const out = buildCostPerPoint({ stories, epics, costRows, config: {} });
+    expect(out.totals.done).toBe(9);
+    expect(out.totals.plotted).toBe(3);
+    expect(out.totals.excludedByReason).toEqual({
+      'no-donedate': 1,
+      'no-points': 1,
+      'no-branch': 1,
+      'shared-branch': 2,
+      'no-real-cost': 1,
+    });
+    const sum = out.totals.plotted + Object.values(out.totals.excludedByReason).reduce((a, b) => a + b, 0);
+    expect(sum).toBe(out.totals.done);
+    expect(out.perStory.map((p) => p.costPerPoint)).toEqual([2, 3, 4]);
+    expect(out.plottedWeeks).toBe(1);
+    expect(out.weeks).toHaveLength(1);
+    expect(out.epics[0]).toMatchObject({ epicId: 'E-1', qualifying: 3, avgCostPerPoint: 3 });
+  });
+
+  it('with no DoneDate values nothing is plotted and weeks are empty', () => {
+    const stories = [st('US-1', { doneDate: null }), st('US-2', { doneDate: '' })];
+    const out = buildCostPerPoint({ stories, epics, costRows: parseCostLog(row('a', 'feature/US-1', 5)), config: {} });
+    expect(out.totals).toEqual({
+      done: 2,
+      plotted: 0,
+      excludedByReason: { 'no-donedate': 2, 'no-points': 0, 'no-branch': 0, 'shared-branch': 0, 'no-real-cost': 0 },
+    });
+    expect(out.weeks).toEqual([]);
+    expect(out.plottedWeeks).toBe(0);
+    expect(out.epics).toEqual([]);
+  });
+
+  it('zero stories, zero rows and omitted args do not throw or produce NaN', () => {
+    const out = buildCostPerPoint({ stories: [], epics: [], costRows: [], config: {} });
+    expect(out.totals.done).toBe(0);
+    expect(JSON.stringify(buildCostPerPoint())).not.toContain('NaN');
+  });
+
+  it('exactly one qualifying week yields a thin-data shape (plottedWeeks below 2) without NaN', () => {
+    const stories = [st('US-1'), st('US-2'), st('US-3')];
+    const costRows = parseCostLog(
+      [row('a', 'feature/US-1', 3), row('b', 'feature/US-2', 3), row('c', 'feature/US-3', 3)].join('\n'),
+    );
+    const out = buildCostPerPoint({ stories, epics, costRows, config: {} });
+    expect(out.plottedWeeks).toBe(1);
+    expect(JSON.stringify(out)).not.toContain('NaN');
+  });
+
+  it('a story with only -est cost is excluded, while a real row on a branch also holding an -est row counts', () => {
+    const stories = [st('US-1'), st('US-2')];
+    const costRows = parseCostLog(
+      [
+        row('a-est', 'feature/US-1', 0.5, 'estimated'),
+        row('b', 'feature/US-2', 6),
+        row('b-est', 'feature/US-2', 0.5, 'estimated'),
+      ].join('\n'),
+    );
+    const out = buildCostPerPoint({ stories, epics, costRows, config: {} });
+    expect(out.excluded).toEqual([{ storyId: 'US-1', reason: 'no-real-cost' }]);
+    expect(out.perStory[0].costUsd).toBe(6);
   });
 });

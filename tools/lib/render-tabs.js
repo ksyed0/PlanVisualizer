@@ -1749,6 +1749,97 @@ function renderCostByModelTable(rollups, multiplierBasis) {
     </div>`;
 }
 
+// ENH-0008 / US-0291: cost-per-point trend section for the Costs tab.
+const CPP_REASONS = ['no-donedate', 'no-points', 'no-branch', 'shared-branch', 'no-real-cost'];
+const CPP_ARROWS = { up: '▲', down: '▼', flat: '►' };
+
+function cppUsd(v) {
+  return Number.isFinite(v) ? `$${v.toFixed(2)}` : '–';
+}
+
+// Safe to embed in an inline <script>: no raw '<' can close the tag.
+function cppJson(v) {
+  return JSON.stringify(v).replace(/</g, '\\u003c');
+}
+
+function renderCostPerPointEpicTable(epicRows) {
+  if (!epicRows.length) return '';
+  const rows = epicRows
+    .map((r) => {
+      const hasAvg = Number.isFinite(r.avgCostPerPoint);
+      const trend = hasAvg && CPP_ARROWS[r.trend] ? r.trend : '';
+      return `<tr data-epic="${esc(r.epicId)}"><td class="px-3 py-2">${esc(r.epicId)} ${esc(r.title || '')}</td><td class="px-3 py-2 text-right">${hasAvg ? cppUsd(r.avgCostPerPoint) : '–'}</td><td class="px-3 py-2 text-right">${Number(r.qualifying) || 0}</td><td class="px-3 py-2 text-center" data-trend="${esc(trend)}">${trend ? CPP_ARROWS[trend] : ''}</td></tr>`;
+    })
+    .join('');
+  return `<div id="cpp-epics" class="scroll-table" style="margin-top:12px">
+      <table class="w-full text-left text-sm border-collapse">
+        <thead class="text-xs uppercase"><tr><th class="px-3 py-2">Epic</th><th class="px-3 py-2 text-right">Avg $/point</th><th class="px-3 py-2 text-right">Stories</th><th class="px-3 py-2 text-center">Trend</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>`;
+}
+
+function renderCostPerPointScript(weeks) {
+  const d = {
+    labels: weeks.map((w) => w.week),
+    median: weeks.map((w) => (w.lowSample ? null : w.median)),
+    p25: weeks.map((w) => (w.lowSample ? null : w.p25)),
+    p75: weeks.map((w) => (w.lowSample ? null : w.p75)),
+    low: weeks.map((w) => (w.lowSample ? w.median : null)),
+  };
+  return `<script>
+  var _cppData = ${cppJson(d)};
+  function initCostPerPointChart() {
+    var el = document.getElementById('chart-cost-per-point');
+    if (!el || typeof Chart === 'undefined') return;
+    var cs = getComputedStyle(document.documentElement);
+    function tok(v, fb) { var r = cs.getPropertyValue(v).trim(); return r || fb; }
+    var tc = tok('--clr-chart-text', '') || tok('--text-dim', 'oklch(78% 0.012 95)');
+    var gc = document.documentElement.getAttribute('data-theme') === 'dark' ? 'oklch(100% 0 0 / 0.07)' : 'oklch(88% 0.010 95)';
+    var accent = tok('--plan-accent', 'oklch(62% 0.19 268)');
+    var mute = tok('--text-mute', 'oklch(78% 0.012 95)');
+    var fontSans = tok('--font-sans', "'Inter Tight',sans-serif");
+    var d = _cppData;
+    new Chart(el, {
+      type: 'line',
+      data: { labels: d.labels, datasets: [
+        { label: 'p25', data: d.p25, borderColor: 'transparent', backgroundColor: 'transparent', pointRadius: 0, fill: false },
+        { label: 'p25-p75 band', data: d.p75, borderColor: 'transparent', backgroundColor: accent, pointRadius: 0, fill: '-1', spanGaps: false },
+        { label: 'Median $/point', data: d.median, borderColor: accent, backgroundColor: accent, borderWidth: 2, pointRadius: 3, tension: 0.3, fill: false, spanGaps: false },
+        { label: 'Low-sample weeks (n<3)', data: d.low, borderColor: mute, backgroundColor: mute, showLine: false, pointRadius: 3, fill: false }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: tc, font: { family: fontSans, size: 12 }, pointStyle: 'circle', usePointStyle: true, filter: function(i) { return i.text !== 'p25'; } } } },
+        scales: { x: { ticks: { color: tc }, grid: { color: gc } }, y: { beginAtZero: true, ticks: { color: tc }, grid: { color: gc }, title: { display: true, text: '$ per story point', color: tc } } } }
+    });
+  }
+  </script>`;
+}
+
+function renderCostPerPointSection(costPerPoint) {
+  if (!costPerPoint) return '';
+  const weeks = Array.isArray(costPerPoint.weeks) ? costPerPoint.weeks : [];
+  const epicRows = Array.isArray(costPerPoint.epics) ? costPerPoint.epics : [];
+  const totals = costPerPoint.totals || {};
+  const done = Number(totals.done) || 0;
+  const plotted = Number(totals.plotted) || 0;
+  const byReason = totals.excludedByReason || {};
+  const thin = (Number(costPerPoint.plottedWeeks) || 0) < 2;
+
+  const excludedText = CPP_REASONS.map((code) => `${code} ${Number(byReason[code]) || 0}`).join(', ');
+  const caption = `<p id="cpp-caption" style="font-size:11px;color:var(--text-mute);margin-top:8px">Plotted ${plotted} of ${done} Done ${done === 1 ? 'story' : 'stories'}; excluded by reason: ${excludedText}. Known limits: a session spanning several branches is billed to the last row's branch; cost dated after the completion week still counts toward the story.</p>`;
+  const body = thin
+    ? `<p id="cpp-thin" style="font-size:12px;color:var(--text-dim);font-style:italic;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px">${plotted} of ${done} Done stories have real attributed cost and a completion date; the trend appears as more accumulate.</p>`
+    : `<div style="height:250px;position:relative"><canvas id="chart-cost-per-point"></canvas></div>`;
+
+  return `<div id="cost-per-point" class="card-elev rounded-lg p-4 mb-4">
+    <div class="chart-header-rule"><span class="display-title">Cost per Story Point</span><span class="chart-subtitle">weekly median and p25-p75, by completion week</span></div>
+    ${body}
+    ${caption}
+    ${renderCostPerPointEpicTable(epicRows)}
+    ${thin ? '' : renderCostPerPointScript(weeks)}
+  </div>`;
+}
+
 function renderCostsTab(data, options = {}) {
   const t = data.costs._totals;
   const totalProjected = data.stories.reduce(
@@ -1867,6 +1958,7 @@ function renderCostsTab(data, options = {}) {
     ? renderCostByModelTable(data.modelCost.rollups, data.modelCost.basis) +
       renderCostByHarnessTable(data.modelCost.byHarness)
     : '';
+  const costPerPointSection = renderCostPerPointSection(data.costPerPoint);
 
   // ── Pre-compute bugs per epic (needed inside epicBlocks) ───────────────
   const _storyEpicMap = {};
@@ -2253,6 +2345,7 @@ function renderCostsTab(data, options = {}) {
     ${cacheHitTile}
     ${budgetSection}
     ${costByModelSection}
+    ${costPerPointSection}
     <div class="flex items-center justify-between mb-4 flex-shrink-0">
       <span class="text-sm text-slate-500 dark:text-slate-400">${data.stories.length} stories · ${data.bugs.length} bugs</span>
       <div class="flex gap-1">
@@ -3625,6 +3718,7 @@ module.exports = {
   renderTrendsTab,
   renderChartsTab,
   renderCostsTab,
+  renderCostPerPointSection,
   renderCostByModelTable,
   renderCostByHarnessTable,
   renderBugsTab,

@@ -1,6 +1,7 @@
 'use strict';
 
 const { computeAllRisk } = require('./compute-risk');
+const { tshirtPoints } = require('./tshirt');
 
 const fs = require('fs');
 const path = require('path');
@@ -108,7 +109,7 @@ function dedupeSnapshots(snapshots, windowMs = DEDUPE_WINDOW_MS) {
   return result;
 }
 
-function extractTrends(snapshots) {
+function extractTrends(snapshots, config) {
   if (snapshots.length < 2) {
     return null;
   }
@@ -155,17 +156,9 @@ function extractTrends(snapshots) {
     return overall;
   });
 
-  const tshirtPoints = { XS: 0.5, S: 1, M: 3, L: 5, XL: 8 };
   const velocity = snapshots.map((s) => {
     const stories = s.data.stories || [];
-    return stories
-      .filter((st) => st.status === 'Done')
-      .reduce((sum, st) => {
-        const est = st.estimate;
-        if (!est) return sum;
-        const upper = est.toUpperCase();
-        return sum + (tshirtPoints[upper] || 0);
-      }, 0);
+    return stories.filter((st) => st.status === 'Done').reduce((sum, st) => sum + tshirtPoints(st.estimate, config), 0);
   });
 
   const openBugs = snapshots.map((s) => {
@@ -227,19 +220,12 @@ function isoWeek(date) {
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-const TSHIRT_POINTS = { XS: 0.5, S: 1, M: 3, L: 5, XL: 8 };
-
-function snapshotCumulativeVelocity(snap) {
+function snapshotCumulativeVelocity(snap, config) {
   const stories = (snap.data && snap.data.stories) || [];
-  return stories
-    .filter((st) => st.status === 'Done')
-    .reduce((sum, st) => {
-      const est = (st.estimate || '').toUpperCase();
-      return sum + (TSHIRT_POINTS[est] || 0);
-    }, 0);
+  return stories.filter((st) => st.status === 'Done').reduce((sum, st) => sum + tshirtPoints(st.estimate, config), 0);
 }
 
-function velocityByWeek(snapshots) {
+function velocityByWeek(snapshots, config) {
   if (!snapshots || snapshots.length < 2) {
     return { labels: [], points: [], rollingAvg: [] };
   }
@@ -249,7 +235,7 @@ function velocityByWeek(snapshots) {
   for (const snap of snapshots) {
     if (!snap.generatedAt) continue;
     const week = isoWeek(new Date(snap.generatedAt));
-    const cumul = snapshotCumulativeVelocity(snap);
+    const cumul = snapshotCumulativeVelocity(snap, config);
     if (!weekMap.has(week) || cumul > weekMap.get(week).cumul) {
       weekMap.set(week, { week, cumul });
     }
