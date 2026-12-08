@@ -257,3 +257,20 @@ EPIC-0045 closed. 5 of 5 stories shipped. Full suite: 107 suites / 1596 tests pa
 ## US-0286 (OTLP-file adapter)
 
 `costs.adapters.<harness> = "otlp"` previously behaved as `off`; for `claude-code`, `codex`, `grok-build`, `gemini-cli` and `factory` it now enables OTLP-file ingest (opt-in, unverified). A value naming both `native` and `otlp` is rejected with a warning.
+
+## 2026-12-08 — ENH-0007 / ENH-0008 cost capture and cost-per-point (Session 67)
+
+**Files changed:** `tools/lib/pricing.js`, `tools/lib/default-rates.json`, `tools/lib/ledger-writer.js`, usage adapters under `tools/lib/usage-adapters/`, `tools/ingest-usage.js`, `tools/pv-cost-record.js`, `tools/lib/tshirt.js`, `tools/backfill-donedate.js`, `tools/lib/compute-costs.js`, `tools/generate-plan.js` (now importable), `tools/plan-lint.js` rules, `docs/AI_COST_LOG.md` header, `plan-visualizer.config.json` (`costs.*`).
+
+**Platforms affected:**
+
+- **Consumer installs (`install.sh` / `update.sh` / `migrate-config`)**: `docs/AI_COST_LOG.md` moves from 6 to 11 columns (Model, Provider, Harness, Cost Source); legacy rows still parse. New optional `costs.*` config keys (`modelRates`, `defaultModel`, `adapters`, `driftTolerance`, `tshirtPoints`) are passed through `loadConfig` and `migrate-config`. Consumer projects get rate changes only by upgrading `default-rates.json`.
+- **Non-Claude harnesses** (Pi, Codex, OpenCode, Grok Build, Factory, OTLP, Gemini): adapters ship unverified and off by default; they have only synthetic fixtures. Real-sample verification is tracked as US-0287 (TASK-0071..TASK-0078).
+- **Plan files in consumer projects**: `plan:lint` now warns (not errors) when a Done story has no or an invalid `DoneDate:`; the cost-per-point chart plots nothing until Done stories carry one. Run `node tools/backfill-donedate.js` (dry-run) then `--write` after review.
+- **New sidecar** `docs/.cost-reported.json` is written by `cost:ingest`; decide whether consumer repos should gitignore it.
+
+**Follow-ups:**
+
+- Run `backfill-donedate.js --write` on this repo's plan after reviewing the dry-run (139 proposed, 77 unresolved).
+- ENH-0016: rate-table currency check and guided refresh (Backlog).
+- Past ledger rows were not restated after the dedupe key change (`uuid` to `message.id`/`requestId`).
