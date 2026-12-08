@@ -378,3 +378,136 @@ describe('priceRecords', () => {
     expect(rows[0].costUsd).toBe(0.000009);
   });
 });
+
+describe('hardening: partial and malformed config', () => {
+  const partial = { provider: 'openai', input: 2, cacheRead: 0.1, output: 10 };
+
+  test('documented partial override (no cacheWrite fields) prices without NaN', () => {
+    const cfg = { costs: { modelRates: { 'gpt-x': partial } } };
+    const out = priceRecord(
+      rec({ provider: 'openai', model: 'gpt-x', tokens: { input: M, cacheRead: M, output: M } }),
+      cfg,
+    );
+    expect(out.costUsd).toBeCloseTo(12.1, 9);
+    expect(out.source).toBe('computed');
+  });
+
+  test('anthropic entry missing cacheWrite fields is unknown -> fallback, not NaN', () => {
+    const cfg = { costs: { modelRates: { 'a-x': { provider: 'anthropic', input: 1, cacheRead: 1, output: 1 } } } };
+    const out = priceRecord(rec({ model: 'a-x', tokens: { input: M } }), cfg);
+    expect(out).toEqual({ costUsd: 3, source: 'fallback' });
+  });
+
+  test.each([
+    ['NaN', NaN],
+    ['string', '2'],
+    ['negative', -1],
+  ])('non-finite/invalid rate (%s) -> fallback', (_n, bad) => {
+    const cfg = { costs: { modelRates: { bad: { ...partial, input: bad } } } };
+    const out = priceRecord(rec({ model: 'bad', tokens: { input: M } }), cfg);
+    expect(out).toEqual({ costUsd: 3, source: 'fallback' });
+    expect(Number.isNaN(out.costUsd)).toBe(false);
+  });
+
+  test('invalid longContext block is ignored, base rate used', () => {
+    const cfg = { costs: { modelRates: { lc: { ...partial, longContext: { overTokens: 'x', input: 5 } } } } };
+    const out = priceRecord(rec({ provider: 'openai', model: 'lc', tokens: { input: 500000 } }), cfg);
+    expect(out.costUsd).toBeCloseTo(1, 9);
+  });
+
+  test('null modelRates entry is skipped without throwing', () => {
+    const cfg = { costs: { modelRates: { nothing: null, 'claude-opus-5-5': null } } };
+    expect(() => loadRates(cfg)).not.toThrow();
+    expect(loadRates(cfg).models['claude-opus-5-5']).toBeDefined();
+    expect(priceRecord(rec({ model: 'nothing', tokens: { input: M } }), cfg).source).toBe('fallback');
+  });
+
+  test.each([
+    ['unknown id', 'does-not-exist'],
+    ['non-string', 42],
+  ])('defaultModel %s falls back to claude-sonnet-4-6 without throwing', (_n, dm) => {
+    const cfg = { costs: { defaultModel: dm } };
+    expect(loadRates(cfg).defaultModel).toBe('claude-sonnet-4-6');
+    expect(priceRecord(rec({ model: 'nope', tokens: { input: M } }), cfg)).toEqual({
+      costUsd: 3,
+      source: 'fallback',
+    });
+  });
+
+  test('malformed costs / modelRates containers do not throw', () => {
+    expect(() => loadRates({ costs: 'oops' })).not.toThrow();
+    expect(() => loadRates({ costs: { modelRates: [1, 2], serviceTierMultipliers: 5 } })).not.toThrow();
+  });
+
+  test('overriding the shipped default model with garbage still prices', () => {
+    const cfg = { costs: { modelRates: { 'claude-sonnet-4-6': { input: 'x' } } } };
+    expect(priceRecord(rec({ model: 'nope', tokens: { input: M } }), cfg)).toEqual({
+      costUsd: 3,
+      source: 'fallback',
+    });
+  });
+});
+
+describe('openai long-context cached rate (inferred 2x)', () => {
+  test('gpt-6.2-sol long-context cacheRead is 2x base (0.2)', () => {
+    const { models } = loadRates({});
+    expect(models['gpt-6.2-sol'].longContext.cacheRead).toBeCloseTo(0.2, 9);
+    expect(models['gpt-6.2-sol'].longContext._note).toMatch(/inferred/);
+    const out = priceRecord(
+      rec({ provider: 'openai', model: 'gpt-6.2-sol', tokens: { input: 100000, cacheRead: 200000 } }),
+      {},
+    );
+    expect(out.costUsd).toBeCloseTo((100000 * 4 + 200000 * 0.2) / M, 9);
+  });
+
+  test('models without a published cached rate use long-context input rate', () => {
+    const { models } = loadRates({});
+    expect(models['gpt-5.5-pro'].longContext.cacheRead).toBe(60);
+  });
+
+  test('every openai long-context block has cacheRead = 2x base cacheRead or input', () => {
+    const { models } = loadRates({});
+    for (const [id, r] of Object.entries(models)) {
+      if (r.provider !== 'openai' || !r.longContext) continue;
+      const expected = r.cacheRead === r.input ? r.longContext.input : r.cacheRead * 2;
+      expect(r.longContext.cacheRead).toBeCloseTo(expected, 9);
+      expect(id).toBeTruthy();
+    }
+  });
+
+  test('flash-lite guessed ids are marked unverified', () => {
+    const { models } = loadRates({});
+    expect(models['gemini-3.5-flash-lite']._note).toBe('id unverified');
+    expect(models['gemini-3.1-flash-lite']._note).toBe('id unverified');
+  });
+});
+
+describe('date handling and robustness', () => {
+  const t = { input: M };
+  const g = (date) => priceRecord(rec({ provider: 'google', model: 'gemini-3.8-flash', date, tokens: t }), {});
+
+  test('ISO timestamp date is normalised to YYYY-MM-DD', () => {
+    expect(g('2027-01-01T05:00:00Z').costUsd).toBeCloseTo(1.5, 9);
+    expect(g('2026-12-31T23:59:59Z').costUsd).toBeCloseTo(0.75, 9);
+  });
+
+  test.each([[undefined], [null], ['garbage'], ['']])('unusable date %p uses current (no validUntil) price', (d) => {
+    const out = g(d);
+    expect(out.costUsd).toBeCloseTo(1.5, 9);
+    expect(out.source).toBe('computed');
+  });
+
+  test('priceRecords skips null / non-object elements', () => {
+    const rows = priceRecords([null, undefined, 5, 'x', rec({ tokens: { input: M } })], {});
+    expect(rows).toHaveLength(1);
+    expect(rows[0].costUsd).toBe(3);
+  });
+
+  test('priceRecords loads rates once for the whole batch', () => {
+    const cfg = {};
+    let reads = 0;
+    Object.defineProperty(cfg, 'costs', { get: () => (reads++, {}) });
+    priceRecords([rec({ tokens: { input: 1 } }), rec({ tokens: { input: 2 } }), rec({ tokens: { input: 3 } })], cfg);
+    expect(reads).toBeLessThanOrEqual(2); // loadRates reads config.costs a bounded number of times, not per record
+  });
+});

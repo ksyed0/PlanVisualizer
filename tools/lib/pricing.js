@@ -4,10 +4,17 @@
  * pricing.js — the single place token cost is computed (ENH-0007 / US-0274).
  *
  * Rates are USD per 1M tokens, loaded from default-rates.json and overridden or
- * extended per model ID by config.costs.modelRates. A model ID maps to one Rate
- * or to an array of Rates with validFrom/validUntil (inclusive YYYY-MM-DD) so a
- * scheduled price change is modelled as two entries; the one valid on the
- * record's date is used.
+ * extended per model ID by config.costs.modelRates.
+ *
+ * Shape of `loadRates(config).models[id]`: `Rate | Rate[]`. A model ID maps to
+ * one Rate, or to an array of dated Rates (validFrom/validUntil, inclusive
+ * YYYY-MM-DD) so a scheduled price change is modelled as two entries; the one
+ * valid on the record's date is used. Consumers must wrap with `[].concat(...)`.
+ *
+ * Robustness: entries are normalised at load. Non-anthropic entries may omit
+ * cacheWrite5m/cacheWrite1h (default 0). An entry that is still not a full Rate
+ * of finite non-negative numbers is dropped, so its model is "unknown" and is
+ * priced at the default model with source 'fallback' (never NaN, never a throw).
  */
 
 const DEFAULT_RATES = require('./default-rates.json');
@@ -23,16 +30,68 @@ function leastTrusted(sources) {
   return SOURCE_TRUST_ORDER.find((s) => sources.includes(s)) || 'computed';
 }
 
-/** Merge shipped defaults with config.costs overrides. Tolerates a missing costs block. */
+function isPlainObject(v) {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function isRate(r) {
+  return TOKEN_KEYS.every((k) => Number.isFinite(r[k]) && r[k] >= 0);
+}
+
+/** Normalise one Rate entry; returns null when it is not a usable full Rate. */
+function normalizeEntry(entry) {
+  if (!isPlainObject(entry)) return null;
+  const rate = { ...entry };
+  if (rate.provider !== 'anthropic') {
+    if (rate.cacheWrite5m === undefined) rate.cacheWrite5m = 0;
+    if (rate.cacheWrite1h === undefined) rate.cacheWrite1h = 0;
+  }
+  if (!isRate(rate)) return null;
+  if (rate.longContext !== undefined) {
+    const lc = rate.longContext;
+    if (!isPlainObject(lc) || !Number.isFinite(lc.overTokens) || !isRate({ ...rate, ...lc })) {
+      delete rate.longContext;
+    }
+  }
+  return rate;
+}
+
+function normalizeModel(value) {
+  const entries = [].concat(value).map(normalizeEntry).filter(Boolean);
+  if (entries.length === 0) return null;
+  return Array.isArray(value) ? entries : entries[0];
+}
+
+/** Merge shipped defaults with config.costs overrides. Tolerates a missing/malformed costs block. */
 function loadRates(config) {
-  const costs = (config && config.costs) || {};
+  const costs = (config && isPlainObject(config.costs) && config.costs) || {};
+  const overrides = isPlainObject(costs.modelRates) ? costs.modelRates : {};
+
+  const raw = { ...DEFAULT_RATES.models };
+  for (const [id, value] of Object.entries(overrides)) {
+    if (value !== null && typeof value === 'object') raw[id] = value; // skip null / primitives
+  }
+  const models = {};
+  for (const [id, value] of Object.entries(raw)) {
+    const normalized = normalizeModel(value);
+    if (normalized) models[id] = normalized;
+  }
+  // Last-resort safety net: the shipped default model must always be resolvable.
+  if (!models[FALLBACK_DEFAULT_MODEL]) {
+    models[FALLBACK_DEFAULT_MODEL] = normalizeModel(DEFAULT_RATES.models[FALLBACK_DEFAULT_MODEL]);
+  }
+
+  const wanted = costs.defaultModel || DEFAULT_RATES.defaultModel;
+  const defaultModel =
+    typeof wanted === 'string' && Object.prototype.hasOwnProperty.call(models, wanted)
+      ? wanted
+      : FALLBACK_DEFAULT_MODEL;
+
+  const tiers = isPlainObject(costs.serviceTierMultipliers) ? costs.serviceTierMultipliers : {};
   return {
-    models: { ...DEFAULT_RATES.models, ...(costs.modelRates || {}) },
-    defaultModel: costs.defaultModel || DEFAULT_RATES.defaultModel || FALLBACK_DEFAULT_MODEL,
-    serviceTierMultipliers: {
-      ...DEFAULT_RATES.serviceTierMultipliers,
-      ...(costs.serviceTierMultipliers || {}),
-    },
+    models,
+    defaultModel,
+    serviceTierMultipliers: { ...DEFAULT_RATES.serviceTierMultipliers, ...tiers },
   };
 }
 
@@ -44,11 +103,23 @@ function tokensAreValid(tokens) {
   return !!tokens && TOKEN_KEYS.every((k) => isValidTokenCount(tokens[k]));
 }
 
-/** Pick the Rate entry valid on `date` for a model ID, or null if none is. */
+function normalizeDate(date) {
+  const d = String(date ?? '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+}
+
+/**
+ * Pick the Rate entry valid on `date` for a model ID. With no usable date, pick
+ * the current price (an entry with no validUntil). Null if none applies.
+ */
 function resolveRate(models, modelId, date) {
-  if (typeof modelId !== 'string' || !Object.prototype.hasOwnProperty.call(models, modelId)) return null;
+  if (typeof modelId !== 'string' || !Object.prototype.hasOwnProperty.call(models, modelId)) {
+    return null;
+  }
   const entries = [].concat(models[modelId]);
-  return entries.find((r) => (!r.validFrom || date >= r.validFrom) && (!r.validUntil || date <= r.validUntil)) || null;
+  const day = normalizeDate(date);
+  if (!day) return entries.find((r) => !r.validUntil) || entries[0];
+  return entries.find((r) => (!r.validFrom || day >= r.validFrom) && (!r.validUntil || day <= r.validUntil)) || null;
 }
 
 function selectTier(rate, tokens, granularity) {
@@ -74,15 +145,11 @@ function costOf(rate, tokens) {
   );
 }
 
-/**
- * Price one usage record. Per-request pricing only: long-context tiers key off
- * this single record's tokens. Returns unrounded USD.
- */
-function priceRecord(record, config, opts) {
+function priceWith(rates, record, opts) {
   if (!record || record.measured === false || !tokensAreValid(record.tokens)) {
     return { costUsd: 0, source: 'unmeasured' };
   }
-  const { models, defaultModel, serviceTierMultipliers } = loadRates(config);
+  const { models, defaultModel, serviceTierMultipliers } = rates;
   const sources = ['computed'];
 
   let rate = resolveRate(models, record.model, record.date);
@@ -98,16 +165,25 @@ function priceRecord(record, config, opts) {
   return { costUsd: costOf(tier, record.tokens) * multiplier, source: leastTrusted(sources) };
 }
 
+/**
+ * Price one usage record. Per-request pricing only: long-context tiers key off
+ * this single record's tokens. Returns unrounded USD.
+ */
+function priceRecord(record, config, opts) {
+  return priceWith(loadRates(config), record, opts);
+}
+
 function round6(n) {
   return Math.round(n * 1e6) / 1e6;
 }
 
 /** Price each record on its own, then aggregate to one row per (sessionId, model). */
 function priceRecords(records, config, opts) {
-  const { defaultModel } = loadRates(config);
+  const rates = loadRates(config);
   const rows = new Map();
   for (const r of Array.isArray(records) ? records : []) {
-    const model = typeof r.model === 'string' ? r.model : defaultModel;
+    if (!isPlainObject(r)) continue;
+    const model = typeof r.model === 'string' ? r.model : rates.defaultModel;
     const key = JSON.stringify([r.sessionId, model]);
     let row = rows.get(key);
     if (!row) {
@@ -124,7 +200,7 @@ function priceRecords(records, config, opts) {
       };
       rows.set(key, row);
     }
-    const priced = priceRecord(r, config, opts);
+    const priced = priceWith(rates, r, opts);
     row.costUsd += priced.costUsd;
     row.sources.push(priced.source);
     if (priced.source !== 'unmeasured') {

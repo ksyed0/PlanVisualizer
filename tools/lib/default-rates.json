@@ -152,7 +152,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 16,
-        "output": 60
+        "cacheRead": 0.8,
+        "output": 60,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-6.2-sol": {
@@ -166,7 +168,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 4,
-        "output": 15
+        "cacheRead": 0.2,
+        "output": 15,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-6.1-sol": {
@@ -180,7 +184,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 4,
-        "output": 15
+        "cacheRead": 0.2,
+        "output": 15,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-6.1-terra": {
@@ -194,7 +200,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 2,
-        "output": 7.5
+        "cacheRead": 0.1,
+        "output": 7.5,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-6-astra": {
@@ -208,7 +216,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 20,
-        "output": 75
+        "cacheRead": 2,
+        "output": 75,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-6-sol": {
@@ -222,7 +232,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 4,
-        "output": 15
+        "cacheRead": 0.4,
+        "output": 15,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-6-luna": {
@@ -236,7 +248,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 0.2,
-        "output": 0.75
+        "cacheRead": 0.02,
+        "output": 0.75,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.6-sol": {
@@ -250,7 +264,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 10,
-        "output": 45
+        "cacheRead": 1,
+        "output": 45,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.6-terra": {
@@ -264,7 +280,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 4,
-        "output": 18
+        "cacheRead": 0.4,
+        "output": 18,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.6-luna": {
@@ -278,7 +296,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 0.4,
-        "output": 1.8
+        "cacheRead": 0.04,
+        "output": 1.8,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.5": {
@@ -292,7 +312,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 10,
-        "output": 45
+        "cacheRead": 1,
+        "output": 45,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.4": {
@@ -306,7 +328,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 5,
-        "output": 22.5
+        "cacheRead": 0.5,
+        "output": 22.5,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.4-mini": {
@@ -338,7 +362,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 60,
-        "output": 270
+        "cacheRead": 60,
+        "output": 270,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.4-pro": {
@@ -352,7 +378,9 @@
       "longContext": {
         "overTokens": 272000,
         "input": 60,
-        "output": 270
+        "cacheRead": 60,
+        "output": 270,
+        "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
       }
     },
     "gpt-5.3-codex": {
@@ -452,7 +480,8 @@
       "cacheWrite1h": 0,
       "cacheRead": 0.03,
       "output": 2.5,
-      "tokenizer": "gemini"
+      "tokenizer": "gemini",
+      "_note": "id unverified"
     },
     "gemini-3.1-pro-preview": {
       "provider": "google",
@@ -476,7 +505,8 @@
       "cacheWrite1h": 0,
       "cacheRead": 0.025,
       "output": 1.5,
-      "tokenizer": "gemini"
+      "tokenizer": "gemini",
+      "_note": "id unverified"
     }
   }
 }
