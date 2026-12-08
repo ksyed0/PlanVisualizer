@@ -4,6 +4,7 @@
   "description": "Self-contained project dashboard for Claude Code projects",
   "scripts": {
     "test": "jest",
+    "cost:record": "node tools/pv-cost-record.js",
     "test:e2e": "jest --config jest.e2e.config.js",
     "playwright:e2e": "PLAYWRIGHT_E2E=true playwright test tests/e2e/dashboard-playwright.spec.js",
     "test:coverage": "jest --coverage",

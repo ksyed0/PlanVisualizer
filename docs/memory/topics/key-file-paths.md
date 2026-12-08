@@ -6,6 +6,7 @@
 | -------------------------------- | ------------------------------------------------ |
 | `tools/generate-plan.js`         | Main CLI, orchestrates everything                |
 | `tools/capture-cost.js`          | Claude Code stop hook                            |
+| `tools/pv-cost-record.js`        | `npm run cost:record` manual cost entry          |
 | `tools/lib/*.js`                 | Parser and renderer modules                      |
 | `docs/RELEASE_PLAN.md`           | Epics, stories, tasks                            |
 | `docs/TEST_CASES.md`             | Human-readable test cases                        |
