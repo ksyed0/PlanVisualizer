@@ -12,6 +12,8 @@ const RULES = {
   'check-rejected': TIER.WARNING,
   'duplicate-ac': TIER.WARNING,
   'id-registry-drift': TIER.WARNING,
+  'story-done-missing-donedate': TIER.WARNING,
+  'story-donedate-invalid': TIER.WARNING,
   'ac-gap': TIER.REPORT,
   'done-without-pr': TIER.REPORT,
   'stale-in-progress': TIER.REPORT,
