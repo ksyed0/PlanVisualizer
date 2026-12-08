@@ -58,6 +58,7 @@ function renderScripts(data, options = {}) {
     setStickyTop();
     if (name === 'charts' && typeof initCharts === 'function') { initCharts(); initCharts = () => {}; }
     if (name === 'trends' && typeof initTrendsCharts === 'function') { initTrendsCharts(); initTrendsCharts = () => {}; }
+    if (name === 'costs' && typeof initCostPerPointChart === 'function') { initCostPerPointChart(); initCostPerPointChart = () => {}; }
     var _staggerPanel = document.getElementById('tab-' + name);
     if (_staggerPanel) {
       _staggerPanel.querySelectorAll('.anim-stagger').forEach(function(el) {
