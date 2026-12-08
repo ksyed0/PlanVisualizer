@@ -5132,7 +5132,7 @@ Acceptance Criteria:
 
 - [ ] AC-1080: The Costs tab shows cost by model and by harness with a tokenizer column and the mix-weighted multiplier, with its basis stated in a caption (spec AC 7).
 - [ ] AC-1081: Unmeasured, fallback-priced, approximate (session-granularity), unverified and legacy rows each render a visible badge; an unmeasured row never shows `$0.00` (spec AC 4a, 6).
-- [ ] AC-1082: Harness-reported cost never overrides computed cost; a difference above `costs.driftTolerance` shows a drift badge (spec AC 4b).
+- [ ] AC-1082: Harness-reported cost never overrides computed cost; the `costs.driftTolerance` config key exists with its default (0.15). The drift badge itself is delivered in US-0281 (spec AC 4b).
 - [ ] AC-1083: The empty state renders cleanly and existing Costs-tab tiles are unchanged.
 
 Definition of Done:
@@ -5204,6 +5204,7 @@ Acceptance Criteria:
 - [ ] AC-1094: The Pi adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
 - [ ] AC-1095: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Pi adapter (spec AC 3a, 6).
 - [ ] AC-1096: Branched sessions that repeat turns are deduped by a fingerprint of timestamp and token counts, and compaction-summary usage is counted.
+- [ ] AC-1119: A reported-vs-computed difference above `costs.driftTolerance` shows a drift badge on the Costs tab (spec AC 4b).
 
 Definition of Done:
 
@@ -5498,14 +5499,14 @@ Type: Dev
 Assignee: Human
 Status: Planned
 Branch: TBD
-Notes: Blocked until a real redacted sample is available (none on 2026-12-07). Replace synthetic fixture, run adapter tests, flip verified: true, update docs/COST_CAPTURE.md. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
+Notes: Blocked until a real redacted Factory Droid session is available (none on 2026-12-07). Replace the synthetic settings.json fixture, run adapter tests, flip verified: true, update docs/COST_CAPTURE.md; also decide whether per-response data in Factory logs is worth reading and record the decision there. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
 
 TASK-0076 (US-0287): Verify Gemini CLI OTLP profile against a real telemetry outfile
 Type: Dev
 Assignee: Human
 Status: Planned
 Branch: TBD
-Notes: Blocked until a real redacted sample is available (none on 2026-12-07). Replace synthetic fixture, run adapter tests, flip verified: true, update docs/COST_CAPTURE.md. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
+Notes: Blocked until a real redacted Gemini CLI telemetry outfile is available (none on 2026-12-07). Replace the synthetic OTLP fixture used by the gemini-cli profile, run the OTLP adapter tests, flip the gemini-cli profile to verified: true, update docs/COST_CAPTURE.md. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
 
 TASK-0077 (US-0287): Verify the generic OTLP-file adapter against a real Claude Code OTLP export
 Type: Dev
@@ -5519,6 +5520,6 @@ Type: Dev
 Assignee: Human
 Status: Planned
 Branch: TBD
-Notes: Blocked until a real redacted sample is available (none on 2026-12-07). Replace synthetic fixture, run adapter tests, flip verified: true, update docs/COST_CAPTURE.md. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
+Notes: Re-check whether Antigravity or Warp now ship a machine-readable usage export. If one does, promote the stub to a new adapter story; otherwise record the re-check date in docs/COST_CAPTURE.md and leave the stub. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
 
 ```

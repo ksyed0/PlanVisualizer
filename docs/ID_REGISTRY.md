@@ -8,7 +8,7 @@ Single source of truth for the next available ID in every artefact sequence.
 | EPIC         | EPIC-0051             | EPIC-0050         |
 | US           | US-0288               | US-0287           |
 | TASK         | TASK-0095             | TASK-0094         |
-| AC           | AC-1119               | AC-1118           |
+| AC           | AC-1120               | AC-1119           |
 | TC           | TC-0555               | TC-0554           |
 | BUG          | BUG-0270              | BUG-0269          |
 | Lesson       | L-0098                | L-0097            |
