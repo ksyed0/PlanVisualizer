@@ -21,6 +21,7 @@ const { parseLessons } = require('./lib/parse-lessons');
 const {
   computeProjectedCost,
   attributeAICosts,
+  buildCostPerPoint,
   attributeBugCosts,
   computeCacheHitSeries,
   buildSessionTimeline,
@@ -402,6 +403,9 @@ async function main() {
   // ENH-0005: cache-hit-ratio trend for the Costs tab tile.
   const cacheHit = computeCacheHitSeries(costRows);
 
+  // ENH-0008: $/story-point trend from direct, non-estimated ledger cost.
+  const costPerPoint = buildCostPerPoint({ stories, epics, costRows, config });
+
   const reportedCost = loadReported(path.join(ROOT, config.costs.reportedPath || DEFAULT_REPORTED_PATH));
   const modelCost = buildModelCost(costRows, config, new Date(), reportedCost);
 
@@ -425,6 +429,7 @@ async function main() {
     costHistory,
     deltaSpend,
     cacheHit,
+    costPerPoint,
     modelCost,
     projectName: config.project.name,
     tagline: config.project.tagline,

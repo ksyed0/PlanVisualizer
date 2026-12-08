@@ -1,7 +1,7 @@
 'use strict';
 
 const { loadRates } = require('./pricing');
-const { deduplicateSessions } = require('./parse-cost-log');
+const { deduplicateSessions, aggregateDirectCostByBranch } = require('./parse-cost-log');
 const { tshirtPoints } = require('./tshirt');
 const { isValidDateString, isoWeekFromDateString, quantile } = require('./iso-week');
 
@@ -582,7 +582,32 @@ function costPerPointByEpic(perStory, epics) {
   return rows;
 }
 
+const EXCLUSION_REASONS = ['no-donedate', 'no-points', 'no-branch', 'shared-branch', 'no-real-cost'];
+
+// US-0291: everything the Costs tab needs for the $/point trend. Reads only
+// the plan, the live ledger rows and config (never snapshots/.history).
+function buildCostPerPoint({ stories = [], epics = [], costRows = [], config = {} } = {}) {
+  const direct = aggregateDirectCostByBranch(costRows);
+  const { perStory, excluded } = computeCostPerPoint(stories, direct, config);
+  const { weeks, plottedWeeks } = costPerPointByWeek(perStory);
+  const excludedByReason = Object.fromEntries(EXCLUSION_REASONS.map((r) => [r, 0]));
+  for (const e of excluded) excludedByReason[e.reason] += 1;
+  return {
+    perStory,
+    excluded,
+    weeks,
+    plottedWeeks,
+    epics: costPerPointByEpic(perStory, epics),
+    totals: {
+      done: stories.filter((s) => s.status === 'Done').length,
+      plotted: perStory.length,
+      excludedByReason,
+    },
+  };
+}
+
 module.exports = {
+  buildCostPerPoint,
   costPerPointByEpic,
   isValidDateString,
   computeCostPerPoint,
