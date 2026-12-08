@@ -59,7 +59,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'my/custom/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 } },
+        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
         github: {
           enabled: false,
           repo: 'owner/repo',
@@ -105,7 +105,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'docs/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 } },
+        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
         github: {
           enabled: true,
           repo: 'myorg/myrepo',
@@ -156,7 +156,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'docs/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 } },
+        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
         github: {
           enabled: false,
           repo: 'owner/repo',
@@ -186,7 +186,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
       file,
       JSON.stringify({
         docs: { lessons: 'docs/LESSONS.md' },
-        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 } },
+        costs: { tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, adapters: {}, modelRates: {}, autoIngest: false },
         github: {
           enabled: false,
           repo: 'owner/repo',
@@ -251,5 +251,21 @@ describe('migrate-config: agents.config.json', () => {
     fs.writeFileSync(file, JSON.stringify({ dashboard: { title: 'Test' } }));
     const result = migrateAgentsConfig(file);
     expect(result.changed).toBe(false);
+  });
+});
+
+describe('migrate-config: ENH-0007 costs blocks', () => {
+  test('adds empty costs.adapters/modelRates and autoIngest=false, preserving existing keys, idempotently', () => {
+    const f = path.join(tmpDir(), 'plan-visualizer.config.json');
+    fs.writeFileSync(f, JSON.stringify({ costs: { hourlyRate: 150, modelRates: { m: { input: 1 } } } }));
+    migratePlanVisualizerConfig(f);
+    const once = fs.readFileSync(f, 'utf8');
+    const cfg = JSON.parse(once);
+    expect(cfg.costs.hourlyRate).toBe(150);
+    expect(cfg.costs.modelRates).toEqual({ m: { input: 1 } });
+    expect(cfg.costs.adapters).toEqual({});
+    expect(cfg.costs.autoIngest).toBe(false);
+    migratePlanVisualizerConfig(f);
+    expect(fs.readFileSync(f, 'utf8')).toBe(once);
   });
 });

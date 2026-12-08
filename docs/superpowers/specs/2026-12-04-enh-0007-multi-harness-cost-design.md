@@ -299,7 +299,7 @@ tools/lib/usage-adapters/
   stamped with today's `HEAD` (that would attribute last week's sessions to
   the current branch). `--branch` on `cost:record` is the explicit override.
 - `tools/ingest-usage.js` (new CLI, `npm run cost:ingest`): runs every adapter
-  whose `detect()` succeeds, prices each record via `pricing.js`, dedupes against
+  enabled in `costs.adapters` (it does not call `detect()`; that is for diagnostics), prices each record via `pricing.js`, dedupes against
   existing ledger rows by `sessionId` (last cumulative row wins, matching
   existing semantics), appends rows. Idempotent; safe to run repeatedly.
 - `tools/capture-cost.js` stays as the Claude Code Stop hook (low latency,
@@ -311,7 +311,7 @@ tools/lib/usage-adapters/
 --model Z --in N --out N --cache-read N [--cache-write N] [--session ID]`):
   flags also include optional `--branch` (default: git HEAD), `--date`
   (default: today), `--tier standard|fast|batch`, `--cache-write-1h`; records
-  written this way have `measured: true` and `Cost Source = computed`.
+  written this way have `measured: true` and `Cost Source = computed-approx` (session-granularity totals are priced at the base tier, per §3).
   The escape hatch for any harness with a hook but no adapter, and the intended
   path for the stub harnesses until someone writes an adapter.
 - Attribution to branch: adapters take branch from the harness log when present

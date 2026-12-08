@@ -168,7 +168,7 @@ Failure modes the spec implies but no obvious task test covers (each is pinned i
 
 **Interfaces — Produces:** `parseArgs(argv) -> UsageRecord-input`; `record({ args, config, logPath, now }) -> AggregatedRow`. Flags: `--harness --provider --model --in --out --cache-read [--cache-write --cache-write-1h --session --branch --date --tier]`; defaults: branch from git HEAD, date today, session `<harness>:manual-<timestamp>`.
 
-- [ ] **Step 1: Failing tests:** valid call appends one priced row (`Cost Source = computed`, `Harness` as given, session prefixed `<harness>:`); missing required flag → non-zero exit with usage text; unknown model → `fallback`; `--branch` overrides git.
+- [ ] **Step 1: Failing tests:** valid call appends one priced row (`Cost Source = computed-approx` since totals are session-granularity, `Harness` as given, session prefixed `<harness>:`); missing required flag → non-zero exit with usage text; unknown model → `fallback`; `--branch` overrides git.
 - [ ] **Step 2–4:** FAIL → implement via `priceRecords` + `appendRows` → PASS. Commit `[feat] US-0279 | TASK-XXXX: add cost:record CLI`.
 
 ### Task 10: `cost:ingest`, config, docs (US-0280)

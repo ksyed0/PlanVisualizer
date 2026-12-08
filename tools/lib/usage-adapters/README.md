@@ -1,0 +1,59 @@
+# Usage adapters (ENH-0007)
+
+Adapters turn a harness's local usage data into canonical `UsageRecord`s
+(`harness, provider, sessionId, date, branch, model, tokens, serviceTier,
+reportedCostUsd, measured, granularity`) which `pricing.js` prices.
+
+## Interface
+
+```js
+{ name, verified, detect(cwd) -> boolean, read(opts) -> Promise<UsageRecord[]> }
+```
+
+`claude-code` also exposes `readSession(path, {sessionId, branch, date})`.
+
+## Registry and config
+
+`index.js` exports `ADAPTERS` and `enabledAdapters(config)`. Modes come from
+`config.costs.adapters`, a map `{ [harness]: 'native' | 'otlp' | 'off' }`.
+Default: `{ 'claude-code': 'native' }`, everything else off. Invalid values are
+`off`. Only `native` yields an adapter here; `otlp` is served by the OTLP
+receiver and returns no adapter (not an error). A harness has one mode, so
+exactly one source per harness is ever enabled. Unverified adapters
+(`verified: false`) run only when explicitly set to `native`.
+
+## Repo filter
+
+`repo-filter.js`: `listWorktrees(repoRoot)` (`git worktree list --porcelain`,
+includes `.claude/worktrees/*`; `[repoRoot]` if git fails) and
+`belongsToRepo(sessionCwd, repoRoot, worktrees)` (real-path prefix match with a
+separator boundary, so `/x/repo-old` is not `/x/repo`). Claude `read()` applies
+it using the `cwd` recorded in each transcript.
+
+## claude-code `read(opts)`
+
+Scans `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/<project>/*.jsonl`
+(top-level only; `subagents/` excluded, as in the Stop hook). Options:
+`sinceDate`, `cwd` (repo root), `repoRoot`, `worktrees`, `projectsDir`, `stats`.
+The repo filter is mandatory: with neither `repoRoot` nor `cwd`, the root defaults to the git toplevel of `process.cwd()` (or `process.cwd()` if git fails), so other projects' sessions are never ingested. Worktrees that were pruned or live outside the tree no longer appear in `git worktree list`, so their sessions are excluded.
+
+Session date is the first entry's UTC timestamp, falling back to file mtime; a session that started before `sinceDate` is skipped even if it continued after it.
+Branch and cwd come from the first transcript lines carrying them. Sessions
+without a branch are skipped.
+
+Pass an optional `stats` object to receive counts:
+`stats.sessions` (read), `stats.skippedOtherRepo`, `stats.skippedNoBranch`, `stats.skippedNoCwd` (empty or cwd-less files).
+The return value stays a plain `UsageRecord[]`.
+
+## Stubs
+
+`stubs/antigravity.js` and `stubs/warp.js` are `{ verified: false, stub: true,
+detect: () => false }`; `read()` throws `NotImplemented`, pointing at
+`npm run cost:record` for manual recording.
+
+## Adding an adapter
+
+1. Create `<harness>.js` exporting the interface above (set `verified`
+   honestly; cite fixtures).
+2. Append it to `ADAPTERS` in `index.js`.
+3. Add tests with redacted fixtures under `tests/fixtures/usage/<harness>/`.

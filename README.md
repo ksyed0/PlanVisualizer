@@ -279,6 +279,17 @@ If you prefer not to use the install script:
    ```
 7. Add `docs/coverage/` to your `.gitignore`
 
+### Recording cost for harnesses without an adapter
+
+For harnesses with no usage adapter (e.g. Warp, Antigravity), append a priced row manually:
+
+```bash
+npm run cost:record -- --harness warp --provider anthropic --model claude-sonnet-5-5 \
+  --in 120000 --out 8000 --cache-read 400000   # optional: --cache-write --session --branch --date
+```
+
+Branch defaults to the current git branch and date to today (UTC). An unknown model is priced at the default model's rates, flagged `fallback`, with a warning. Session-level totals are not tiered per request, so the row's Cost Source is `computed-approx`.
+
 ---
 
 ## Updating

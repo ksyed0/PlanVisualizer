@@ -12,7 +12,11 @@
   "progress": { "path": "progress.md" },
   "costs": {
     "hourlyRate": 100,
-    "tshirtHours": { "XS": 2, "S": 4, "M": 8, "L": 16, "XL": 32 }
+    "tshirtHours": { "XS": 2, "S": 4, "M": 8, "L": 16, "XL": 32 },
+    "adapters": { "claude-code": "native" },
+    "modelRates": {},
+    "autoIngest": false,
+    "ingestSinceDays": 30
   },
   "github": {
     "enabled": false,

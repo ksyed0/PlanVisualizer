@@ -4,6 +4,11 @@ Log every change that must propagate to other platforms, modules, or installatio
 
 ---
 
+## 2026-12-07 — ENH-0007 P3 (US-0280 / TASK-0088): cost:ingest and costs.adapters config
+
+- **What changed:** New `npm run cost:ingest` (`tools/ingest-usage.js`) ingests usage from the enabled harness adapters into `docs/AI_COST_LOG.md`, idempotently (a (session, model) row is appended only when its total tokens exceed the ledger's current winner). New optional `costs.adapters`, `costs.modelRates`, `costs.autoIngest` (default `false`) and `costs.ingestSinceDays` (default `30`) config keys; `tools/migrate-config.js` adds empty `adapters`/`modelRates` and `autoIngest: false` to existing configs without touching other keys. `generate-plan.js` calls ingest once before reading the ledger only when `costs.autoIngest` is `true` (non-fatal). New doc `docs/COST_CAPTURE.md`; Session Close Checklist in `CLAUDE.md` gains a `cost:ingest` step.
+- **Platforms/modules affected:** Installations should run `npm run pv:upgrade` to pick up the new config keys (optional; defaults apply without them). Claude Code remains the only verified adapter; all other harnesses are unverified or stubs.
+
 ## 2026-05-24 — Session 59 (EPIC-0045 / Phase E COMPLETE — all 5 stories shipped, 4 hard gates closed)
 
 **Migration 006 — JSON top-level → SQL sdlc_programme one-time ingest (BREAKING for any tooling that read legacy top-level keys post-upgrade)**
