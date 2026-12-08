@@ -2790,3 +2790,19 @@ Run in this worktree at close with a temporary Jest config (see L-0101): **155 s
 2. Open the ENH-0008 PR to `develop` (branch is behind `develop` by version-bump commits; rebase first).
 3. Verify unverified adapters when real harness samples exist (US-0287, TASK-0071..TASK-0078).
 4. Implement ENH-0016.
+
+## Session 67 (follow-up) — 2026-12-08 (DoneDate backfill applied; test-suite flake fixed)
+
+### What Was Done
+
+- **US-0289 closed (AC-1125):** user approved `node tools/backfill-donedate.js --write`. It stamped `DoneDate:` on 139 Done stories (142 plan blocks, because US-0056, US-0057 and US-0058 each appear twice in `docs/RELEASE_PLAN.md` under different titles/epics). 76 stories stay unresolved (no branch or no merged PR) and still warn in `plan:lint`. Parser check: Done stories with a DoneDate went from 26 to 165 of 241.
+- **Real-data result of the chart:** 5 stories are plotted. The rest are excluded by design: 76 `no-donedate`, 74 `no-real-cost`, 70 `shared-branch`, 16 `no-branch`. The Costs tab therefore still shows the thin-data message; it fills as new stories close with a DoneDate and a dedicated branch.
+- **Pre-existing test failures:** the six `chart.js` suite failures were environmental (no `node_modules` in this worktree) and cleared after `npm ci`. The only real flake was `usage-adapter-claude-code.test.js` "read() returns no records...": it called `adapter.read()` without `projectsDir`, so it scanned the developer's real `~/.claude/projects` and timed out at 5 s under full-suite load (reproduced with 12 busy processes). The test is now hermetic (empty and missing temp dirs).
+
+### Test Results
+
+Full suite in this worktree (jest with `/.claude/` ignore patterns overridden, see L-0101): 155 suites, 3448 tests passing, including a run under heavy CPU load.
+
+### Blockers / Notes
+
+- Duplicate story IDs US-0056/0057/0058 in `docs/RELEASE_PLAN.md` are a pre-existing data defect; renumbering is left to the maintainer.

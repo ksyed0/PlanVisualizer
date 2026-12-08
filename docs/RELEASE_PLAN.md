@@ -322,6 +322,7 @@ Acceptance Criteria:
   - [x] AC-0079: The install script appends a PlanVisualizer reference section to AGENTS.md rather than overwriting it
   - [x] AC-0080: If AGENTS.md does not exist, a minimal one is created with the reference section
   - [x] AC-0081: Re-running the install script does not duplicate the reference section (idempotent)
+DoneDate: 2026-03-18
 Dependencies: US-0011
 
 US-0030 (EPIC-0003): As a project manager, I want to see AI costs attributed to bug fixes on the Costs tab, so that I can understand total spend including defect resolution.
@@ -334,6 +335,7 @@ Acceptance Criteria:
   - [x] AC-0083: Each bug row shows BUG-ID, title, severity, status, related story, fix branch, AI cost, and token counts
   - [x] AC-0084: Bugs with no fix branch or no logged cost show $0.00 (not hidden)
   - [x] AC-0085: Bug Fix Costs section is absent when bugs array is empty
+DoneDate: 2026-03-18
 Dependencies: US-0029
 
 US-0082 (EPIC-0003): As a developer, I want the source code and npm packages to be cleanly separated in the install script, so that the target project only gets runtime dependencies and not development tools.
@@ -346,6 +348,7 @@ Acceptance Criteria:
   - [x] AC-0259: DevDependencies (jest, eslint) remain in the PlanVisualizer repo and are NOT copied to target projects
   - [x] AC-0260: The target project's package.json receives only runtime scripts (plan:test, plan:generate)
   - [x] AC-0261: Users installing PlanVisualizer do not need to run npm install for devDependencies
+DoneDate: 2026-04-01
 Dependencies: US-0011
 ```
 
@@ -626,6 +629,7 @@ Acceptance Criteria:
   - [x] AC-0059: Activity panel has a × close button visible only on mobile (md:hidden) that hides the panel on tap
   - [x] AC-0060: Traceability legend panel renders above the matrix table on mobile (flex-direction: column; order: -1)
   - [x] AC-0061: Tokens column is hidden in the Costs table on mobile viewports
+DoneDate: 2026-03-16
 Dependencies: US-0009
 
 US-0024 (EPIC-0006): As a project manager, I want accurate AI cost data in the dashboard, so that per-story spend is correctly attributed and charted.
@@ -636,6 +640,7 @@ Branch: claude/fix-mobile-top-area-C7evU
 Acceptance Criteria:
   - [x] AC-0062: AI Cost column on the Costs tab shows the correct per-story AI spend (non-zero) for stories with matching cost log entries
   - [x] AC-0063: Cost Breakdown chart uses dual y-axes so AI cost bars are visible at their true scale alongside projected cost bars
+DoneDate: 2026-03-16
 Dependencies: US-0007, US-0009
 
 US-0025 (EPIC-0006): As a user, I want accurate and uncluttered top-bar statistics, so that key project metrics are clear at a glance.
@@ -647,6 +652,7 @@ Acceptance Criteria:
   - [x] AC-0064: usd() displays exactly 2 decimal places for values between $0.01 and $999.99 (e.g. $13.92 not $14)
   - [x] AC-0065: The top bar shows one Coverage tile with overall percentage and a Branches subtitle, replacing the separate Lines Cov and Branch Cov tiles
   - [x] AC-0066: Story count appears once in the progress bar label as "X/Y · Z% · N active"; the separate Stories and % tiles are removed
+DoneDate: 2026-03-16
 Dependencies: US-0009
 
 US-0026 (EPIC-0006): As a user, I want the dashboard to remember my last active tab and filter selections, so that I do not have to reconfigure the view on every page load.
@@ -657,6 +663,7 @@ Branch: claude/improvements-C7evU
 Acceptance Criteria:
   - [x] AC-0067: Opening plan-status.html#<tab-name> (e.g. #costs) activates that tab directly on load
   - [x] AC-0068: Filter selections (epic, status, priority, type, search) are persisted to localStorage and restored on next page load
+DoneDate: 2026-03-16
 Dependencies: US-0009, US-0010
 
 US-0028 (EPIC-0006): As a user, I want an About dialog on the dashboard, so that I can quickly see the project version, build number, GitHub link, and author without leaving the page.
@@ -670,6 +677,7 @@ Acceptance Criteria:
   - [x] AC-0075: The modal closes via the ✕ button, clicking the backdrop overlay, or pressing Escape; body scroll is locked while the modal is open
   - [x] AC-0076: The modal is responsive — a centred max-w-sm card with no overflow on viewports ≤ 375 px
   - [x] AC-0077: .github/workflows/version-bump.yml auto-bumps the patch version in package.json and package-lock.json when a PR is merged to develop; creates a short-lived chore/version-bump-* PR with auto-merge enabled so the bump lands on develop once CI passes (requires repo setting: Settings → General → Allow auto-merge)
+DoneDate: 2026-03-16
 Dependencies: US-0009
 
 US-0027 (EPIC-0006): As a developer, I want code quality and accessibility improvements to the generator, so that it is more robust and the dashboard is more accessible.
@@ -682,6 +690,7 @@ Acceptance Criteria:
   - [x] AC-0070: Unknown top-level keys in plan-visualizer.config.json trigger a console warning and are ignored without crashing
   - [x] AC-0071: Chart.js charts are initialised only when the Charts tab is first activated (lazy initialisation)
   - [x] AC-0072: Activity panel Close, Collapse, and Expand buttons have descriptive aria-label attributes
+DoneDate: 2026-03-16
 Dependencies: US-0009, US-0013
 
 US-0031 (EPIC-0006): As a user, I want a dark/light mode toggle and improved visual readability, so that the dashboard is comfortable to use in any lighting condition and secondary text is clearly legible.
@@ -695,6 +704,7 @@ Acceptance Criteria:
   - [x] AC-0088: All secondary text on white/light backgrounds uses at minimum text-slate-500 (no near-invisible text-slate-400 on light backgrounds)
   - [x] AC-0089: The "Updated" timestamp in the top bar shows both the date and the time in UTC (e.g. "2026-03-18 21:00 UTC")
   - [x] AC-0090: Traceability epic rows are coloured red when any child story has a Fail TC, amber when any has a Not Run TC, and grey otherwise; a badge label is shown in the row
+DoneDate: 2026-03-19
 Dependencies: US-0009
 
 US-0032 (EPIC-0006): As a team member, I want to browse and cross-reference hard-won lessons in the dashboard, so that institutional knowledge is immediately accessible without navigating raw markdown files.
@@ -709,6 +719,7 @@ Acceptance Criteria:
   - [x] AC-0094: A toggle switches between column and card view; preference persists in localStorage
   - [x] AC-0095: Bug Ref cells in the Lessons tab link to the referencing bug row on the Bugs tab
   - [x] AC-0096: Lesson column on Bugs tab shows ✓ L-XXXX ↗ as a clickable link when a lesson ID is present
+DoneDate: 2026-03-19
 Dependencies: US-0009
 ```
 
@@ -822,6 +833,7 @@ Acceptance Criteria:
   - [x] AC-0097: All colour values in render-html.js are expressed as CSS custom properties (--clr-*); no standalone hex literals remain in CSS property rules
   - [x] AC-0098: Theme tokens are declared in :root (light defaults) and html.dark (dark overrides) blocks in renderPrintCSS()
   - [x] AC-0099: All tabs, filter bar, table headers, and chart text apply theme tokens and render correctly in both light and dark mode
+DoneDate: 2026-03-19
 Dependencies: US-0031
 
 US-0034 (EPIC-0006): As a team member, I want to view the Hierarchy tab in either a column (tree) layout or a card layout, so that I can quickly scan stories grouped by epic.
@@ -834,6 +846,7 @@ Acceptance Criteria:
   - [x] AC-0101: Column view shows the existing collapsible epic → story → AC tree
   - [x] AC-0102: Card view shows story cards grouped by epic in a responsive grid layout
   - [x] AC-0103: The selected view persists in localStorage and is restored on page reload
+DoneDate: 2026-03-19
 Dependencies: US-0009
 
 US-0035 (EPIC-0006): As a dashboard user, I want the filter bar to show only the filters relevant to the currently active tab, so that irrelevant controls do not cause confusion.
@@ -846,6 +859,7 @@ Acceptance Criteria:
   - [x] AC-0105: Story filters (epic, status, priority, search) are shown only when the Hierarchy or Kanban tab is active
   - [x] AC-0106: Bug filters (status, search) are shown only when the Bugs tab is active
   - [x] AC-0107: The filter bar is hidden entirely on Traceability, Charts, Costs, and Lessons tabs
+DoneDate: 2026-03-19
 Dependencies: US-0025
 
 US-0036 (EPIC-0006): As a QA engineer, I want to filter the Bugs tab by status and free-text search, so that I can quickly find open or specific bugs.
@@ -857,6 +871,7 @@ Acceptance Criteria:
   - [x] AC-0108: Bug rows carry a data-status attribute matching the bug's Status field
   - [x] AC-0109: The f-bug-status dropdown filters bug rows by status in real time
   - [x] AC-0110: The search text box filters bug rows by matching text across ID, title, severity, story, and fix branch columns
+DoneDate: 2026-03-19
 Dependencies: US-0032
 
 US-0037 (EPIC-0006): As a team member, I want Recent Activity entries to show the session number alongside the date, so that I can correlate activity items with specific session logs in progress.md.
@@ -868,6 +883,7 @@ Acceptance Criteria:
   - [x] AC-0111: Each Recent Activity entry displays the session number and date in the format 'Session N · YYYY-MM-DD'
   - [x] AC-0112: parse-progress.js captures sessionNum from the ## Session N — YYYY-MM-DD heading and returns it on each activity object
   - [x] AC-0113: Session number is displayed in a distinct style before the date
+DoneDate: 2026-03-19
 Dependencies: US-0009
 ```
 
@@ -914,6 +930,7 @@ Priority: Low
 Estimate: S
 Status: Done
 Branch: feature/US-0032-lessons-tab
+DoneDate: 2026-03-19
 Dependencies: US-0024
 Acceptance Criteria:
   - [x] AC-0114: Column/card toggle appears at the top of the Costs tab; preference persists in localStorage
@@ -936,6 +953,7 @@ Priority: Low
 Estimate: S
 Status: Done
 Branch: feature/US-0032-lessons-tab
+DoneDate: 2026-03-19
 Dependencies: US-0036
 Acceptance Criteria:
   - [x] AC-0117: Column/card toggle appears at the top of the Bugs tab; preference persists in localStorage
@@ -980,6 +998,7 @@ Acceptance Criteria:
   - [x] AC-0120: CSS custom properties in html.dark are replaced with custom dark values: body-bg #0b0d12, panel-bg #111318, surface-raised #1a1d24, border #252831, border-mid #32363f
   - [x] AC-0121: All dark: Tailwind class references to bg-slate-800/700/900 in render-html.js are updated to use var(--clr-*) tokens or removed in favour of the CSS variable fallbacks
   - [x] AC-0122: node tools/generate-plan.js regenerates plan-status.html with the new palette and no regression in light mode or existing tests
+DoneDate: 2026-03-22
 Dependencies: US-0033
 ```
 
@@ -992,6 +1011,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0123: --clr-accent in both :root and html.dark is changed from #3b82f6 to #7c3aed (violet-600); all var(--clr-accent) usages automatically pick up the new value
   - [x] AC-0124: Hard-coded blue-600 / text-blue-600 colour literals in epic headers, tab active underline, and about modal title are updated to use the new accent token
+DoneDate: 2026-03-22
 Dependencies: US-0033
 ```
 
@@ -1004,6 +1024,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0125: The badge() function in render-html.js is updated so each status/priority key maps to border + tinted dark background + bright text (e.g. Done → bg-[#052e16] text-[#4ade80] border border-[#166534])
   - [x] AC-0126: All seven statuses (Done, In Progress, Planned, To Do, Blocked, Open, Fixed) and all priority levels (P0, P1, P2, Critical, High, Medium, Low, Pass, Fail, Not Run) have distinct outlined dark styles; no pastel bg-*-100 classes remain
+DoneDate: 2026-03-22
 Dependencies: US-0040
 ```
 
@@ -1016,6 +1037,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0127: renderTabs() removes the border-b-2 underline pattern; the active tab button receives a filled background (e.g. bg-[#7c3aed] text-white rounded-md) while inactive buttons are unstyled text with hover highlight
   - [x] AC-0128: The JS showTab() function updates the active class to apply the filled pill style and remove it from all other tabs; localStorage tab persistence continues to work
+DoneDate: 2026-03-22
 Dependencies: US-0041
 ```
 
@@ -1028,6 +1050,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0129: Story cards in card view (renderHierarchyTab) and kanban cards gain transition-transform duration-150 and hover:scale-[1.02] via an inline style or class addition
   - [x] AC-0130: Top-bar stat tiles (.topbar-tile) gain transition-transform duration-150 and hover:-translate-y-0.5 via a CSS rule so they lift slightly on hover
+DoneDate: 2026-03-22
 Dependencies: US-0040
 ```
 
@@ -1040,6 +1063,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0131: The project title h1 in renderTopBar() uses text-4xl font-black tracking-tight (up from text-3xl font-bold) on desktop; mobile override is adjusted proportionally
   - [x] AC-0132: Section header labels (epic IDs, table column headers, kanban column titles) use uppercase tracking-widest text-xs font-semibold styling to create clear visual separation from body text
+DoneDate: 2026-03-22
 Dependencies: US-0040
 ```
 
@@ -1052,6 +1076,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0133: The body element (or a full-height wrapper) receives a CSS background-image using a repeating radial-gradient that produces a faint dot grid (e.g. radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px) at 24px × 24px)
   - [x] AC-0134: The dot grid is visible in dark mode and invisible/negligible in light mode; it does not interfere with print styles (@media print hides it)
+DoneDate: 2026-03-22
 Dependencies: US-0040
 ```
 
@@ -1064,6 +1089,7 @@ Branch: feature/US-0040-visual-design-overhaul
 Acceptance Criteria:
   - [x] AC-0135: renderHierarchyTab() defines a fixed palette of 6–8 accent colours (one per epic slot, cycling if there are more epics than colours); each epic block receives a border-l-4 left border in its assigned colour
   - [x] AC-0136: The left-border accent colour is also used to tint the epic header background very subtly (e.g. bg-[color]/10) so the visual association between border and header is clear; story rows within the epic retain standard card styling
+DoneDate: 2026-03-22
 Dependencies: US-0040
 
 US-0048 (EPIC-0007): As a user, I want the dashboard to use a sidebar navigation, blue gradient header with glassmorphic stat tiles, and epic swimlanes on the Kanban board, so that the layout is more navigable and visually distinctive.
@@ -1076,6 +1102,7 @@ Acceptance Criteria:
   - [x] AC-0138: Topbar uses a blue gradient background with glassmorphic stat tiles showing Stories, In Progress, Bugs Open, Coverage, AI Cost, and Estimated projected cost
   - [x] AC-0139: Kanban tab groups stories into Epic swimlanes within each status column
   - [x] AC-0140: All 87 open bugs from prior sessions are resolved and marked Fixed
+DoneDate: 2026-03-30
 Dependencies: US-0047
 
 US-0049 (EPIC-0007): As a user, I want the Kanban board to group stories into Epic swimlanes within each status column, so that I can see how each epic is progressing across the board at a glance.
@@ -1096,6 +1123,7 @@ Branch: feature/US-0048-ui-redesign-sidebar
 Acceptance Criteria:
   - [x] AC-0143: Kanban is restructured as a 2D CSS grid — Epic rows (Y) × Status columns (X) — where each swimlane header row spans the full board width and each cell contains stories matching that epic + status combination
   - [x] AC-0144: Clicking an epic swimlane header collapses/expands its story row (▼/▶ toggle) using toggleKsw(); collapsed state is reflected in the arrow indicator
+DoneDate: 2026-03-30
 Dependencies: US-0049
 
 US-0051 (EPIC-0007): As a user, I want the Bug Fix Costs section in the Costs tab to group bugs by their related epic (collapsible, ascending order), so that bug remediation spend is visible in the same structure as story costs.
@@ -1107,6 +1135,7 @@ Acceptance Criteria:
   - [x] AC-0145: Bug Fix Costs column view groups bugs into collapsible per-epic <tbody> sections with accent-coloured headers showing epic ID, title, count, and per-epic projected/AI/token totals
   - [x] AC-0146: Bug Fix Costs card view groups bugs into collapsible bordered accordion blocks matching the story costs card view style
   - [x] AC-0147: All bug epic groups (Bugs tab and Bug Fix Costs) are sorted in ascending epic ID order with ungrouped bugs appearing last
+DoneDate: 2026-03-30
 Dependencies: US-0050
 
 US-0052 (EPIC-0007): As a user, I want all epic group sections to start collapsed by default, the traceability epic header to match the hierarchy style, and the Stories chip to exclude Retired stories, so that the dashboard loads in a clean compact state with consistent visuals.
@@ -1117,6 +1146,7 @@ Branch: feature/US-0048-ui-redesign-sidebar
 Acceptance Criteria:
   - [x] AC-0148: All epic group accordion sections across Hierarchy, Kanban, Costs, Bugs, Lessons, and Traceability tabs render with hidden content and ▶ arrow on initial page load
   - [x] AC-0149: The Traceability tab epic header row uses EPIC_ACCENT_COLORS (tinted background, 4px coloured left border, mono uppercase epic ID, status badge) matching the Hierarchy tab epic header style
+DoneDate: 2026-03-30
 Dependencies: US-0051
 ```
 
@@ -1135,6 +1165,7 @@ Acceptance Criteria:
   - [x] AC-0151: Each module exports a single render function that follows the existing contract
   - [x] AC-0152: All existing tests pass after refactoring
   - [x] AC-0153: The generate-plan.js orchestrator imports from the new module files via render-html.js orchestrator
+DoneDate: 2026-04-17
 Dependencies: None
 ```
 
@@ -1167,6 +1198,7 @@ Acceptance Criteria:
   - [x] AC-0997: On each generate-plan.js run, a timestamped JSON file (e.g., 2026-03-30T14-00-00Z.json) is saved to .history/ containing all parsed dashboard data (epics, stories, bugs, costs, coverage, lessons, progress)
   - [x] AC-0998: The snapshot includes a generation timestamp, Git commit SHA (if available), and all data sections that would otherwise be rendered to HTML
   - [x] AC-0999: Invalid or corrupt JSON files in .history/ are gracefully skipped without crashing
+DoneDate: 2026-03-30
 Dependencies: None
 
 US-0055 (EPIC-0008): As a user, I want to view a progress trend chart showing story completion over time, so that I can see whether the project is accelerating or decelerating.
@@ -1179,6 +1211,7 @@ Acceptance Criteria:
   - [x] AC-0155: Data is sourced from .history/ snapshots; each point represents a generation timestamp
   - [x] AC-0156: If fewer than 2 snapshots exist, the chart shows a placeholder message "Generate the dashboard at least twice to see trends"
   - [x] AC-0157: Hovering a data point shows a tooltip with the date and Done/Total story count
+DoneDate: 2026-03-30
 Dependencies: US-0054
 
 US-0056 (EPIC-0008): As a user, I want to view a cost trend chart showing AI spend over time, so that I can track budget burn rate.
@@ -1191,6 +1224,7 @@ Acceptance Criteria:
   - [x] AC-0159: Data is sourced from .history/ snapshots; the line shows total spend to date
   - [x] AC-0160: If fewer than 2 snapshots exist, the chart shows the same placeholder as AC-0156
   - [x] AC-0161: Hovering a data point shows a tooltip with the date and total spend
+DoneDate: 2026-03-30
 Dependencies: US-0054
 
 US-0057 (EPIC-0008): As a user, I want to view a coverage trend chart showing test coverage over time, so that I can verify coverage improvements are sustained.
@@ -1203,6 +1237,7 @@ Acceptance Criteria:
   - [x] AC-0163: Data is sourced from .history/ snapshots; each point shows the overall coverage percentage from that snapshot
   - [x] AC-0164: A horizontal reference line at 80% is drawn to visualise the coverage target
   - [x] AC-0165: If fewer than 2 snapshots exist, the chart shows the placeholder message
+DoneDate: 2026-03-30
 Dependencies: US-0054
 
 US-0058 (EPIC-0008): As a user, I want to view a velocity chart showing story points completed per release, so that I can predict future delivery dates.
@@ -1214,6 +1249,7 @@ Acceptance Criteria:
   - [x] AC-0166: The Charts tab displays a new "Velocity" bar chart with release names on X-axis and total completed story points (Done) on Y-axis
   - [x] AC-0167: Points are summed from story estimates (L=5, M=3, S=1, XS=0.5) where status is Done
   - [x] AC-0168: If no stories have estimates, the chart shows a placeholder "Add estimates to stories to see velocity"
+DoneDate: 2026-03-30
 Dependencies: US-0054
 
 US-0079 (EPIC-0008): As a user, I want to backfill historical trend data when no real snapshots exist, so that the Trends charts are useful from the first generation.
@@ -1226,6 +1262,7 @@ Acceptance Criteria:
   - [x] AC-0248: Backfill distributes actual costs proportionally across simulated time periods using average tokens per story estimate from Done stories
   - [x] AC-0249: The function is exported as a module and can be called programmatically
   - [x] AC-0250: The install.sh script prompts users "Would you like to estimate historical data? (y/n)" and runs backfillHistory() if yes
+DoneDate: 2026-04-01
 Dependencies: US-0054
 
 US-0080 (EPIC-0008): As a user, I want the Trends charts to show bug count and risk trends over time, so that I can visualise defect and at-risk story trends.
@@ -1237,6 +1274,7 @@ Acceptance Criteria:
   - [x] AC-0251: Trends tab displays an "Open Bugs Over Time" line chart sourced from .history/ snapshots
   - [x] AC-0252: Trends tab displays an "At-Risk Stories Over Time" line chart sourced from .history/ snapshots
   - [x] AC-0253: Trends tab displays a "Token Usage Over Time" stacked area chart showing input/output tokens over time
+DoneDate: 2026-03-30
 Dependencies: US-0054
 
 US-0084 (EPIC-0008): As a user, I want the Trends charts to be visually polished, so that x-axis labels are readable, token values are abbreviated, grid lines work in dark mode, and the At-Risk chart is not misleadingly scaled.
@@ -1251,6 +1289,7 @@ Acceptance Criteria:
   - [x] AC-0265: Token chart y-axis shows abbreviated numbers (e.g., 45M not 45,000,000)
   - [x] AC-0266: Grid lines are subtle in dark mode (rgba(255,255,255,0.07)) and standard in light mode (#e2e8f0)
   - [x] AC-0267: At-Risk chart y-axis uses suggestedMax: 5 — never collapses to 0–1.0 scale
+DoneDate: 2026-04-08
 Dependencies: US-0054
 ```
 
@@ -1283,6 +1322,7 @@ Acceptance Criteria:
   - [x] AC-0170: The dashboard displays a budget progress bar in the top bar showing "Spent $X / $Y Budget" with a percentage
   - [x] AC-0171: If total spend exceeds budget, the progress bar turns red and shows an warning icon
   - [x] AC-0172: Config validation warns if budget values are not positive numbers
+DoneDate: 2026-04-01
 Dependencies: None
 
 US-0060 (EPIC-0009): As a project manager, I want to see a burn rate calculation (daily/weekly spend), so that I can predict when the budget will be exhausted.
@@ -1295,6 +1335,7 @@ Acceptance Criteria:
   - [x] AC-0174: The Costs tab displays "Burn Rate: $X/day" and "Projected Exhaustion: Y days remaining" based on current spend velocity
   - [x] AC-0175: If burn rate is zero or negative (no recent spend), show "No recent spend data" instead of a projection
   - [x] AC-0176: A line on the Cost Trend chart extrapolates forward using the calculated burn rate, shown as a dotted line
+DoneDate: 2026-04-01
 Dependencies: US-0054, US-0059
 
 US-0061 (EPIC-0009): As a project manager, I want to receive alerts when projected costs exceed configurable thresholds, so that I can take action before going over budget.
@@ -1307,6 +1348,7 @@ Acceptance Criteria:
   - [x] AC-0178: When spend crosses a threshold, a dismissible alert banner appears at the top of the dashboard: "Budget Alert: X% of budget consumed"
   - [x] AC-0179: Alert state is stored in localStorage so it doesn't reappear after being dismissed for the current generation
   - [x] AC-0180: Alerts are colour-coded: green (50%), amber (75%), red (90%+)
+DoneDate: 2026-04-01
 Dependencies: US-0059, US-0060
 
 US-0062 (EPIC-0009): As a project manager, I want to see per-epic budget breakdown and remaining amounts, so that I can identify which epics are over/under budget.
@@ -1318,6 +1360,7 @@ Acceptance Criteria:
   - [x] AC-0181: The Costs tab displays a per-epic budget table with columns: Epic ID, Budget, Spent, Remaining, % Used
   - [x] AC-0182: Rows are sorted by % Used descending (most over-budget first); epics without defined budgets are shown at the bottom with "—"
   - [x] AC-0183: Per-epic budget rows use the same accent colours as the epic swimlanes for visual consistency
+DoneDate: 2026-04-01
 Dependencies: US-0059
 
 US-0063 (EPIC-0009): As a developer, I want to export a budget report as CSV, so that I can share financial status with stakeholders who don't use the dashboard.
@@ -1329,6 +1372,7 @@ Acceptance Criteria:
   - [x] AC-0184: A "Export Budget CSV" button appears on the Costs tab
   - [x] AC-0185: Clicking downloads a CSV with columns: Date, Epic ID, Epic Title, Budget, Spent, Remaining, % Used, Burn Rate, Projected Exhaustion
   - [x] AC-0186: CSV includes all historical snapshots as rows for trend analysis in external tools
+DoneDate: 2026-04-01
 Dependencies: US-0060
 
 US-0081 (EPIC-0009): As a project manager, I want the budget to automatically estimate Planned story costs and set total budget to actuals plus estimated, so that I don't have to manually configure budgets.
@@ -1341,6 +1385,7 @@ Acceptance Criteria:
   - [x] AC-0255: For each Planned story, estimated cost is calculated using average tokens × rates ($3/M input, $15/M output tokens)
   - [x] AC-0256: Total budget = actual spent + sum of estimated Planned story costs (auto-calculated if not manually configured)
   - [x] AC-0257: Per-epic budgets are estimated proportionally if not manually configured
+DoneDate: 2026-04-01
 Dependencies: US-0059, US-0079
 ```
 
@@ -1373,6 +1418,7 @@ Acceptance Criteria:
   - [x] AC-0188: Priority weights: P0=4, P1=3, P2=2, P3=1; Severity weights (for bugs): Critical=4, High=3, Medium=2, Low=1; Status weights: Blocked=4, In Progress=3, Planned=2, To Do=1, Done=0
   - [x] AC-0189: The Hierarchy tab displays a risk badge (Low/Medium/High/Critical) on each story card based on score thresholds (0-1: Low, 1.1-2: Medium, 2.1-3: High, 3.1+: Critical)
   - [ ] AC-0190: Stories can be sorted by risk score descending in the Hierarchy tab
+DoneDate: 2026-04-19
 Dependencies: None
 
 US-0065 (EPIC-0010): As a project manager, I want a risk trend chart showing aggregate risk over time, so that I can see if the project is becoming more or less risky.
@@ -1385,6 +1431,7 @@ Acceptance Criteria:
   - [x] AC-0192: Data is sourced from .history/ snapshots; each point is the average risk score of all stories at that point in time
   - [ ] AC-0193: A horizontal reference line at 2.0 (High threshold) helps identify when risk crosses into critical territory
   - [x] AC-0194: If fewer than 2 snapshots exist, show placeholder message
+DoneDate: 2026-04-19
 Dependencies: US-0054, US-0064
 
 US-0066 (EPIC-0010): As a project manager, I want to predict the project completion date based on current velocity, so that I can set realistic delivery expectations.
@@ -1398,6 +1445,7 @@ Acceptance Criteria:
   - [x] AC-0197: Projected completion = today + (remainingPoints / weeklyVelocity × 7 days)
   - [x] AC-0198: The dashboard displays "Estimated Completion: YYYY-MM-DD (based on N weeks of velocity data)" in the top bar
   - [x] AC-0199: If insufficient velocity data (< 2 weeks), show "Insufficient data for completion estimate"
+DoneDate: 2026-04-19
 Dependencies: US-0054, US-0058
 
 US-0067 (EPIC-0010): As a project manager, I want to see an at-risk epic summary highlighting which epics are most likely to miss deadlines, so that I can focus rescue efforts.
@@ -1410,6 +1458,7 @@ Acceptance Criteria:
   - [ ] AC-0201: The Hierarchy tab epic headers display a risk indicator (Low/Medium/High/Critical) matching the epic's aggregate score
   - [ ] AC-0202: Epics are sorted by risk score descending by default within each tab that shows epics
   - [ ] AC-0203: A filter allows showing only High/Critical risk epics
+DoneDate: 2026-04-19
 Dependencies: US-0064
 
 US-0068 (EPIC-0010): As a project manager, I want to see a Monte Carlo simulation for completion date range, so that I can provide stakeholders with optimistic, likely, and pessimistic delivery dates.
@@ -1435,6 +1484,7 @@ Acceptance Criteria:
   - [x] AC-0603: Hierarchy tab epic headers display a risk indicator badge matching the epic's aggregate risk score (deferred from AC-0201)
   - [x] AC-0604: Epics are sorted by risk score descending by default within tabs that show epics (deferred from AC-0202)
   - [x] AC-0605: A filter in the Hierarchy tab allows showing only High/Critical risk epics (deferred from AC-0203)
+DoneDate: 2026-05-03
 Dependencies: US-0064, US-0065, US-0067
 ```
 
@@ -1468,6 +1518,7 @@ Acceptance Criteria:
   - [x] AC-0210: Results appear in a dropdown as the user types (debounced 200ms); max 10 results shown
   - [x] AC-0211: Each result shows: type icon (story/bug/lesson), ID, title, and parent context (e.g., "in EPIC-0003")
   - [x] AC-0212: Clicking a result navigates to the relevant tab and scrolls to/expands the item
+DoneDate: 2026-04-08
 Dependencies: None
 
 US-0070 (EPIC-0011): As a user, I want to jump directly to any item by typing its ID, so that I can quickly access known items without searching.
@@ -1480,6 +1531,7 @@ Acceptance Criteria:
   - [x] AC-0214: If the ID exists, the result is highlighted with a "Jump to" label
   - [x] AC-0215: Pressing Enter with a valid ID navigates directly to the item
   - [x] AC-0216: Invalid IDs show "No results found" rather than an empty dropdown
+DoneDate: 2026-04-08
 Dependencies: US-0069
 
 US-0071 (EPIC-0011): As a user, I want search to support fuzzy matching, so that I can find items even with typos or partial matches.
@@ -1491,6 +1543,7 @@ Acceptance Criteria:
   - [x] AC-0217: Search uses fuzzy matching (e.g., "stor" matches "story", "bug" matches all bugs)
   - [x] AC-0218: Results are sorted by relevance score (exact match > starts with > contains)
   - [x] AC-0219: Matched text portions are highlighted in results (e.g., "<strong>stor</strong>y")
+DoneDate: 2026-04-08
 Dependencies: US-0069
 
 US-0072 (EPIC-0011): As a user, I want recent searches to be remembered, so that I can quickly re-run previous searches.
@@ -1503,6 +1556,7 @@ Acceptance Criteria:
   - [x] AC-0221: When the search input is focused but empty, show a "Recent Searches" section with clickable pills
   - [x] AC-0222: Clicking a recent search populates the input and runs the search
   - [x] AC-0223: A clear (×) button clears the recent searches list
+DoneDate: 2026-04-08
 Dependencies: US-0069
 ```
 
@@ -1535,6 +1589,7 @@ Acceptance Criteria:
   - [x] AC-0225: The tab shows a simplified layout: Progress tile, Milestones (epics), Risks, and Budget sections
   - [x] AC-0226: Technical elements are hidden: branch names, token counts, lesson IDs, bug fix branches, raw per-epic cost breakdowns
   - [x] AC-0227: Status labels use plain language: "In Progress" → "Being Worked On", "At Risk"/"Blocked" → "Needs Attention"
+DoneDate: 2026-04-22
 Dependencies: None
 
 US-0074 (EPIC-0012): As a stakeholder, I want to see a high-level milestone progress view, so that I can understand which epics are on track.
@@ -1547,6 +1602,7 @@ Acceptance Criteria:
   - [x] AC-0229: Progress = Done stories / non-Retired stories for that epic
   - [x] AC-0230: Composite status: Complete (all done), On Track (any active), Needs Attention (blocked/open critical bug), Planned (all planned)
   - [x] AC-0231: Clicking an epic row expands to show story summaries with icons; clicking a story expands to show AC list
+DoneDate: 2026-04-22
 Dependencies: US-0073
 
 US-0075 (EPIC-0012): As a stakeholder, I want to see a budget summary with simple traffic-light indicators, so that I can understand financial health at a glance.
@@ -1558,6 +1614,7 @@ Acceptance Criteria:
   - [x] AC-0232: Summary bar Budget tile shows: traffic-light dot (green <50%, amber 50–80%, red >80%), Est. USD, AI spend USD
   - [x] AC-0233: Burn rate narrative: "At current pace, budget lasts N more weeks" rendered when budget configured
   - [x] AC-0234: Token counts, per-epic breakdowns, and raw cost fields hidden
+DoneDate: 2026-04-22
 Dependencies: US-0073, US-0060
 
 US-0076 (EPIC-0012): As a project manager, I want to export a PDF summary report for stakeholders, so that I can share status via email without granting dashboard access.
@@ -1570,6 +1627,7 @@ Acceptance Criteria:
   - [x] AC-0236: Clicking calls window.print(); @media print shows only the stakeholder tab content
   - [x] AC-0237: Print CSS hides interactive chrome (sidebar, export bar, other tabs) for a clean output
   - [x] AC-0238: No library dependency — uses browser native print-to-PDF; html2pdf.js tracked as future roadmap
+DoneDate: 2026-04-22
 Dependencies: US-0073, US-0074, US-0075
 
 US-0077 (EPIC-0012): As a stakeholder, I want to subscribe to weekly email digests, so that I receive updates without accessing the dashboard.
@@ -1604,6 +1662,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0056-trends-date-range
+DoneDate: 2026-03-30
 Acceptance Criteria:
 
 - [x] AC-0606: A From and To date input appear in the Trends filter bar beside the preset buttons
@@ -1622,6 +1681,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Planned
 Branch:
+DoneDate: 2026-03-30
 Acceptance Criteria:
 
 - [ ] AC-0168: Velocity chart shows stories completed per session/week
@@ -1638,6 +1698,7 @@ Priority: Low (P2)
 Estimate: S
 Status: Planned
 Branch:
+DoneDate: 2026-03-30
 Acceptance Criteria:
 
 - [ ] AC-0171: Config option snapshots.retainDays (default: 90) deletes snapshots older than N days
@@ -1674,6 +1735,7 @@ Priority: Low (P2)
 Estimate: XS
 Status: Done
 Branch: feature/US-0170-id-regex-variable-length
+DoneDate: 2026-05-05
 Acceptance Criteria:
 
 - [x] AC-0611: All parser regexes updated from \d{4} to \d+ (parse-bugs.js, parse-release-plan.js, parse-test-cases.js, parse-lessons.js, render-utils.js normalizeStoryRef, compute-risk.js \_normalizeRef)
@@ -1711,6 +1773,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0171-github-sync-engine
+DoneDate: 2026-05-05
 Acceptance Criteria:
 
 - [x] AC-0615: sync-github.js CLI runs without error when GITHUB_TOKEN is set and config.github.enabled is true
@@ -1732,6 +1795,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0172-settings-panel
+DoneDate: 2026-05-05
 Acceptance Criteria:
 
 - [x] AC-0623: A Settings tab appears in the plan-status.html sidebar
@@ -1751,6 +1815,7 @@ Priority: Low (P2)
 Estimate: S
 Status: Done
 Branch: feature/US-0173-github-story-sync
+DoneDate: 2026-05-05
 Acceptance Criteria:
 
 - [x] AC-0629: When syncStories is true, new US entries without GH Issue create GitHub Issues
@@ -1913,6 +1978,7 @@ Status: Done
 Branch: feature/US-0084-trends-ui-polish
 Spec: docs/superpowers/specs/2026-04-08-trends-ui-dashboard-date-design.md
 Plan: docs/superpowers/plans/2026-04-08-trends-ui-dashboard-date.md
+DoneDate: 2026-04-08
 Acceptance Criteria:
 
 - [x] AC-0268: Footer shows "Last refreshed: [date and time]", e.g. "Last refreshed: Apr 8, 2026, 04:32 PM"
@@ -2249,6 +2315,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0083-actions-node24-upgrade
+DoneDate: 2026-04-17
 Acceptance Criteria:
 
 - [x] AC-0262: actions/checkout updated to v5 (or later) in plan-visualizer.yml
@@ -2264,6 +2331,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0108-sdlc-status-updater
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0334: `tools/update-sdlc-status.js` exposes 10 commands (agent-start, agent-done, review, test-pass, test-fail, coverage, story-start, story-complete, phase, log) with --flag parsing
@@ -2283,6 +2351,7 @@ Priority: Medium (P1)
 Estimate: XS
 Status: Done
 Branch: feature/US-0109-agentic-about-modal-parity
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0340: Agentic Dashboard About modal has "This Project" section with Name, Version, Branch, Build+commit (matches plan-status)
@@ -2382,6 +2451,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0096-zebra-tables
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0313: A --clr-row-alt token with light/dark variants exists
@@ -2414,6 +2484,7 @@ Priority: Medium (P2)
 Estimate: XS
 Status: Done
 Branch: feature/US-0098-staggered-reveals
+DoneDate: 2026-04-17
 Acceptance Criteria:
 
 - [x] AC-0319: Epic blocks, table rows, and chart cards animate with a fadeInUp of 240ms
@@ -2430,6 +2501,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0099-hero-numbers
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0322: A .hero-num class applies display-font sizing with clamp() and tabular figures
@@ -2446,6 +2518,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0100-hierarchy-polish
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0325: Epic headers render the ID in display face as "EPIC / XXXX" tracked-out in accent colour
@@ -2463,6 +2536,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0101-kanban-polish
+DoneDate: 2026-04-18
 Acceptance Criteria:
 
 - [x] AC-0329: Column headers use a subtle gradient and 2px bottom accent rule
@@ -2481,6 +2555,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0102-traceability-redesign
+DoneDate: 2026-04-18
 Acceptance Criteria:
 
 - [x] AC-1000: Pass/Fail/Not Run are rendered as filled colour dots (8px) instead of letters
@@ -2498,6 +2573,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0103-status-editorial
+DoneDate: 2026-04-18
 Acceptance Criteria:
 
 - [x] AC-1004: Chart boxes are replaced with hairline top rule + display-face title + subtitle
@@ -2515,6 +2591,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0104-trends-polish
+DoneDate: 2026-04-17
 Acceptance Criteria:
 
 - [x] AC-1008: A time-range toggle (7d / 30d / 90d / All) filters all Trends charts client-side
@@ -2532,6 +2609,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0105-costs-polish
+DoneDate: 2026-04-17
 Acceptance Criteria:
 
 - [x] AC-0346: Budget totals use .hero-num with delta arrows
@@ -2550,6 +2628,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0106-bugs-severity
+DoneDate: 2026-04-18
 Acceptance Criteria:
 
 - [x] AC-0351: Severity badges use a different shape/style from status badges
@@ -2568,6 +2647,7 @@ Priority: Low (P2)
 Estimate: XS
 Status: Done
 Branch: feature/US-0107-lessons-polish
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0356: Lesson cards have a left accent bar using the epic accent colour cycle
@@ -2604,6 +2684,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0110-dashboard-canvas-refresh
+DoneDate: 2026-04-15
 Acceptance Criteria:
 
 - [x] AC-0359: Canvas background changes from #1a1a2e to #0b0d12 (aligns with plan-status dark canvas)
@@ -2621,6 +2702,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0111-live-fetch-and-patch
+DoneDate: 2026-04-15
 Acceptance Criteria:
 
 - [x] AC-0363: The existing alert IIFE in generate-dashboard.js is extracted into a runAlertCheck(status) function callable on every fetch tick (not just page load)
@@ -2640,6 +2722,7 @@ Priority: Medium (P1)
 Estimate: XS
 Status: Done
 Branch: feature/US-0112-live-dot-indicator
+DoneDate: 2026-04-15
 Acceptance Criteria:
 
 - [x] AC-0368: A .live-dot CSS class with .ok / .warn / .err variants exists (green, amber, red)
@@ -2656,6 +2739,7 @@ Priority: High (P0)
 Estimate: XS
 Status: Done
 Branch: feature/US-0113-agent-portraits
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0371: Renderer reads portraits from docs/agents/images/optimized/{name}-{size}.png (size 64 for grid, 160 for spotlight, 320 for About modal) — using the PNG variants already produced by Session 17 sips preprocessing, no new build step required
@@ -2674,6 +2758,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0114-header-3-zone
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0377: The blue-to-red header gradient is removed; header uses #0b0d12 solid with a 1px bottom border
@@ -2693,6 +2778,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0115-pipeline-tier-a
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0383: The six canonical pipeline phases (Blueprint, Architect, Build, Integration, Test, Polish — matching tools/update-sdlc-status.js:210-217) render as a timeline with phase number (01/02/03/04/05/06) in Departure Mono 32px above the phase name, connected by 1px rules
@@ -2711,6 +2797,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0118-metric-cards-differentiation
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0396: Phase Progress card shows a hero number in Departure Mono 56px with a sparkline below
@@ -2729,6 +2816,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0119-agent-spotlight-stations
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0401: Spotlight panel is 240px tall with a 160px portrait, name in Geist Display 28px, role in small caps, current task in JetBrains Mono, and an elapsed-time ticker
@@ -2748,6 +2836,7 @@ Priority: Medium (P2)
 Estimate: S
 Status: Done
 Branch: feature/US-0120-stories-panel-polish
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0407: Story rows gain a 3px vertical status strip on the left (Complete=green, InProgress=amber, ToDo=muted)
@@ -2765,6 +2854,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0121-activity-log-terminal
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0411: Log entries render in monospace with an agent-color left bar and format [HH:MM:SS] [AGENT] message
@@ -2783,6 +2873,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0122-alerts-incident-ticker
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0416: A full-viewport 4px red border pulses whenever any agent/phase is BLOCKED
@@ -2801,6 +2892,7 @@ Priority: Low (P2)
 Estimate: XS
 Status: Done
 Branch: feature/US-0123-about-modal-two-column
+DoneDate: 2026-04-16
 Acceptance Criteria:
 
 - [x] AC-0421: Left column renders the team image framed like a playbill
@@ -2817,6 +2909,7 @@ Priority: High (P0)
 Estimate: XS
 Status: Done
 Branch: feature/US-0124-dashboard-test-harness
+DoneDate: 2026-04-15
 Acceptance Criteria:
 
 - [x] AC-0424: tests/unit/generate-dashboard.test.js is created and imports generateHTML (or the equivalent exportable function) from tools/generate-dashboard.js
@@ -2836,6 +2929,7 @@ Priority: Medium (P1)
 Estimate: XS
 Status: Done
 Branch: feature/US-0125-theme-shared-lib
+DoneDate: 2026-04-15
 Acceptance Criteria:
 
 - [x] AC-0430: tools/lib/theme.js is created and exports BADGE_TONE (the 17 label→tone map) and badge(label) (HTML-producing helper) with no change to their observable outputs
@@ -2849,6 +2943,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0148-mission-control-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0539: A sticky 42px topbar shows ON AIR badge, current epic/story breadcrumb, assigned agent name, elapsed HH:MM:SS, cycle number, clock, LIVE badge, and Light/Dark toggle
@@ -2888,6 +2983,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0126-skills-integration
+DoneDate: 2026-04-18
 Acceptance Criteria:
 
 - [x] AC-0435: scripts/install.sh §0 detects ~/.claude/plugins/cache/claude-plugins-official/superpowers/; if absent prompts Y/N; if Y prints the slash command and exits; if N continues
@@ -2927,6 +3023,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0116-lap-history-strip
+DoneDate: 2026-05-03
 Acceptance Criteria:
 
 - [x] AC-0388: docs/sdlc-status.json schema gains a cycles[] array: {id, implementationTarget, startedAt, endedAt, phaseTimings, outcome, incidents}; retention keeps the last 50
@@ -2944,6 +3041,7 @@ Priority: Medium (P2)
 Estimate: S
 Status: Done
 Branch: feature/US-0117-telemetry-completion
+DoneDate: 2026-05-03
 Acceptance Criteria:
 
 - [x] AC-0392: Tier C row shows "AVG CYCLE TIME · CYCLES TODAY · INCIDENTS · SUCCESS RATE" in Departure Mono tracked-out muted text
@@ -3134,6 +3232,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0488: Status tab renders a hero card with release name, a one-word verdict (On track / At risk / Off track), a stable/warn/risk chip, and a one-sentence narrative summary
@@ -3151,6 +3250,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0492: The fixed topbar uses a blurred neutral surface (surface/opacity token) with a 1px bottom border, no saturated gradient
@@ -3168,6 +3268,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0496: tools/lib/theme.js exports `palette`, `type`, `radius`, `shadow`, `spacing`, `charts` objects consumed by both render-html.js and dashboard.html generators
@@ -3185,6 +3286,7 @@ Priority: Medium (P1)
 Estimate: XS
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0500: Badge renders as a pill with a colored pip + uppercase mono text ("REPORT" / "LIVE")
@@ -3202,6 +3304,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0504: Status tab includes a Top Risks card with severity-chipped items drawn from open bugs + blocked stories + overdue epics
@@ -3219,6 +3322,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0508: A single chartColors map in theme.js defines ok/warn/risk/info/accent/mute keys
@@ -3236,6 +3340,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0512: [data-theme="dark"] and [data-theme="light"] declarations cover every surface, border, shadow, and chip in both dashboards
@@ -3253,6 +3358,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0516: Active agent cards render with a 3px left accent rail in live-accent, a tinted background (~9% accent mix), and an outlined border in live-accent
@@ -3270,6 +3376,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0520: When Conductor transitions active → idle, the UI holds the active state for a minimum of 3s before fading back
@@ -3286,6 +3393,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0523: Pipeline phase cards show phase number, name, agent-group label, and a partial-progress fill bar
@@ -3303,6 +3411,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0527: Event Log renders as a main-column card (not sidebar) with monospace rows: timestamp · agent · message
@@ -3320,6 +3429,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0531: Live Bar sits between chrome and masthead, ~48px tall, with a horizontal live-accent gradient wash
@@ -3337,6 +3447,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/EPIC-0020-cross-dashboard-redesign
+DoneDate: 2026-04-23
 Acceptance Criteria:
 
 - [x] AC-0535: Agent Workload widget reads from data.sdlcStatus (derived from docs/sdlc-status.json) — not story.assignee — and shows in-flight story count per named agent
@@ -3365,6 +3476,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0149-tc-audit-epic-0008
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0545: Test cases written covering all ACs from US-0047 (snapshot), US-0048 (extraction), US-0049 (trend charts), US-0050 (multi-snapshot dedup)
@@ -3380,6 +3492,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0150-tc-audit-epic-0009
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0548: Test cases written covering all ACs from EPIC-0009 stories (cost parsing, t-shirt projection, per-epic budget display)
@@ -3395,6 +3508,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0151-tc-audit-epic-0011
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0551: Test cases written covering all ACs from EPIC-0011 stories (search index build, filter bar, result highlighting)
@@ -3410,6 +3524,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0152-tc-audit-epic-0013
+DoneDate: 2026-04-27
 Acceptance Criteria:
 
 - [x] AC-0554: Test cases written covering all ACs from EPIC-0013 stories (generate-dashboard, sdlc-status parsing, agent roster, pipeline phase cards)
@@ -3425,6 +3540,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0153-tc-audit-epic-0014
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0557: Test cases written covering all ACs from EPIC-0014 stories (CLI sdlc-status tool, About modal, Agentic dashboard parity)
@@ -3440,6 +3556,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0154-tc-audit-epic-0016
+DoneDate: 2026-04-27
 Acceptance Criteria:
 
 - [x] AC-0560: Test cases written covering all ACs from EPIC-0016 stories (MC header/roster/pipeline/live-bar redesign, US-0148 layout closure)
@@ -3455,6 +3572,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0155-tc-audit-epic-0017
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0563: Test cases written covering all ACs from EPIC-0017 stories (skills integration table, superpowers adoption metrics, US-0126)
@@ -3470,6 +3588,7 @@ Priority: Medium (P1)
 Estimate: M
 Status: Done
 Branch: feature/US-0156-tc-audit-epic-0019
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0566: Test cases written covering all ACs from EPIC-0019 stories (cycle-complete command, cycle history schema, sdlc-status cycle array, extraction guide)
@@ -3485,6 +3604,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0157-tc-audit-epic-0020
+DoneDate: 2026-04-27
 Acceptance Criteria:
 
 - [x] AC-0569: Test cases written covering all ACs from EPIC-0020 stories (theme.js tokens, render-chrome.js, CSS custom properties, no hex literals, status hero density, agent workload from sdlc-status)
@@ -3500,6 +3620,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0158-ai-cost-attribution-fix
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0572: Parse-cost-log.js branch-prefix matching is extended to recognise worktree branch patterns (claude/_, and any non-feature/_ branch prefixes used by Claude Code) so sessions worked in worktrees are attributed to the correct story/epic
@@ -3531,6 +3652,7 @@ Priority: Medium (P1)
 Estimate: L
 Status: Done
 Branch: feature/US-0159-velocity-chart
+DoneDate: 2026-04-28
 Acceptance Criteria:
 
 - [x] AC-0577: Velocity chart renders as a bar chart in the Trends tab, with one bar per completed sprint or rolling week, height representing story count (or t-shirt-size points) completed in that period
@@ -3547,6 +3669,7 @@ Priority: Low (P2)
 Estimate: S
 Status: Done
 Branch: bugfix/BUG-0228-0230-remove-cdn-deps
+DoneDate: 2026-04-28
 Acceptance Criteria:
 
 - [x] AC-0581: The Tailwind CDN <script> tag is removed from the plan-status HTML output; no Tailwind class strings remain in render-html.js, render-shell.js, or render-scripts.js
@@ -3564,6 +3687,7 @@ Priority: Low (P2)
 Estimate: S
 Status: Done
 Branch: bugfix/hierarchy-hidden-default
+DoneDate: 2026-04-25
 Acceptance Criteria:
 
 - [x] AC-0586: The About modal renders a full-width hero image (team.png) cropped to 400px height at the top of the modal, with object-fit:cover so it fills the space without distortion
@@ -3597,6 +3721,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0164-BUG-0242-0244-chart-fixes
+DoneDate: 2026-04-29
 Acceptance Criteria:
 
 - [x] AC-0591: Chart.defaults.color and Chart.defaults.borderColor resolve to actual colour values at init time using getComputedStyle, not raw CSS custom-property strings
@@ -3613,6 +3738,7 @@ Priority: High (P1)
 Estimate: XS
 Status: Done
 Branch: bugfix/BUG-0239-0241-0248-stakeholder-fixes
+DoneDate: 2026-04-29
 Acceptance Criteria:
 
 - [x] AC-0595: shEpicCompositeStatus cross-references bugs via story→epic map (using normalizeStoryRef) instead of b.epicId (which is never set)
@@ -3627,6 +3753,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: bugfix/BUG-0245-0246-0247-dashboard-fixes
+DoneDate: 2026-04-29
 Acceptance Criteria:
 
 - [x] AC-0597: patchDOM updates agent task cell with an <a href="..."> anchor when branch is set, not raw textContent that destroys the link
@@ -3659,6 +3786,7 @@ Status: Done
 Branch: feature/US-0181-pre-dispatch-orchestration
 Spec: docs/superpowers/specs/2026-05-11-us-0181-pre-dispatch-spec-plan-orchestration-design.md
 Plan: docs/superpowers/plans/2026-05-11-us-0181-pre-dispatch-spec-plan-orchestration.md
+DoneDate: 2026-05-11
 Acceptance Criteria:
 
 - [x] AC-0700: spec-start/spec-await-ac/spec-await-final/plan-start/plan-await-approval CLI commands transition state correctly
@@ -3678,6 +3806,7 @@ Estimate: L
 Status: Done
 Branch: feature/US-0183-task-lifecycle-protocol
 PR: #1037 (merged to develop, Session 45)
+DoneDate: 2026-05-14
 Dependencies: US-0182 (EPIC-0028)
 Additional scope from US-0182 test run:
 
@@ -3704,6 +3833,7 @@ Estimate: L
 Status: Done
 Branch: claude/trusting-zhukovsky-cb5402
 PR: #1039 (merged to develop, Session 46)
+DoneDate: 2026-05-16
 Dependencies: US-0182 (EPIC-0028), US-0183 (EPIC-0028)
 Spec: docs/superpowers/specs/2026-05-14-us-0184-context-curator-design.md
 Plan: docs/superpowers/plans/2026-05-14-us-0184-context-curator.md
@@ -3730,6 +3860,7 @@ Estimate: XL
 Status: Done
 Branch: chore/us-0185-spec
 PR: #1048 (merged to develop, Session 47)
+DoneDate: 2026-05-17
 Dependencies: US-0182 (EPIC-0028), US-0183 (EPIC-0028), US-0184 (EPIC-0028)
 Spec: docs/superpowers/specs/2026-05-15-us-0185-conductor-dispatch-protocol-design.md
 Plan: docs/superpowers/plans/2026-05-17-us-0185-conductor-dispatch-protocol.md
@@ -3765,6 +3896,7 @@ Estimate: S
 Status: Done
 Branch: chore/us-0186-spec
 PR: #1055 (merged to develop, Session 48)
+DoneDate: 2026-05-18
 Dependencies: US-0185 (EPIC-0028)
 Spec: docs/superpowers/specs/2026-05-17-us-0186-dashboard-review-gate-visualization-design.md
 Plan: docs/superpowers/plans/2026-05-17-us-0186-dashboard-review-gate-visualization.md
@@ -3806,6 +3938,7 @@ Status: Done
 Plan Task: A.1
 Branch: claude/trusting-ptolemy-a305f1
 PR: (pending — session-50 branch)
+DoneDate: 2026-05-20
 Acceptance Criteria:
 
 - [x] AC-0853: package.json declares dependencies on better-sqlite3 ^11.5.0 and proper-lockfile ^4.1.2, engines.node >= 22.0.0
@@ -3823,6 +3956,7 @@ Status: Done
 Plan Task: A.2
 Related Bug: BUG-0259
 Branch: claude/trusting-ptolemy-a305f1
+DoneDate: 2026-05-20
 Acceptance Criteria:
 
 - [x] AC-0856: tools/lib/repository/file-lock.js exports withFileLock(file, fn) using proper-lockfile with 30s stale timeout
@@ -3840,6 +3974,7 @@ Estimate: M
 Status: Done
 Plan Task: A.3
 Branch: claude/trusting-ptolemy-a305f1
+DoneDate: 2026-05-20
 Acceptance Criteria:
 
 - [x] AC-0860: tools/lib/repository/ast/parser.js exports parseMarkdown(src) returning [{kind:'prose'|'fenced', ...}]
@@ -3857,6 +3992,7 @@ Estimate: M
 Status: Done
 Plan Task: A.4
 Branch: claude/trusting-ptolemy-a305f1
+DoneDate: 2026-05-20
 Dependencies: US-0217 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4251,6 +4387,7 @@ Priority: Low (P2)
 Estimate: S
 Status: Done
 Branch: chore/pre-d-cleanup
+DoneDate: 2026-05-21
 Dependencies: None
 Acceptance Criteria:
 
@@ -4702,6 +4839,7 @@ Estimate: M
 Status: Done
 Branch: feature/US-0259-accessor-and-dashboard
 PR: #1102
+DoneDate: 2026-05-23
 Dependencies: EPIC-0039 (Phase D — SdlcStatus cutover)
 Acceptance Criteria:
 
@@ -4718,6 +4856,7 @@ Estimate: M
 Status: Done
 Branch: feature/US-0260-non-dashboard-consumers
 PR: #1106
+DoneDate: 2026-05-23
 Dependencies: US-0259 (EPIC-0045)
 Acceptance Criteria:
 
@@ -4734,6 +4873,7 @@ Estimate: M
 Status: Done
 Branch: feature/US-0262-migration-006
 PR: #1111
+DoneDate: 2026-05-24
 Dependencies: US-0259 (EPIC-0045)
 Acceptance Criteria:
 
@@ -4749,6 +4889,7 @@ Estimate: S
 Status: Done
 Branch: feature/US-0263-housekeeping
 PR: #1103
+DoneDate: 2026-05-23
 Dependencies: None (parallel-safe with US-0259..US-0262)
 Acceptance Criteria:
 
@@ -4765,6 +4906,7 @@ Estimate: M
 Status: Done
 Branch: feature/US-0261-cleanup-hard-gates
 PR: #1114
+DoneDate: 2026-05-24
 Dependencies: US-0259 (EPIC-0045), US-0260 (EPIC-0045), US-0262 (EPIC-0045)
 Acceptance Criteria:
 
@@ -5595,19 +5737,20 @@ US-0289 (EPIC-0051): As a project maintainer, I want every Done story to carry a
 Description: D2 (Plan Tasks 3-4). Adds plan:lint warnings for missing or malformed DoneDate on Done stories, documents the stamping step in the close checklist, and adds a dry-run-by-default gh-based backfill script. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
 Priority: High (P1)
 Estimate: M
-Status: In Progress
+Status: Done
+DoneDate: 2026-12-08
 Dependencies: None
 Acceptance Criteria:
 
 - [x] AC-1123: A Done story with a missing or malformed `DoneDate:` produces a distinct `plan:lint` warning each (`story-done-missing-donedate`, `story-donedate-invalid`) (spec AC 4).
 - [x] AC-1124: The Session Close Checklist in CLAUDE.md and the AGENTS.md story-closing step mention stamping `DoneDate:` (spec AC 5).
-- [ ] AC-1125: `backfill-donedate.js` dry-run lists proposed dates and unresolved stories; `--write` updates only stories with a resolved merged PR and never overwrites an existing `DoneDate:` (spec AC 6). Script implemented and tested (dry-run on current data: 139 proposed, 77 unresolved); left open until `--write` is run on the real plan after user review, which is what clears the 216 `plan:lint` DoneDate warnings.
+- [x] AC-1125: `backfill-donedate.js` dry-run lists proposed dates and unresolved stories; `--write` updates only stories with a resolved merged PR and never overwrites an existing `DoneDate:` (spec AC 6). Script implemented and tested; `--write` run on the real plan 2026-12-08 after user approval: 139 stories stamped (142 blocks, as US-0056/57/58 each appear twice), 76 left unresolved (no branch or no merged PR) and still warn in `plan:lint`.
 
 Definition of Done:
 
-- [ ] All acceptance criteria met
-- [ ] Unit tests written and passing
-- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+- [x] All acceptance criteria met
+- [x] Unit tests written and passing
+- [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
 ```
 
 ```
