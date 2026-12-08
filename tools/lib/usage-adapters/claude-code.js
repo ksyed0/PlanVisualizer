@@ -14,6 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
+const { listWorktrees, belongsToRepo } = require('./repo-filter');
 
 function configDir() {
   return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -109,12 +110,107 @@ async function readSession(transcriptPath, { sessionId, branch = null, date } = 
   return records;
 }
 
+/** First entry carrying cwd / gitBranch / timestamp (each taken from the first line that has it). */
+async function readSessionMeta(file) {
+  const meta = { cwd: null, branch: null, timestamp: null };
+  try {
+    const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+    for await (const line of rl) {
+      let d;
+      try {
+        d = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (!d || typeof d !== 'object') continue;
+      if (!meta.cwd && typeof d.cwd === 'string' && d.cwd) meta.cwd = d.cwd;
+      if (!meta.branch && typeof d.gitBranch === 'string' && d.gitBranch && d.gitBranch !== 'HEAD') {
+        meta.branch = d.gitBranch;
+      }
+      if (!meta.timestamp && typeof d.timestamp === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d.timestamp)) {
+        meta.timestamp = d.timestamp;
+      }
+      if (meta.cwd && meta.branch && meta.timestamp) break;
+    }
+  } catch {
+    /* unreadable: leave meta empty; readSession reports it as unmeasured */
+  }
+  return meta;
+}
+
 /**
- * Discover sessions since a date. Completed by the adapter registry task, which
- * supplies the repo filter; until then it reports no records.
+ * Discover sessions since a date: top-level `<projectsDir>/<project>/*.jsonl`
+ * only (`subagents/` is excluded, matching the Stop hook's scope).
+ *
+ * @param {object} [opts]
+ * @param {string} [opts.sinceDate]   YYYY-MM-DD; older sessions are skipped
+ * @param {string} [opts.cwd]         repo root used for the repo filter (unless `repoRoot`)
+ * @param {string} [opts.repoRoot]    repo root for the repo filter
+ * @param {string[]} [opts.worktrees] pre-computed worktrees (default: git worktree list)
+ * @param {string} [opts.projectsDir] override of `<CLAUDE_CONFIG_DIR>/projects`
+ * @param {object} [opts.stats]       filled with { sessions, skippedNoBranch, skippedOtherRepo }
+ * @returns {Promise<object[]>} UsageRecord[]
  */
-async function read() {
-  return [];
+async function read({ sinceDate, cwd, repoRoot, worktrees, projectsDir, stats } = {}) {
+  const st = stats || {};
+  st.sessions = 0;
+  st.skippedNoBranch = 0;
+  st.skippedOtherRepo = 0;
+
+  const root = repoRoot || cwd || null;
+  const trees = root ? worktrees || listWorktrees(root) : [];
+  const dir = projectsDir || path.join(configDir(), 'projects');
+
+  let projects;
+  try {
+    projects = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
+  } catch {
+    return [];
+  }
+
+  const records = [];
+  for (const project of projects) {
+    let files;
+    try {
+      files = fs.readdirSync(path.join(dir, project.name), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const f of files) {
+      if (!f.isFile() || !f.name.endsWith('.jsonl')) continue;
+      const file = path.join(dir, project.name, f.name);
+      const meta = await readSessionMeta(file);
+
+      let date;
+      if (meta.timestamp) date = meta.timestamp.slice(0, 10);
+      else {
+        try {
+          date = fs.statSync(file).mtime.toISOString().slice(0, 10);
+        } catch {
+          continue;
+        }
+      }
+      if (sinceDate && date < sinceDate) continue;
+
+      if (root && !belongsToRepo(meta.cwd, root, trees)) {
+        st.skippedOtherRepo++;
+        continue;
+      }
+      if (!meta.branch) {
+        st.skippedNoBranch++;
+        continue;
+      }
+
+      st.sessions++;
+      const sessionRecords = await readSession(file, {
+        sessionId: path.basename(f.name, '.jsonl'),
+        branch: meta.branch,
+        date,
+      });
+      records.push(...sessionRecords);
+    }
+  }
+  return records;
 }
 
 module.exports = { name: 'claude-code', verified: true, detect, readSession, read };
