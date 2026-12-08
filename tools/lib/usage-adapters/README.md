@@ -126,6 +126,28 @@ or usage-less turns are ignored). No Grok model is in `default-rates.json`, so m
 via `costs.modelRates` or rows price as `fallback`. Opt in with
 `costs.adapters["grok-build"] = "native"`.
 
+## factory `read(opts)`
+
+Unverified (synthetic fixtures); the whole layout below is **assumed** until a real
+sample confirms it. Source: `~/.factory/sessions/<uuid>.settings.json` (flat directory;
+override with `sessionsDir`; the spec names no env var), one running token total per
+session: `tokenUsage.{inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens}`,
+plus assumed `sessionId`, `cwd`, `gitBranch`, `model`, `startedAt` and `parentSessionId`
+fields. If the real file has no `cwd` or branch, sessions are skipped
+(`stats.skippedNoCwd` / `stats.skippedNoBranch`), never guessed. Tokens map straight
+across (input assumed uncached-only; thinking tokens assumed inside `outputTokens`).
+Records are `granularity: 'session'` (priced `computed-approx`), ids are
+`factory:<sessionId>` (file name if none). Provider is the `provider` field, else derived
+from the model id (claude, gpt/o-series, gemini, grok), else `unknown`. Factory bills in
+credits, not USD: `reportedCostUsd` is always null and no credits field is read. The
+settings file is a snapshot of cumulative totals, so the record is the totals themselves;
+the same session id in two files keeps the larger total (ties: first file by name). A fork
+is assumed to inherit its parent's totals (marker `parentSessionId`, unverified), which
+are subtracted per bucket, never below zero (caveat: the parent's FINAL totals, not its totals at fork time, so a parent that kept running after the fork undercounts the fork, floored at 0); every parsed file seeds that lookup even when
+before `sinceDate`, in another repo or without a branch. Malformed files are skipped with
+a warning (`opts.warnings` / `stats.warnings`); `readSession` of a missing file returns one
+`measured: false` record. Opt in with `costs.adapters.factory = "native"`.
+
 ## Stubs
 
 `stubs/antigravity.js` and `stubs/warp.js` are `{ verified: false, stub: true,

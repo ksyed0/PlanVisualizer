@@ -5293,10 +5293,10 @@ Status: Planned
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1109: The Factory Droid adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [ ] AC-1110: The Factory Droid adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
-- [ ] AC-1111: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Factory Droid adapter (spec AC 3a, 6).
-- [ ] AC-1112: All records carry `granularity: session` (so `computed-approx`) and `reportedCostUsd` stays null because Factory credits are not USD.
+- [x] AC-1109: The Factory Droid adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
+- [x] AC-1110: The Factory Droid adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because `settings.json` records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1111: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Factory Droid adapter (spec AC 3a, 6); Factory has no turns, so the same-session-in-two-files and fork-subtraction tests stand in for duplicated-turn dedupe.
+- [x] AC-1112: All records carry `granularity: session` (so `computed-approx`) and `reportedCostUsd` stays null because Factory credits are not USD.
 
 Definition of Done:
 

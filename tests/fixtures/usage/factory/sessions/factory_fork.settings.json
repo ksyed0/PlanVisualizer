@@ -1,0 +1,10 @@
+{
+  "_synthetic": true,
+  "sessionId": "factory_fork",
+  "parentSessionId": "factory_parent",
+  "cwd": "/example/repo",
+  "gitBranch": "feature/example",
+  "model": "claude-sonnet-4-6",
+  "startedAt": "2026-05-06T10:00:00.000Z",
+  "tokenUsage": { "inputTokens": 1500, "outputTokens": 350, "cacheReadTokens": 700 }
+}

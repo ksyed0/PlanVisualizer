@@ -1,0 +1,9 @@
+{
+  "_synthetic": true,
+  "sessionId": "factory_cache_heavy",
+  "cwd": "/example/repo",
+  "gitBranch": "feature/example",
+  "model": "claude-sonnet-4-6",
+  "startedAt": "2026-05-06T11:00:00.000Z",
+  "tokenUsage": { "inputTokens": 50, "outputTokens": 100, "cacheCreationTokens": 3000, "cacheReadTokens": 90000 }
+}

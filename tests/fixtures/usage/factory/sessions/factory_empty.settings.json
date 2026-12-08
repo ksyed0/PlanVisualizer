@@ -1,0 +1,9 @@
+{
+  "_synthetic": true,
+  "sessionId": "factory_empty",
+  "cwd": "/example/repo",
+  "gitBranch": "feature/example",
+  "model": "claude-sonnet-4-6",
+  "startedAt": "2026-05-06T12:00:00.000Z",
+  "tokenUsage": null
+}

@@ -18,7 +18,16 @@ describe('enabledAdapters', () => {
   });
 
   it('registers claude-code and the unverified stubs', () => {
-    expect(names(ADAPTERS)).toEqual(['claude-code', 'pi', 'codex', 'opencode', 'grok-build', 'antigravity', 'warp']);
+    expect(names(ADAPTERS)).toEqual([
+      'claude-code',
+      'pi',
+      'codex',
+      'opencode',
+      'grok-build',
+      'factory',
+      'antigravity',
+      'warp',
+    ]);
   });
 
   it('honours the config map', () => {
