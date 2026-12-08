@@ -53,9 +53,10 @@ function currentWinners(logPath) {
   return map;
 }
 
-function shouldAppend(row, winner) {
+function shouldAppend(row, winner, sessionKnown) {
+  // An unmeasured row is only ever the first word on a session: never beside any existing row.
+  if (row.source === 'unmeasured') return !sessionKnown;
   if (!winner) return true;
-  if (row.source === 'unmeasured') return false;
   if (winner.costSource === 'unmeasured') return true;
   return rowTotal(row) > winnerTotal(winner);
 }
@@ -68,6 +69,7 @@ async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new D
   const list = adapters || enabledAdapters(config);
   const sinceDate = sinceDateFor(now, config && config.costs && config.costs.ingestSinceDays);
   const winners = currentWinners(logPath);
+  const sessions = new Set([...winners.values()].map((w) => w.sessionId));
 
   for (const adapter of list) {
     const name = (adapter && adapter.name) || 'unknown';
@@ -83,12 +85,14 @@ async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new D
       const rows = priceRecords(Array.isArray(records) ? records : [], config, { verified: adapter.verified });
       const toAppend = [];
       for (const row of rows) {
-        if (shouldAppend(row, winners.get(keyOf(row.sessionId, row.model)))) toAppend.push(row);
-        else result.skipped.notGreater += 1;
+        if (shouldAppend(row, winners.get(keyOf(row.sessionId, row.model)), sessions.has(row.sessionId))) {
+          toAppend.push(row);
+        } else result.skipped.notGreater += 1;
       }
       if (toAppend.length > 0) {
         appendRows(logPath, toAppend, { format });
         for (const row of toAppend) {
+          sessions.add(row.sessionId);
           winners.set(keyOf(row.sessionId, row.model), {
             costSource: row.source,
             inputTokens: row.tokens.input + row.tokens.cacheWrite5m + row.tokens.cacheWrite1h,

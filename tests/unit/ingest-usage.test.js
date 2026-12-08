@@ -124,6 +124,14 @@ describe('ingest', () => {
     expect(ledger().filter((r) => r.sessionId === 'sess-m')).toHaveLength(1);
   });
 
+  test('no unmeasured row beside a measured session of another model', async () => {
+    await run([fake('claude-code', [rec('S', 50, { model: 'claude-opus-4-6' })])]);
+    const un = fake('claude-code', [rec('S', 0, { measured: false, model: null })]);
+    expect((await run([un])).appended).toBe(0);
+    expect((await run([un])).appended).toBe(0);
+    expect(ledger()).toHaveLength(1);
+  });
+
   test('legacy winner replaced only when new total is strictly greater', async () => {
     fs.writeFileSync(
       logPath,
