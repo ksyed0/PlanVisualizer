@@ -34,7 +34,6 @@ describe('collectReported', () => {
     const m = rc.collectReported([
       rec({ reportedCostUsd: 0.25 }),
       rec({ reportedCostUsd: 0.5 }),
-      rec({ reportedCostUsd: null }),
       rec({ sessionId: 's2', reportedCostUsd: NaN }),
       rec({ sessionId: 's3', reportedCostUsd: -1 }),
       rec({ sessionId: 's4', reportedCostUsd: Infinity }),
@@ -45,6 +44,17 @@ describe('collectReported', () => {
     expect([...m.keys()]).toEqual(['s1|gpt-5', 's7|gpt-5']);
     expect(m.get('s1|gpt-5')).toEqual({ reportedCostUsd: 0.75, harness: 'pi' });
     expect(m.get('s7|gpt-5').reportedCostUsd).toBe(0);
+  });
+
+  it('records no entry when only some records of a (session, model) carry a reported cost', () => {
+    const m = rc.collectReported([
+      rec({ reportedCostUsd: 0.25 }),
+      rec({ reportedCostUsd: null }),
+      rec({ sessionId: 'full', reportedCostUsd: 0.1 }),
+      rec({ sessionId: 'full', reportedCostUsd: 0.2 }),
+    ]);
+    expect([...m.keys()]).toEqual(['full|gpt-5']);
+    expect(m.get('full|gpt-5').reportedCostUsd).toBeCloseTo(0.3, 6);
   });
 
   it('uses the ledger-safe session id', () => {
@@ -84,6 +94,12 @@ describe('updateSidecar / loadReported', () => {
     const j = JSON.parse(fs.readFileSync(file(), 'utf8'));
     expect(Object.keys(j)).toEqual(['a|m', 'c|m', 'z|m']);
     expect(j['a|m']).toEqual({ reportedCostUsd: 3, harness: 'pi', updatedAt: NOW2.toISOString() });
+  });
+
+  it('leaves no temp file behind and the target parses', () => {
+    rc.updateSidecar(file(), collected({ 'a|m': { reportedCostUsd: 1, harness: 'pi' } }), NOW1);
+    expect(fs.readdirSync(path.dirname(file()))).toEqual(['.cost-reported.json']);
+    expect(() => JSON.parse(fs.readFileSync(file(), 'utf8'))).not.toThrow();
   });
 
   it('does nothing for an empty collection and does not create the file', () => {
@@ -147,6 +163,13 @@ describe('ingest writes the sidecar', () => {
     await run([rec({ reportedCostUsd: 0.25 }), rec({ reportedCostUsd: 0.25 })], {
       now: new Date('2027-01-01T00:00:00Z'),
     });
+    expect(fs.readFileSync(path.join(dir, 'reported.json'), 'utf8')).toBe(first);
+  });
+
+  it('a partially reported session writes no entry and leaves a prior one alone', async () => {
+    await run([rec({ reportedCostUsd: 0.5 })]);
+    const first = fs.readFileSync(path.join(dir, 'reported.json'), 'utf8');
+    await run([rec({ reportedCostUsd: 0.5 }), rec({ reportedCostUsd: null })]);
     expect(fs.readFileSync(path.join(dir, 'reported.json'), 'utf8')).toBe(first);
   });
 

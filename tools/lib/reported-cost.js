@@ -24,18 +24,31 @@ const validAmount = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const round6 = (n) => Math.round(n * 1e6) / 1e6;
 
 /**
- * Sum `reportedCostUsd` per (ledger-safe session id, model) over UsageRecords.
- * Records without a string model or without a finite reported value >= 0 are skipped.
+ * Sum `reportedCostUsd` per (ledger-safe session id, model) over UsageRecords, but only
+ * for keys where EVERY record carries a finite reported value >= 0: a partial total would
+ * be compared with the whole-row computed cost and show false drift. Records without a
+ * string model are ignored.
  * @returns {Map<string,{reportedCostUsd:number,harness:string}>}
  */
 function collectReported(records) {
-  const out = new Map();
+  const acc = new Map();
   for (const r of Array.isArray(records) ? records : []) {
-    if (!isPlain(r) || !validAmount(r.reportedCostUsd) || typeof r.model !== 'string' || !r.model) continue;
+    if (!isPlain(r) || typeof r.model !== 'string' || !r.model) continue;
     const key = reportedKey(safeSessionId(r.sessionId), r.model);
-    const cur = out.get(key);
-    if (cur) cur.reportedCostUsd = round6(cur.reportedCostUsd + r.reportedCostUsd);
-    else out.set(key, { reportedCostUsd: round6(r.reportedCostUsd), harness: String(r.harness || 'unknown') });
+    let cur = acc.get(key);
+    if (!cur) {
+      cur = { total: 0, reported: 0, sum: 0, harness: String(r.harness || 'unknown') };
+      acc.set(key, cur);
+    }
+    cur.total += 1;
+    if (validAmount(r.reportedCostUsd)) {
+      cur.reported += 1;
+      cur.sum = round6(cur.sum + r.reportedCostUsd);
+    }
+  }
+  const out = new Map();
+  for (const [key, c] of acc) {
+    if (c.reported === c.total) out.set(key, { reportedCostUsd: c.sum, harness: c.harness });
   }
   return out;
 }
@@ -76,7 +89,15 @@ function updateSidecar(file, collected, now = new Date()) {
   const sorted = {};
   for (const k of Object.keys(merged).sort()) sorted[k] = merged[k];
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(sorted, null, 2)}\n`);
+  // Atomic: temp file in the same directory, then rename over the target.
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, `${JSON.stringify(sorted, null, 2)}\n`);
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    fs.rmSync(tmp, { force: true });
+    throw err;
+  }
   return { written: true, changed };
 }
 
