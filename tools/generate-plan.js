@@ -14,7 +14,7 @@ const { execSync } = require('child_process');
 const { parseReleasePlan } = require('./lib/parse-release-plan');
 const { parseTestCases } = require('./lib/parse-test-cases');
 const { parseBugs } = require('./lib/parse-bugs');
-const { parseCostLog, deduplicateSessions, aggregateCostByBranch } = require('./lib/parse-cost-log');
+const { parseCostLog, aggregateCostByBranch } = require('./lib/parse-cost-log');
 const { parseCoverage } = require('./lib/parse-coverage');
 const { parseRecentActivity } = require('./lib/parse-progress');
 const { parseLessons } = require('./lib/parse-lessons');
@@ -23,6 +23,10 @@ const {
   attributeAICosts,
   attributeBugCosts,
   computeCacheHitSeries,
+  buildSessionTimeline,
+  buildCostHistory,
+  computeDeltaSpend,
+  defaultModelTokenRates,
 } = require('./lib/compute-costs');
 const { detectAtRisk } = require('./lib/detect-at-risk');
 const { computeAllRisk } = require('./lib/compute-risk');
@@ -43,8 +47,6 @@ function applyPendingApprovals() {
     console.warn(`[generate-plan] apply-pending skipped: ${e.message}`);
   }
 }
-
-const TOKEN_RATES = { input: 3, output: 15 };
 
 const ROOT = path.join(__dirname, '..');
 
@@ -99,6 +101,8 @@ function loadConfig() {
       progress: { ...DEFAULTS.progress, ...raw.progress },
       costs: {
         hourlyRate: raw.costs?.hourlyRate ?? DEFAULTS.costs.hourlyRate,
+        defaultModel: raw.costs?.defaultModel,
+        modelRates: raw.costs?.modelRates,
         tshirtHours: {
           ...DEFAULTS.costs.tshirtHours,
           ...raw.costs?.tshirtHours,
@@ -321,13 +325,14 @@ async function main() {
   });
   const hasRealCosts = Object.values(aiAttribution).some((c) => c && c.costUsd > 0);
 
+  const tokenRates = defaultModelTokenRates(config);
   const costs = {};
   for (const story of stories) {
     let projectedUsd;
     if (story.status === 'Done' || story.status === 'In Progress') {
       projectedUsd = computeProjectedCost(story.estimate, HOURS, RATE);
     } else if (hasRealCosts && avgTokens && Object.keys(avgTokens).length > 0) {
-      projectedUsd = estimateStoryCost(story.estimate, avgTokens, TOKEN_RATES.input, TOKEN_RATES.output);
+      projectedUsd = estimateStoryCost(story.estimate, avgTokens, tokenRates.input, tokenRates.output);
     } else {
       projectedUsd = computeProjectedCost(story.estimate, HOURS, RATE);
     }
@@ -370,37 +375,12 @@ async function main() {
     throw new Error(msg, { cause: err });
   }
 
-  const sessionTimeline = deduplicateSessions(costRows)
-    .filter((row) => !row.branch.startsWith('est/'))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .reduce((acc, row) => {
-      const prev = acc.length ? acc[acc.length - 1].cumCost : 0;
-      acc.push({
-        date: row.date,
-        cumCost: parseFloat((prev + row.costUsd).toFixed(4)),
-      });
-      return acc;
-    }, []);
-
-  // Group deduplicated cost rows by branch for sparklines (US-0105)
-  const costHistory = {};
-  deduplicateSessions(costRows)
-    .filter((row) => !row.branch.startsWith('est/'))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .forEach((row) => {
-      if (!costHistory[row.branch]) costHistory[row.branch] = [];
-      costHistory[row.branch].push({ date: row.date, costUsd: row.costUsd });
-    });
-
+  // One entry per session (mixed-model sessions have several ledger rows).
+  const sessionTimeline = buildSessionTimeline(costRows);
+  // Group per-session cost by branch for sparklines (US-0105)
+  const costHistory = buildCostHistory(costRows);
   // Delta spend: cost of most recent session vs previous (US-0105)
-  const deltaSpend =
-    sessionTimeline.length >= 2
-      ? parseFloat(
-          (
-            sessionTimeline[sessionTimeline.length - 1].cumCost - sessionTimeline[sessionTimeline.length - 2].cumCost
-          ).toFixed(2),
-        )
-      : null;
+  const deltaSpend = computeDeltaSpend(sessionTimeline);
 
   // ENH-0005: cache-hit-ratio trend for the Costs tab tile.
   const cacheHit = computeCacheHitSeries(costRows);

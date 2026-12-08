@@ -343,3 +343,126 @@ describe('computeCacheHitSeries (ENH-0005)', () => {
     expect(computeCacheHitSeries([]).windowSize).toBe(14);
   });
 });
+
+describe('per-model rows per session (US-0276)', () => {
+  const {
+    buildSessionTimeline,
+    buildCostHistory,
+    computeDeltaSpend,
+    defaultModelTokenRates,
+  } = require('../../tools/lib/compute-costs');
+  const row = (o) => ({
+    date: '2026-12-01',
+    sessionId: 's1',
+    branch: 'feature/a',
+    inputTokens: 100,
+    outputTokens: 10,
+    cacheReadTokens: 100,
+    costUsd: 1,
+    model: 'm1',
+    provider: 'anthropic',
+    harness: 'claude-code',
+    costSource: 'computed',
+    ...o,
+  });
+  const twoModel = [row({}), row({ model: 'm2', inputTokens: 300, cacheReadTokens: 100, costUsd: 2 })];
+
+  it('computeCacheHitSeries sums per-model rows into one point per session', () => {
+    const r = computeCacheHitSeries(twoModel);
+    expect(r.series).toHaveLength(1);
+    // cacheRead 200 / (input 400 + cacheRead 200)
+    expect(r.series[0].ratio).toBeCloseTo(200 / 600);
+  });
+
+  it('computeCacheHitSeries still excludes -est sessions and keeps last-row-wins per model', () => {
+    const r = computeCacheHitSeries([
+      row({ sessionId: 'x-est' }),
+      row({ inputTokens: 50, cacheReadTokens: 50 }),
+      row({ inputTokens: 100, cacheReadTokens: 300 }),
+    ]);
+    expect(r.series.map((e) => e.sessionId)).toEqual(['s1']);
+    expect(r.series[0].ratio).toBeCloseTo(0.75);
+  });
+
+  it('computeCacheHitSeries drops a legacy snapshot subsumed by a measured new-format row', () => {
+    const r = computeCacheHitSeries([
+      row({ model: 'unknown (legacy)', costSource: 'legacy', inputTokens: 10, cacheReadTokens: 10 }),
+      row({ inputTokens: 100, cacheReadTokens: 100 }),
+    ]);
+    expect(r.series[0].ratio).toBeCloseTo(0.5);
+  });
+
+  it('computeCacheHitSeries keeps measured tokens when a later unmeasured $0 row follows (same session+model)', () => {
+    const r = computeCacheHitSeries([
+      row({ inputTokens: 100, cacheReadTokens: 300 }),
+      row({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, costUsd: 0, costSource: 'unmeasured' }),
+    ]);
+    expect(r.series).toHaveLength(1);
+    expect(r.series[0].ratio).toBeCloseTo(0.75);
+  });
+
+  it('aggregateBySession takes the first-listed branch and the latest date when a session switches branches', () => {
+    const { aggregateBySession } = require('../../tools/lib/compute-costs');
+    const out = aggregateBySession([
+      row({ branch: 'feature/first', date: '2026-12-01', costUsd: 1 }),
+      row({ model: 'm2', branch: 'feature/second', date: '2026-12-03', costUsd: 2 }),
+    ]);
+    expect(out).toEqual([{ date: '2026-12-03', branch: 'feature/first', costUsd: 3 }]);
+  });
+
+  it('timeline/history/delta emit one entry per session with summed cost', () => {
+    const rows = twoModel.concat([row({ sessionId: 's2', date: '2026-12-02', costUsd: 4 })]);
+    const tl = buildSessionTimeline(rows);
+    expect(tl).toEqual([
+      { date: '2026-12-01', cumCost: 3 },
+      { date: '2026-12-02', cumCost: 7 },
+    ]);
+    expect(buildCostHistory(rows)).toEqual({
+      'feature/a': [
+        { date: '2026-12-01', costUsd: 3 },
+        { date: '2026-12-02', costUsd: 4 },
+      ],
+    });
+    expect(computeDeltaSpend(tl)).toBe(4);
+  });
+
+  it('single-model sessions behave as before; est/ branches excluded; delta null under 2 sessions', () => {
+    const rows = [
+      row({ sessionId: 'a', date: '2026-12-02', costUsd: 2 }),
+      row({ sessionId: 'b', date: '2026-12-01', costUsd: 1.5 }),
+      row({ sessionId: 'c', branch: 'est/old', costUsd: 9 }),
+    ];
+    expect(buildSessionTimeline(rows)).toEqual([
+      { date: '2026-12-01', cumCost: 1.5 },
+      { date: '2026-12-02', cumCost: 3.5 },
+    ]);
+    expect(computeDeltaSpend(buildSessionTimeline(rows.slice(0, 1)))).toBeNull();
+    expect(computeDeltaSpend(undefined)).toBeNull();
+  });
+
+  it('defaultModelTokenRates matches the old TOKEN_RATES under default config (sonnet-4-6: 3 / 15)', () => {
+    expect(defaultModelTokenRates({})).toEqual({ input: 3, output: 15 });
+  });
+
+  it('defaultModelTokenRates follows costs.defaultModel and picks the dated entry valid today', () => {
+    const mk = (input, extra) => ({
+      provider: 'anthropic',
+      input,
+      cacheWrite5m: 0,
+      cacheWrite1h: 0,
+      cacheRead: 0,
+      output: input * 2,
+      ...extra,
+    });
+    const config = {
+      costs: {
+        defaultModel: 'my-model',
+        modelRates: {
+          'my-model': [mk(1, { validUntil: '2026-06-30' }), mk(2, { validFrom: '2026-07-01' })],
+        },
+      },
+    };
+    expect(defaultModelTokenRates(config, '2026-03-01')).toEqual({ input: 1, output: 2 });
+    expect(defaultModelTokenRates(config, '2026-12-07')).toEqual({ input: 2, output: 4 });
+  });
+});

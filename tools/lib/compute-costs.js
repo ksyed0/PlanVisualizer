@@ -1,5 +1,8 @@
 'use strict';
 
+const { loadRates } = require('./pricing');
+const { deduplicateSessions } = require('./parse-cost-log');
+
 function computeProjectedCost(estimate, hoursMap, rate) {
   const hours = hoursMap[estimate];
   if (!hours) return 0;
@@ -171,10 +174,17 @@ function attributeBugCosts(bugs, costByBranch) {
 // then returns the chronological ratio series plus a rolling average of
 // the last `windowSize` sessions (each session weighted equally).
 function computeCacheHitSeries(costRows, { windowSize = 14 } = {}) {
+  // A mixed-model session has one ledger row per (session, model); sum the
+  // deduplicated winners so the session still yields one data point.
   const lastBySession = new Map();
-  for (const row of costRows || []) {
-    if (!row || !row.sessionId) continue;
-    lastBySession.set(row.sessionId, row);
+  for (const row of deduplicateSessions((costRows || []).filter((r) => r && r.sessionId))) {
+    const cur = lastBySession.get(row.sessionId);
+    if (!cur) {
+      lastBySession.set(row.sessionId, { ...row });
+    } else {
+      cur.inputTokens = (cur.inputTokens || 0) + (row.inputTokens || 0);
+      cur.cacheReadTokens = (cur.cacheReadTokens || 0) + (row.cacheReadTokens || 0);
+    }
   }
 
   const series = Array.from(lastBySession.values())
@@ -199,7 +209,69 @@ function computeCacheHitSeries(costRows, { windowSize = 14 } = {}) {
   };
 }
 
+/**
+ * Collapse deduplicated (session, model) rows to one entry per session:
+ * summed cost, earliest-listed branch, latest date. Rows on `est/` branches are dropped.
+ */
+function aggregateBySession(costRows) {
+  const bySession = new Map();
+  for (const row of deduplicateSessions(costRows || [])) {
+    const cur = bySession.get(row.sessionId);
+    if (!cur) {
+      bySession.set(row.sessionId, { date: row.date, branch: row.branch, costUsd: row.costUsd });
+    } else {
+      cur.costUsd += row.costUsd;
+      if (row.date > cur.date) cur.date = row.date;
+    }
+  }
+  return Array.from(bySession.values())
+    .filter((s) => !s.branch.startsWith('est/'))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function buildSessionTimeline(costRows) {
+  let cum = 0;
+  return aggregateBySession(costRows).map((s) => {
+    cum = parseFloat((cum + s.costUsd).toFixed(4));
+    return { date: s.date, cumCost: cum };
+  });
+}
+
+function buildCostHistory(costRows) {
+  const history = {};
+  for (const s of aggregateBySession(costRows)) {
+    if (!history[s.branch]) history[s.branch] = [];
+    history[s.branch].push({ date: s.date, costUsd: s.costUsd });
+  }
+  return history;
+}
+
+function computeDeltaSpend(timeline) {
+  if (!timeline || timeline.length < 2) return null;
+  return parseFloat((timeline[timeline.length - 1].cumCost - timeline[timeline.length - 2].cumCost).toFixed(2));
+}
+
+/**
+ * Per-MTok input/output rates of config.costs.defaultModel (pricing module),
+ * used to project the cost of not-yet-started stories. models[id] may be a Rate
+ * or a dated Rate[]; pick the entry valid today, else the undated/first one.
+ */
+function defaultModelTokenRates(config, today = new Date().toISOString().slice(0, 10)) {
+  const { models, defaultModel } = loadRates(config);
+  const entries = [].concat(models[defaultModel]);
+  const rate =
+    entries.find((r) => (!r.validFrom || today >= r.validFrom) && (!r.validUntil || today <= r.validUntil)) ||
+    entries.find((r) => !r.validUntil) ||
+    entries[0];
+  return { input: rate.input, output: rate.output };
+}
+
 module.exports = {
+  aggregateBySession,
+  buildSessionTimeline,
+  buildCostHistory,
+  computeDeltaSpend,
+  defaultModelTokenRates,
   computeProjectedCost,
   attributeAICosts,
   attributeBugCosts,

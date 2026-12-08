@@ -204,7 +204,8 @@ The Stop hook writes one row per session — a single bag of tokens with no brea
 ## ENH-0007 — Multi-model pricing + Model dimension in cost log
 
 **Surface:** AI cost pipeline (`tools/capture-cost.js`, `tools/lib/compute-costs.js`, `plan-visualizer.config.json`)
-**Status:** Backlog
+**Status:** In Progress
+**Epic:** EPIC-0050
 **Origin:** Session telemetry review (2026-06-05)
 
 **Opportunity:**

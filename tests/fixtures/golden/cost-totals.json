@@ -1,0 +1,433 @@
+{
+  "rowCount": 834,
+  "dedupedCount": 91,
+  "byBranch": {
+    "feature/US-0001-parse-release-plan": {
+      "inputTokens": 90000,
+      "outputTokens": 22000,
+      "cacheReadTokens": 45000,
+      "costUsd": 0.6135,
+      "sessions": 1
+    },
+    "feature/US-0002-parse-test-cases": {
+      "inputTokens": 65000,
+      "outputTokens": 16000,
+      "cacheReadTokens": 35000,
+      "costUsd": 0.4455,
+      "sessions": 1
+    },
+    "feature/US-0003-parse-bugs": {
+      "inputTokens": 55000,
+      "outputTokens": 13000,
+      "cacheReadTokens": 30000,
+      "costUsd": 0.369,
+      "sessions": 1
+    },
+    "feature/US-0004-parse-cost-log": {
+      "inputTokens": 60000,
+      "outputTokens": 14000,
+      "cacheReadTokens": 35000,
+      "costUsd": 0.4005,
+      "sessions": 1
+    },
+    "feature/US-0005-parse-coverage": {
+      "inputTokens": 45000,
+      "outputTokens": 10000,
+      "cacheReadTokens": 25000,
+      "costUsd": 0.2925,
+      "sessions": 1
+    },
+    "feature/US-0006-parse-progress": {
+      "inputTokens": 55000,
+      "outputTokens": 13000,
+      "cacheReadTokens": 30000,
+      "costUsd": 0.369,
+      "sessions": 1
+    },
+    "feature/US-0007-compute-costs": {
+      "inputTokens": 55000,
+      "outputTokens": 12000,
+      "cacheReadTokens": 25000,
+      "costUsd": 0.3525,
+      "sessions": 1
+    },
+    "feature/US-0008-detect-at-risk": {
+      "inputTokens": 55000,
+      "outputTokens": 12000,
+      "cacheReadTokens": 25000,
+      "costUsd": 0.3525,
+      "sessions": 1
+    },
+    "feature/US-0009-render-html": {
+      "inputTokens": 440000,
+      "outputTokens": 111000,
+      "cacheReadTokens": 380000,
+      "costUsd": 3.099,
+      "sessions": 4
+    },
+    "feature/US-0011-install-script": {
+      "inputTokens": 65000,
+      "outputTokens": 16000,
+      "cacheReadTokens": 40000,
+      "costUsd": 0.447,
+      "sessions": 1
+    },
+    "feature/US-0012-capture-cost": {
+      "inputTokens": 55000,
+      "outputTokens": 13000,
+      "cacheReadTokens": 30000,
+      "costUsd": 0.369,
+      "sessions": 1
+    },
+    "feature/US-0013-config-system": {
+      "inputTokens": 50000,
+      "outputTokens": 12000,
+      "cacheReadTokens": 25000,
+      "costUsd": 0.3375,
+      "sessions": 1
+    },
+    "main": {
+      "inputTokens": 340000,
+      "outputTokens": 93000,
+      "cacheReadTokens": 160000,
+      "costUsd": 2.463,
+      "sessions": 2
+    },
+    "develop": {
+      "inputTokens": 21576024,
+      "outputTokens": 2761970,
+      "cacheReadTokens": 571298139,
+      "costUsd": 293.5717,
+      "sessions": 11
+    },
+    "feature/US-0019-design-docs": {
+      "inputTokens": 75000,
+      "outputTokens": 20000,
+      "cacheReadTokens": 40000,
+      "costUsd": 0.537,
+      "sessions": 1
+    },
+    "feature/US-0020-release-plan": {
+      "inputTokens": 80000,
+      "outputTokens": 22000,
+      "cacheReadTokens": 45000,
+      "costUsd": 0.5835,
+      "sessions": 1
+    },
+    "feature/US-0021-test-cases": {
+      "inputTokens": 70000,
+      "outputTokens": 25000,
+      "cacheReadTokens": 40000,
+      "costUsd": 0.597,
+      "sessions": 1
+    },
+    "feature/US-0022-project-files": {
+      "inputTokens": 140000,
+      "outputTokens": 35000,
+      "cacheReadTokens": 75000,
+      "costUsd": 0.9675,
+      "sessions": 2
+    },
+    "claude/fix-mobile-top-area-C7evU": {
+      "inputTokens": 270000,
+      "outputTokens": 75000,
+      "cacheReadTokens": 140000,
+      "costUsd": 1.977,
+      "sessions": 2
+    },
+    "claude/improvements-C7evU": {
+      "inputTokens": 480000,
+      "outputTokens": 125000,
+      "cacheReadTokens": 270000,
+      "costUsd": 3.396,
+      "sessions": 3
+    },
+    "feature/US-0023-about-dialog": {
+      "inputTokens": 330000,
+      "outputTokens": 82000,
+      "cacheReadTokens": 165000,
+      "costUsd": 2.2575000000000003,
+      "sessions": 3
+    },
+    "feature/docs-update-readme-update-prompt": {
+      "inputTokens": 220000,
+      "outputTokens": 55000,
+      "cacheReadTokens": 110000,
+      "costUsd": 1.5179999999999998,
+      "sessions": 2
+    },
+    "feature/US-0030-bug-fix-costs-tab": {
+      "inputTokens": 210000,
+      "outputTokens": 52000,
+      "cacheReadTokens": 103000,
+      "costUsd": 1.4369999999999998,
+      "sessions": 2
+    },
+    "feature/US-0031-dashboard-ux-fixes": {
+      "inputTokens": 290000,
+      "outputTokens": 73000,
+      "cacheReadTokens": 145000,
+      "costUsd": 2.0025,
+      "sessions": 2
+    },
+    "bugfix/BUG-0001-coverage-na": {
+      "inputTokens": 116667,
+      "outputTokens": 40000,
+      "cacheReadTokens": 166667,
+      "costUsd": 1,
+      "sessions": 1
+    },
+    "bugfix/BUG-0003-tc-statuses": {
+      "inputTokens": 29167,
+      "outputTokens": 10000,
+      "cacheReadTokens": 41667,
+      "costUsd": 0.25,
+      "sessions": 1
+    },
+    "bugfix/BUG-0004-sticky-header": {
+      "inputTokens": 29167,
+      "outputTokens": 10000,
+      "cacheReadTokens": 41667,
+      "costUsd": 0.25,
+      "sessions": 1
+    },
+    "bugfix/BUG-0005-xss-escape-html": {
+      "inputTokens": 58333,
+      "outputTokens": 20000,
+      "cacheReadTokens": 83333,
+      "costUsd": 0.5,
+      "sessions": 1
+    },
+    "bugfix/BUG-0006-0009-0010-render-html": {
+      "inputTokens": 110833,
+      "outputTokens": 38000,
+      "cacheReadTokens": 158333,
+      "costUsd": 0.95,
+      "sessions": 1
+    },
+    "bugfix/BUG-0007-0011-parser-fixes": {
+      "inputTokens": 81667,
+      "outputTokens": 28000,
+      "cacheReadTokens": 116667,
+      "costUsd": 0.7,
+      "sessions": 1
+    },
+    "bugfix/BUG-0008-0014-0015-0016-misc": {
+      "inputTokens": 122500,
+      "outputTokens": 42000,
+      "cacheReadTokens": 175000,
+      "costUsd": 1.05,
+      "sessions": 1
+    },
+    "bugfix/BUG-0012-0013-0017-ci-config-fixes": {
+      "inputTokens": 105000,
+      "outputTokens": 36000,
+      "cacheReadTokens": 150000,
+      "costUsd": 0.9,
+      "sessions": 1
+    },
+    "bugfix/BUG-0019-node24-actions": {
+      "inputTokens": 29167,
+      "outputTokens": 10000,
+      "cacheReadTokens": 41667,
+      "costUsd": 0.25,
+      "sessions": 1
+    },
+    "feature/dark-mode-readability": {
+      "inputTokens": 570000,
+      "outputTokens": 143000,
+      "cacheReadTokens": 285000,
+      "costUsd": 3.9404999999999997,
+      "sessions": 4
+    },
+    "feature/US-0040-visual-design-overhaul": {
+      "inputTokens": 400000,
+      "outputTokens": 106000,
+      "cacheReadTokens": 300000,
+      "costUsd": 2.895,
+      "sessions": 2
+    },
+    "feature/US-0048-ui-redesign-sidebar": {
+      "inputTokens": 3568348,
+      "outputTokens": 340311,
+      "cacheReadTokens": 133105021,
+      "costUsd": 58.4156,
+      "sessions": 1
+    },
+    "feature/session14-upstream-tooling-sync": {
+      "inputTokens": 3125204,
+      "outputTokens": 347675,
+      "cacheReadTokens": 129883289,
+      "costUsd": 55.8984,
+      "sessions": 1
+    },
+    "feature/US-0109-agentic-about-modal-parity": {
+      "inputTokens": 3937957,
+      "outputTokens": 737215,
+      "cacheReadTokens": 422742360,
+      "costUsd": 152.6469,
+      "sessions": 1
+    },
+    "feature/US-0106-bugs-severity": {
+      "inputTokens": 92003,
+      "outputTokens": 14272,
+      "cacheReadTokens": 1120264,
+      "costUsd": 0.8951,
+      "sessions": 1
+    },
+    "chore/session-19-close": {
+      "inputTokens": 1678636,
+      "outputTokens": 292582,
+      "cacheReadTokens": 43662972,
+      "costUsd": 23.782,
+      "sessions": 1
+    },
+    "feature/US-0053-split-render-html": {
+      "inputTokens": 55887,
+      "outputTokens": 2644,
+      "cacheReadTokens": 391321,
+      "costUsd": 0.3666,
+      "sessions": 1
+    },
+    "chore/session-20-close": {
+      "inputTokens": 750885,
+      "outputTokens": 294895,
+      "cacheReadTokens": 26904647,
+      "costUsd": 15.3088,
+      "sessions": 1
+    },
+    "docs/session-23-close": {
+      "inputTokens": 1996983,
+      "outputTokens": 466757,
+      "cacheReadTokens": 65209706,
+      "costUsd": 34.048300000000005,
+      "sessions": 2
+    },
+    "claude/modest-cohen-959f76": {
+      "inputTokens": 460739,
+      "outputTokens": 192890,
+      "cacheReadTokens": 11984282,
+      "costUsd": 8.2163,
+      "sessions": 1
+    },
+    "docs/session33-epic-closure": {
+      "inputTokens": 498419,
+      "outputTokens": 85795,
+      "cacheReadTokens": 10309789,
+      "costUsd": 6.2468,
+      "sessions": 1
+    },
+    "session-34-close": {
+      "inputTokens": 4319333,
+      "outputTokens": 362732,
+      "cacheReadTokens": 92998553,
+      "costUsd": 49.5375,
+      "sessions": 1
+    },
+    "claude/admiring-ishizaka-29009a": {
+      "inputTokens": 817547,
+      "outputTokens": 297783,
+      "cacheReadTokens": 28048553,
+      "costUsd": 15.9455,
+      "sessions": 1
+    },
+    "claude/cranky-pasteur-75a78e": {
+      "inputTokens": 76500,
+      "outputTokens": 1754,
+      "cacheReadTokens": 199040,
+      "costUsd": 0.3729,
+      "sessions": 1
+    },
+    "fix/prettier-test-cases": {
+      "inputTokens": 9829481,
+      "outputTokens": 1852206,
+      "cacheReadTokens": 310952579,
+      "costUsd": 157.9209,
+      "sessions": 1
+    },
+    "feature/US-0156-tc-audit-epic-0019": {
+      "inputTokens": 2876600,
+      "outputTokens": 545597,
+      "cacheReadTokens": 64976417,
+      "costUsd": 38.4539,
+      "sessions": 1
+    },
+    "claude/quizzical-cannon-606127": {
+      "inputTokens": 3741150,
+      "outputTokens": 437623,
+      "cacheReadTokens": 204943234,
+      "costUsd": 82.076,
+      "sessions": 1
+    },
+    "bugfix/BUG-0252-stash-recovery": {
+      "inputTokens": 5618429,
+      "outputTokens": 447585,
+      "cacheReadTokens": 179442327,
+      "costUsd": 81.6144,
+      "sessions": 1
+    },
+    "feature/US-0169-hierarchy-risk-ui": {
+      "inputTokens": 7805769,
+      "outputTokens": 445569,
+      "cacheReadTokens": 158903408,
+      "costUsd": 83.6254,
+      "sessions": 1
+    },
+    "claude/eager-clarke-c29d17": {
+      "inputTokens": 2846787,
+      "outputTokens": 357000,
+      "cacheReadTokens": 125478349,
+      "costUsd": 53.6725,
+      "sessions": 1
+    },
+    "feature/US-0180-agent-model-selection": {
+      "inputTokens": 38573285,
+      "outputTokens": 2415207,
+      "cacheReadTokens": 1273973425,
+      "costUsd": 563.0639,
+      "sessions": 1
+    },
+    "chore/session-49-close": {
+      "inputTokens": 13958306,
+      "outputTokens": 1084761,
+      "cacheReadTokens": 376638684,
+      "costUsd": 181.6048,
+      "sessions": 1
+    },
+    "claude/trusting-ptolemy-a305f1": {
+      "inputTokens": 6118920,
+      "outputTokens": 958467,
+      "cacheReadTokens": 149639390,
+      "costUsd": 82.2141,
+      "sessions": 1
+    },
+    "claude/loving-brattain-25f73d": {
+      "inputTokens": 1085226,
+      "outputTokens": 297465,
+      "cacheReadTokens": 61469195,
+      "costUsd": 26.972,
+      "sessions": 1
+    },
+    "claude/beautiful-bohr-10d3af": {
+      "inputTokens": 7410934,
+      "outputTokens": 1225395,
+      "cacheReadTokens": 239185204,
+      "costUsd": 117.9265,
+      "sessions": 1
+    },
+    "claude/vigilant-bhaskara-27b90c": {
+      "inputTokens": 3197631,
+      "outputTokens": 325920,
+      "cacheReadTokens": 60089971,
+      "costUsd": 34.9064,
+      "sessions": 1
+    },
+    "hotfix/BUG-0258-claude-mem-worker-deps": {
+      "inputTokens": 3628796,
+      "outputTokens": 958997,
+      "cacheReadTokens": 126926520,
+      "costUsd": 65.9755,
+      "sessions": 3
+    }
+  }
+}

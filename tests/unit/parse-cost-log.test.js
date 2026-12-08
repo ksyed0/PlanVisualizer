@@ -211,3 +211,181 @@ describe('WORKTREE_BRANCH_RE export', () => {
     expect(WORKTREE_BRANCH_RE.test('feature/US-0100-foo')).toBe(false);
   });
 });
+
+// ── ENH-0007 US-0275: multi-model ledger columns ──────────────────────────
+const row11 = (sid, model, inp, out, cache, cost, src = 'computed', harness = 'claude-code', branch = 'main') =>
+  `| 2026-12-07 | ${sid} | ${branch} | ${inp} | ${out} | ${cache} | ${cost} | ${model} | anthropic | ${harness} | ${src} |`;
+const row7 = (sid, inp, out, cache, cost, branch = 'main') =>
+  `| 2026-03-01 | ${sid} | ${branch} | ${inp} | ${out} | ${cache} | ${cost} |`;
+
+describe('parseCostLog: new columns (US-0275)', () => {
+  it('gives legacy defaults to 7-column rows', () => {
+    const [r] = parseCostLog(row7('s1', 10, 5, 2, 0.1));
+    expect(r).toMatchObject({
+      model: 'unknown (legacy)',
+      provider: 'anthropic',
+      harness: 'claude-code',
+      costSource: 'legacy',
+    });
+    expect(r.malformed).toBeFalsy();
+  });
+
+  it('marks -est legacy rows as estimated', () => {
+    const [r] = parseCostLog(row7('s1-est', 10, 5, 2, 0.1));
+    expect(r.costSource).toBe('estimated');
+  });
+
+  it('reads the four trailing cells of 11-column rows', () => {
+    const [r] = parseCostLog(row11('s1', 'claude-opus-4-8', 10, 5, 2, 0.1, 'computed', 'pi'));
+    expect(r).toMatchObject({
+      model: 'claude-opus-4-8',
+      provider: 'anthropic',
+      harness: 'pi',
+      costSource: 'computed',
+      inputTokens: 10,
+      costUsd: 0.1,
+    });
+    expect(r.malformed).toBeFalsy();
+  });
+
+  it('parses mixed 7 and 11 column rows in one table', () => {
+    const md = [row7('a', 1, 1, 1, 0.01), row11('b', 'gpt-5', 2, 2, 2, 0.02, 'fallback')].join('\n');
+    const rows = parseCostLog(md);
+    expect(rows.map((r) => r.costSource)).toEqual(['legacy', 'fallback']);
+  });
+
+  it('accepts a model cell with spaces and parentheses', () => {
+    const [r] = parseCostLog(row11('s1', 'unknown (legacy)', 1, 1, 1, 0.01, 'legacy'));
+    expect(r.model).toBe('unknown (legacy)');
+    expect(r.costSource).toBe('legacy');
+  });
+
+  it.each([8, 9, 10])('flags %i-column rows as malformed but still reads the first 7 fields', (n) => {
+    const extra = Array.from({ length: n - 7 }, (_, i) => ` x${i} `).join('|');
+    const [r] = parseCostLog(`| 2026-03-01 | s1 | main | 10 | 5 | 2 | 0.1 |${extra}|`);
+    expect(r.malformed).toBe(true);
+    expect(r).toMatchObject({ inputTokens: 10, costUsd: 0.1, model: 'unknown (legacy)', costSource: 'legacy' });
+  });
+});
+
+describe('deduplicateSessions: (session, model) key (US-0275)', () => {
+  const parse = (...lines) => parseCostLog(lines.join('\n'));
+
+  it('keeps both models of a mixed-model session', () => {
+    const out = deduplicateSessions(
+      parse(row11('s1', 'claude-opus-4-8', 10, 5, 0, 1), row11('s1', 'claude-haiku-4-5', 3, 1, 0, 0.1)),
+    );
+    expect(out.map((r) => r.model).sort()).toEqual(['claude-haiku-4-5', 'claude-opus-4-8']);
+  });
+
+  it('greater-token row wins regardless of file order', () => {
+    const big = row11('s1', 'm', 100, 50, 10, 2);
+    const small = row11('s1', 'm', 10, 5, 1, 0.2);
+    expect(deduplicateSessions(parse(big, small))[0].costUsd).toBe(2);
+    expect(deduplicateSessions(parse(small, big))[0].costUsd).toBe(2);
+  });
+
+  it('ties go to the later row', () => {
+    const out = deduplicateSessions(parse(row11('s1', 'm', 10, 5, 1, 0.5), row11('s1', 'm', 10, 5, 1, 0.6)));
+    expect(out).toHaveLength(1);
+    expect(out[0].costUsd).toBe(0.6);
+  });
+
+  it('an unmeasured row never displaces a measured row of the same session and model', () => {
+    const good = row11('s1', 'm', 10, 5, 1, 0.5);
+    const bad = row11('s1', 'm', 99, 99, 99, 0, 'unmeasured');
+    const out = deduplicateSessions(parse(good, bad));
+    expect(out).toHaveLength(1);
+    expect(out[0].costSource).toBe('computed');
+    expect(deduplicateSessions(parse(bad, good))[0].costSource).toBe('computed');
+  });
+
+  it('an unmeasured row stands when nothing measured exists', () => {
+    const out = deduplicateSessions(parse(row11('s1', 'm', 0, 0, 0, 0, 'unmeasured')));
+    expect(out).toHaveLength(1);
+  });
+
+  it('drops legacy and estimated rows when the session has any new-format row', () => {
+    const out = deduplicateSessions(
+      parse(row7('s1', 500, 500, 500, 5), row7('s1-est', 1, 1, 1, 1), row11('s1', 'm', 10, 5, 1, 0.5)),
+    );
+    expect(out.map((r) => r.sessionId).sort()).toEqual(['s1', 's1-est']);
+    expect(out.find((r) => r.sessionId === 's1').costSource).toBe('computed');
+  });
+
+  it('drops a legacy snapshot of the same session even when a later new row is smaller', () => {
+    const out = deduplicateSessions(parse(row7('s1', 500, 500, 500, 5), row11('s1', 'm', 10, 5, 1, 0.5)));
+    expect(out).toHaveLength(1);
+    expect(out[0].costUsd).toBe(0.5);
+  });
+
+  it('estimated row is dropped when the same sessionId has a new row', () => {
+    const rows = parse(row11('s1', 'm', 10, 5, 1, 0.5, 'estimated'), row11('s1', 'm', 20, 5, 1, 0.9));
+    const out = deduplicateSessions(rows);
+    expect(out).toHaveLength(1);
+    expect(out[0].costUsd).toBe(0.9);
+  });
+
+  it('keeps legacy rows for sessions that have no new rows', () => {
+    const out = deduplicateSessions(parse(row7('a', 1, 1, 1, 0.1), row11('b', 'm', 1, 1, 1, 0.1)));
+    expect(out).toHaveLength(2);
+  });
+});
+
+describe('deduplicateSessions: unmeasured new rows vs legacy (US-0275 fix)', () => {
+  it('keeps a measured legacy row when the only new-format row is unmeasured', () => {
+    const md = [row7('s1', 500, 500, 500, 9.5), row11('s1', 'm', 0, 0, 0, 0, 'unmeasured')].join('\n');
+    const out = deduplicateSessions(parseCostLog(md));
+    expect(out.map((r) => r.costUsd)).toContain(9.5);
+    expect(aggregateCostByBranch(parseCostLog(md)).main.costUsd).toBeGreaterThanOrEqual(9.5);
+  });
+
+  it('with legacy + unmeasured + measured new rows only the measured new rows remain', () => {
+    const md = [
+      row7('s1', 500, 500, 500, 9.5),
+      row11('s1', 'm', 0, 0, 0, 0, 'unmeasured'),
+      row11('s1', 'm', 10, 5, 1, 0.5),
+    ].join('\n');
+    const out = deduplicateSessions(parseCostLog(md));
+    expect(out).toHaveLength(1);
+    expect(out[0].costUsd).toBe(0.5);
+  });
+});
+
+describe('parseCostLog: Cost Source validation (US-0275 fix)', () => {
+  it.each(['', 'bogus'])('flags an 11-column row with cost source %p as malformed', (src) => {
+    const [r] = parseCostLog(row11('s1', 'm', 1, 1, 1, 0.1, src));
+    expect(r.malformed).toBe(true);
+  });
+
+  it.each(['computed', 'computed-unverified', 'computed-approx', 'fallback', 'unmeasured', 'estimated', 'legacy'])(
+    'accepts known cost source %s',
+    (src) => {
+      const [r] = parseCostLog(row11('s1', 'm', 1, 1, 1, 0.1, src));
+      expect(r.malformed).toBe(false);
+    },
+  );
+});
+
+describe('deduplicateSessions: legacy rows keep last-row-wins (golden)', () => {
+  it('a later, smaller legacy row still wins (non-monotonic real-ledger data)', () => {
+    const md = [row7('s1', 500, 500, 500, 5, 'develop'), row7('s1', 400, 400, 400, 4, 'feature/x')].join('\n');
+    const out = deduplicateSessions(parseCostLog(md));
+    expect(out).toHaveLength(1);
+    expect(out[0].branch).toBe('feature/x');
+  });
+});
+
+describe('aggregateCostByBranch: distinct sessions (US-0275)', () => {
+  it('counts a mixed-model session once', () => {
+    const md = [
+      row11('s1', 'claude-opus-4-8', 10, 5, 0, 1),
+      row11('s1', 'claude-haiku-4-5', 3, 1, 0, 0.1),
+      row11('s2', 'claude-opus-4-8', 1, 1, 0, 0.2),
+    ].join('\n');
+    const agg = aggregateCostByBranch(parseCostLog(md));
+    expect(agg.main.sessions).toBe(2);
+    expect(agg.main.costUsd).toBeCloseTo(1.3);
+    expect(agg.main.inputTokens).toBe(14);
+  });
+});
