@@ -55,6 +55,7 @@ function ensureKey(obj, key, defaultValue) {
  * Required fields the current code expects but early installs are missing:
  *   - docs.lessons          — parsed by generate-plan.js (added in v1.x)
  *   - costs.tshirtHours.XS  — default 2 hours for XS estimates (v2.1.0)
+ *   - costs.tshirtPoints    — empty override map for t-shirt story points (US-0288)
  *   - github                — optional sync block; enabled: false by default (v2.1.0)
  */
 function migratePlanVisualizerConfig(filePath) {
@@ -94,6 +95,8 @@ function migratePlanVisualizerConfig(filePath) {
   // ENH-0007: multi-harness cost capture — empty blocks, existing keys untouched.
   if (ensureKey(cfg.costs, 'adapters', {})) additions.push('costs.adapters');
   if (ensureKey(cfg.costs, 'modelRates', {})) additions.push('costs.modelRates');
+  // ENH-0008 / US-0288: per-size story-points override (empty = built-in defaults).
+  if (ensureKey(cfg.costs, 'tshirtPoints', {})) additions.push('costs.tshirtPoints');
   if (ensureKey(cfg.costs, 'autoIngest', false)) additions.push('costs.autoIngest');
   if (ensureKey(cfg.costs, 'driftTolerance', 0.15)) additions.push('costs.driftTolerance');
   if (ensureKey(cfg.costs, 'ingestSinceDays', 30)) additions.push('costs.ingestSinceDays');

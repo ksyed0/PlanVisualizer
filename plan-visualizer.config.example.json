@@ -15,6 +15,7 @@
     "tshirtHours": { "XS": 2, "S": 4, "M": 8, "L": 16, "XL": 32 },
     "adapters": { "claude-code": "native" },
     "modelRates": {},
+    "tshirtPoints": {},
     "autoIngest": false,
     "driftTolerance": 0.15,
     "ingestSinceDays": 30,

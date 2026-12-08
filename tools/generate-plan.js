@@ -75,9 +75,13 @@ const DEFAULTS = {
   },
   coverage: { summaryPath: 'docs/coverage/coverage-summary.json' },
   progress: { path: 'progress.md' },
-  costs: { hourlyRate: 100, tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 } },
+  costs: { hourlyRate: 100, tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, tshirtPoints: {} },
   budget: { totalUsd: null, byEpic: {}, thresholds: [50, 75, 90, 100] },
 };
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
 
 function loadConfig(root = ROOT) {
   const cfgPath = path.join(root, 'plan-visualizer.config.json');
@@ -104,6 +108,8 @@ function loadConfig(root = ROOT) {
       coverage: { ...DEFAULTS.coverage, ...raw.coverage },
       progress: { ...DEFAULTS.progress, ...raw.progress },
       costs: {
+        // Spread first so any costs.* key not named below passes through intact.
+        ...raw.costs,
         hourlyRate: raw.costs?.hourlyRate ?? DEFAULTS.costs.hourlyRate,
         defaultModel: raw.costs?.defaultModel,
         modelRates: raw.costs?.modelRates,
@@ -117,6 +123,7 @@ function loadConfig(root = ROOT) {
           ...DEFAULTS.costs.tshirtHours,
           ...raw.costs?.tshirtHours,
         },
+        tshirtPoints: isPlainObject(raw.costs?.tshirtPoints) ? { ...raw.costs.tshirtPoints } : {},
       },
       budget: {
         totalUsd: raw.budget?.totalUsd ?? DEFAULTS.budget.totalUsd,

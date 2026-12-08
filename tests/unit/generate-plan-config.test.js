@@ -64,3 +64,55 @@ describe('computeCompletion', () => {
     expect(computeCompletion(s, trends).pointsPerWeek).toBe(0.5);
   });
 });
+
+describe('loadConfig', () => {
+  const { loadConfig } = require('../../tools/generate-plan');
+  const mk = (cfg) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pv-cfg-'));
+    if (cfg) fs.writeFileSync(path.join(dir, 'plan-visualizer.config.json'), JSON.stringify(cfg));
+    return dir;
+  };
+
+  test('root without a config file returns defaults including tshirtPoints {}', () => {
+    const c = loadConfig(mk(null));
+    expect(c.costs.tshirtPoints).toEqual({});
+    expect(c.costs.hourlyRate).toBe(100);
+  });
+
+  test('no costs.tshirtPoints yields {}', () => {
+    expect(loadConfig(mk({ costs: { hourlyRate: 50 } })).costs.tshirtPoints).toEqual({});
+  });
+
+  test('tshirtPoints, modelRates and adapters all survive; tshirtHours merged with defaults', () => {
+    const c = loadConfig(
+      mk({
+        costs: {
+          tshirtPoints: { M: 4 },
+          modelRates: { x: {} },
+          adapters: { pi: 'native' },
+          tshirtHours: { M: 9 },
+        },
+      }),
+    );
+    expect(c.costs.tshirtPoints).toEqual({ M: 4 });
+    expect(c.costs.modelRates).toEqual({ x: {} });
+    expect(c.costs.adapters).toEqual({ pi: 'native' });
+    expect(c.costs.tshirtHours).toEqual({ XS: 2, S: 4, M: 9, L: 16, XL: 32 });
+  });
+
+  test('non-object costs.tshirtPoints is replaced with {}', () => {
+    expect(loadConfig(mk({ costs: { tshirtPoints: 'x' } })).costs.tshirtPoints).toEqual({});
+    expect(loadConfig(mk({ costs: { tshirtPoints: [1] } })).costs.tshirtPoints).toEqual({});
+  });
+
+  test('unknown costs keys pass through', () => {
+    expect(loadConfig(mk({ costs: { futureKey: 7 } })).costs.futureKey).toBe(7);
+  });
+
+  test('ENH-0007 defaults are retained when keys are absent', () => {
+    const c = loadConfig(mk({ costs: {} }));
+    expect(c.costs.autoIngest).toBe(false);
+    expect(c.costs.driftTolerance).toBe(0.15);
+    expect(c.costs.hourlyRate).toBe(100);
+  });
+});
