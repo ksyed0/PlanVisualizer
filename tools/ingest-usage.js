@@ -15,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { enabledAdapters } = require('./lib/usage-adapters');
+const { resolveAdapters } = require('./lib/usage-adapters');
 const { priceRecords } = require('./lib/pricing');
 const { appendRows } = require('./lib/ledger-writer');
 const { parseCostLog, deduplicateSessions } = require('./lib/parse-cost-log');
@@ -66,7 +66,12 @@ function shouldAppend(row, winner, sessionKnown) {
  */
 async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new Date(), format = true } = {}) {
   const result = { appended: 0, skipped: { otherRepo: 0, noBranch: 0, notGreater: 0 }, warnings: [] };
-  const list = adapters || enabledAdapters(config);
+  let list = adapters;
+  if (!list) {
+    const resolved = resolveAdapters(config);
+    list = resolved.adapters;
+    result.warnings.push(...resolved.warnings);
+  }
   const sinceDate = sinceDateFor(now, config && config.costs && config.costs.ingestSinceDays);
   const winners = currentWinners(logPath);
   const sessions = new Set([...winners.values()].map((w) => w.sessionId));
