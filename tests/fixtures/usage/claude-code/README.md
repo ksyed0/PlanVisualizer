@@ -38,3 +38,21 @@ Every real line with a `cache_creation` object had the whole cache write in the
 buckets non-zero. The 5m/1h-split line (106) and the legacy line without a
 `cache_creation` object (107) are therefore synthetic. Two distinct real models
 (opus-4-7, sonnet-4-6) were present, so no model ID was altered.
+
+## session-split-response.jsonl (synthetic)
+
+Fully synthetic (every line carries `"_synthetic": true`); used by the
+message-id dedupe tests in `tests/unit/usage-adapter-claude-code.test.js`.
+One API response can be split across several transcript entries with different
+`uuid`s but the same `message.id` / `requestId`, each repeating the same
+cumulative `usage`. The adapter dedupes by `message.id`, then `requestId`, then
+`uuid`, keeping the entry with the greatest `output_tokens`. Ledger rows written
+before this rule are not restated.
+
+| uuid suffix | message.id | requestId | output   | expectation                         |
+| ----------- | ---------- | --------- | -------- | ----------------------------------- |
+| 201-203     | msg_A      | req_A     | 20/75/40 | one record, output 75 (the largest) |
+| 204         | msg_B      | req_B     | 30       | distinct id, counted                |
+| 205-206     | (none)     | req_C     | 11/22    | requestId fallback, output 22       |
+| 207 (twice) | (none)     | (none)    | 7        | uuid fallback, counted once         |
+| 208         | (none)     | (none)    | 9        | different uuid, counted             |

@@ -107,6 +107,13 @@ this is from the spec's description, not a real sample, so Codex stays unverifie
 
 ## Claude Code Stop hook
 
+Transcript assumptions (US-0274): usage is deduped per API response by
+`message.id`, falling back to `requestId`, then `uuid`, keeping the entry with the
+greatest `output_tokens` (one response can span several transcript entries that
+repeat the same cumulative usage). Streaming partials without `output_tokens` are
+skipped. Ledger rows written before this rule are not restated, so earlier sessions
+may read higher than the same transcript re-read today.
+
 As configured in `.claude/settings.json`:
 
 ```json

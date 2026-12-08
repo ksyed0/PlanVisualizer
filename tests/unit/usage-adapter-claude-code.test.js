@@ -199,4 +199,32 @@ describe('claude-code usage adapter', () => {
       expect(rows[0].costUsd).toBe(0);
     });
   });
+
+  describe('message-id dedupe (split responses)', () => {
+    const SPLIT = path.join(__dirname, '..', 'fixtures', 'usage', 'claude-code', 'session-split-response.jsonl');
+    let out;
+    beforeAll(async () => {
+      out = await adapter.readSession(SPLIT, OPTS);
+    });
+
+    it('counts a message id repeated across uuids once, using the largest usage', () => {
+      expect(out.filter((r) => r.tokens.cacheRead === 1000)).toHaveLength(1);
+      expect(out[0].tokens).toEqual(tok(5, 0, 0, 1000, 75));
+    });
+
+    it('counts distinct message ids each once', () => {
+      expect(out[1].tokens).toEqual(tok(5, 0, 0, 2000, 30));
+    });
+
+    it('falls back to requestId, then to uuid, when message.id is absent', () => {
+      expect(out[2].tokens).toEqual(tok(5, 0, 0, 300, 22)); // requestId only
+      expect(out[3].tokens).toEqual(tok(5, 0, 0, 50, 7)); // same uuid twice -> once
+      expect(out[4].tokens).toEqual(tok(5, 0, 0, 60, 9)); // different uuid -> counted
+      expect(out).toHaveLength(5);
+    });
+
+    it('does not let a later, smaller entry replace the kept one', () => {
+      expect(out.map((r) => r.tokens.output)).toEqual([75, 30, 22, 7, 9]);
+    });
+  });
 });
