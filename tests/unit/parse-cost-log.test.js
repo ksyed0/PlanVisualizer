@@ -5,6 +5,7 @@ const {
   parseCostLog,
   deduplicateSessions,
   aggregateCostByBranch,
+  aggregateDirectCostByBranch,
   normalizeBranch,
   backfillUnattributed,
   stripConflictMarkers,
@@ -404,5 +405,59 @@ describe('aggregateCostByBranch: distinct sessions (US-0275)', () => {
     expect(agg.main.sessions).toBe(2);
     expect(agg.main.costUsd).toBeCloseTo(1.3);
     expect(agg.main.inputTokens).toBe(14);
+  });
+});
+
+describe('aggregateDirectCostByBranch (US-0290)', () => {
+  const agg = (...lines) => aggregateDirectCostByBranch(parseCostLog(lines.join('\n')));
+
+  it('omits a branch whose only cost is -est rows', () => {
+    expect(agg(row7('s1-est', 10, 5, 2, 0.3, 'feature/a'))).toEqual({});
+    expect(agg(row11('s1-est', 'm', 10, 5, 2, 0.3, 'estimated', 'claude-code', 'feature/a'))).toEqual({});
+  });
+
+  it('counts only the real row when a branch has -est and real rows', () => {
+    const out = agg(
+      row7('s1-est', 10, 5, 2, 0.3, 'feature/a'),
+      row11('s2', 'claude-opus-4-8', 100, 50, 10, 40, 'computed', 'claude-code', 'feature/a'),
+    );
+    expect(out['feature/a'].costUsd).toBeCloseTo(40);
+    expect(out['feature/a'].sessions).toBe(1);
+  });
+
+  it('drops a row with costSource estimated even without an -est id', () => {
+    const out = agg(row11('s1', 'm', 1, 1, 1, 9, 'estimated', 'claude-code', 'feature/a'));
+    expect(out).toEqual({});
+  });
+
+  it('counts duplicate cumulative rows of one session once', () => {
+    const out = agg(
+      row11('s1', 'm', 10, 5, 1, 1, 'computed', 'claude-code', 'feature/a'),
+      row11('s1', 'm', 100, 50, 10, 2, 'computed', 'claude-code', 'feature/a'),
+    );
+    expect(out['feature/a']).toEqual({ costUsd: 2, sessions: 1 });
+  });
+
+  it('does not double count a session spanning the ENH-0007 migration (legacy + 11-column rows)', () => {
+    const out = agg(
+      row7('s1', 10, 5, 1, 1, 'feature/a'),
+      row11('s1', 'claude-opus-4-8', 100, 50, 10, 2.5, 'computed', 'claude-code', 'feature/a'),
+    );
+    expect(out['feature/a']).toEqual({ costUsd: 2.5, sessions: 1 });
+  });
+
+  it('omits est/* branches', () => {
+    expect(agg(row11('s1', 'm', 1, 1, 1, 5, 'computed', 'claude-code', 'est/bug-1'))).toEqual({});
+  });
+
+  it('sums distinct sessions and models per branch; empty input gives {}', () => {
+    const out = agg(
+      row11('s1', 'm1', 1, 1, 1, 1, 'computed', 'claude-code', 'feature/a'),
+      row11('s1', 'm2', 1, 1, 1, 0.5, 'computed', 'claude-code', 'feature/a'),
+      row11('s2', 'm1', 1, 1, 1, 2, 'computed', 'claude-code', 'feature/a'),
+    );
+    expect(out['feature/a'].costUsd).toBeCloseTo(3.5);
+    expect(out['feature/a'].sessions).toBe(2);
+    expect(aggregateDirectCostByBranch([])).toEqual({});
   });
 });

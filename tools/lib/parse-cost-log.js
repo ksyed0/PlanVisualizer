@@ -178,10 +178,32 @@ function aggregateCostByBranch(rows) {
   return agg;
 }
 
+// US-0290 (ENH-0008): real, directly-attributed cost per branch. Same winner
+// selection as aggregateCostByBranch (deduplicateSessions), then drops
+// hand-estimated sessions (-est ids / costSource 'estimated') and est/*
+// branches. Never spread across stories; read from the live ledger each build.
+function aggregateDirectCostByBranch(rows) {
+  const agg = {};
+  const sessionIds = {};
+  for (const row of deduplicateSessions(rows)) {
+    if (row.sessionId.endsWith('-est') || row.costSource === 'estimated') continue;
+    if (!row.branch || row.branch.startsWith('est/')) continue;
+    if (!agg[row.branch]) {
+      agg[row.branch] = { costUsd: 0, sessions: 0 };
+      sessionIds[row.branch] = new Set();
+    }
+    agg[row.branch].costUsd += row.costUsd;
+    sessionIds[row.branch].add(row.sessionId);
+    agg[row.branch].sessions = sessionIds[row.branch].size;
+  }
+  return agg;
+}
+
 module.exports = {
   parseCostLog,
   deduplicateSessions,
   aggregateCostByBranch,
+  aggregateDirectCostByBranch,
   normalizeBranch,
   backfillUnattributed,
   stripConflictMarkers,
