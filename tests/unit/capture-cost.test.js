@@ -123,6 +123,30 @@ describe('captureSession (US-0276)', () => {
     expect(parseCostLog(fs.readFileSync(logPath, 'utf8')).filter((r) => r.sessionId === 'sess_other')).toHaveLength(1);
   });
 
+  it.each([['otlp'], [' OTLP ']])(
+    'costs.adapters["claude-code"] = %p turns the Stop hook capture off (one source per harness)',
+    async (mode) => {
+      const t = writeTranscript('otlp.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
+      const write = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      const config = { costs: { adapters: { 'claude-code': mode } } };
+      const rows = await captureSession({ ...base, transcriptPath: t, config, logPath });
+      expect(rows).toEqual([]);
+      expect(fs.existsSync(logPath)).toBe(false);
+      const notes = write.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('[capture-cost]'));
+      expect(notes).toHaveLength(1);
+      expect(notes[0]).toMatch(/otlp/i);
+    },
+  );
+
+  it.each([[{}], [{ costs: { adapters: { 'claude-code': 'native' } } }], [{ costs: { adapters: { pi: 'otlp' } } }]])(
+    'other adapter configs leave the hook capturing (%j)',
+    async (config) => {
+      const t = writeTranscript('n.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
+      const rows = await captureSession({ ...base, transcriptPath: t, config, logPath });
+      expect(rows).toHaveLength(1);
+    },
+  );
+
   it('reads exactly the one transcript file and never scans a directory', async () => {
     const t = writeTranscript('one.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
     const open = jest.spyOn(fs, 'createReadStream');

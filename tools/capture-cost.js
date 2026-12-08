@@ -18,6 +18,7 @@ const claudeCode = require('./lib/usage-adapters/claude-code');
 const { priceRecords } = require('./lib/pricing');
 const { appendRows } = require('./lib/ledger-writer');
 const { parseCostLog } = require('./lib/parse-cost-log');
+const { modeFor } = require('./lib/usage-adapters');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -60,6 +61,13 @@ async function captureSession({
   date,
   format = true,
 }) {
+  // One source per harness: OTLP is the configured Claude Code source, so the hook must not also count it.
+  if (modeFor(config, 'claude-code').mode === 'otlp') {
+    process.stderr.write(
+      '[capture-cost] costs.adapters["claude-code"] is "otlp": Stop hook capture skipped (cost:ingest reads OTLP instead)\n',
+    );
+    return [];
+  }
   const day = date || new Date().toISOString().slice(0, 10);
   let records = await claudeCode.readSession(transcriptPath || '', { sessionId, branch, date: day });
   // Nothing measured (missing/usage-free transcript): an unmeasured placeholder is

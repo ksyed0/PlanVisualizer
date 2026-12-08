@@ -22,7 +22,12 @@ into the ledger from each harness.
 
 Unverified adapters write rows with Cost Source `computed-unverified`, which the
 dashboard badges. An adapter is never marked verified without a real sample.
-Exactly one source per harness is ever enabled, so a session cannot land twice.
+Exactly one source per harness is configured in `costs.adapters`; mixing native and
+otlp for one harness is rejected. Setting `"claude-code": "otlp"` also **turns the
+Claude Code Stop hook capture off** (the hook skips and prints a one-line note), so
+OTLP is then the only source. Before switching, confirm that the OTLP export's scope
+matches the hook's (subagent sessions) and that its model-id format matches the rates
+table; otherwise the same usage could be priced under two differing ids, or missed.
 
 ## Commands
 
@@ -118,6 +123,10 @@ As configured in `.claude/settings.json`:
   }
 }
 ```
+
+With `costs.adapters["claude-code"]` set to `"otlp"` the hook does nothing (see above).
+If the Stop hook and `cost:ingest` both read the same Claude Code transcripts (the
+default `native` setup) they share one session id, so a session lands once.
 
 The other harnesses do not have a hook integration yet; only `cost:record` works
 for harnesses without an adapter yet.
