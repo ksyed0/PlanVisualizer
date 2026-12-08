@@ -56,6 +56,8 @@ Exactly one source per harness is ever enabled, so a session cannot land twice.
 
 - `adapters`: map of harness to `"native"`, `"otlp"` or `"off"`. Default is
   `{ "claude-code": "native" }`; everything else is off. Invalid values are off.
+  `"otlp"` currently behaves as `off` (no receiver exists yet). `cost:ingest`
+  selects adapters from this map and does not call `detect()`.
 - `modelRates`: per-model USD per 1M tokens, overriding or extending
   `tools/lib/default-rates.json`.
 - `autoIngest` (default `false`): when `true`, `node tools/generate-plan.js` runs
@@ -90,8 +92,8 @@ As configured in `.claude/settings.json`:
 }
 ```
 
-The other harnesses do not have a hook integration yet; use `cost:ingest` (or
-`cost:record`).
+The other harnesses do not have a hook integration yet; only `cost:record` works
+for harnesses without an adapter yet.
 
 ## Contributing an adapter
 

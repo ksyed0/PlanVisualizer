@@ -299,7 +299,7 @@ tools/lib/usage-adapters/
   stamped with today's `HEAD` (that would attribute last week's sessions to
   the current branch). `--branch` on `cost:record` is the explicit override.
 - `tools/ingest-usage.js` (new CLI, `npm run cost:ingest`): runs every adapter
-  whose `detect()` succeeds, prices each record via `pricing.js`, dedupes against
+  enabled in `costs.adapters` (it does not call `detect()`; that is for diagnostics), prices each record via `pricing.js`, dedupes against
   existing ledger rows by `sessionId` (last cumulative row wins, matching
   existing semantics), appends rows. Idempotent; safe to run repeatedly.
 - `tools/capture-cost.js` stays as the Claude Code Stop hook (low latency,

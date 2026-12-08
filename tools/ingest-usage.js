@@ -8,7 +8,8 @@
  * Idempotent: a (session, model) row is appended only when its total tokens
  * strictly exceed the ledger's current winner for that key (the same metric
  * `deduplicateSessions` uses), or when no winner exists, or when the winner is
- * unmeasured and the new row is measured. Unmeasured rows are never appended.
+ * unmeasured and the new row is measured. An unmeasured row is appended only
+ * when no winner exists (an unreadable session is reported, never free).
  * Adapter failures are caught per adapter and reported as warnings.
  */
 
@@ -53,8 +54,8 @@ function currentWinners(logPath) {
 }
 
 function shouldAppend(row, winner) {
-  if (row.source === 'unmeasured') return false;
   if (!winner) return true;
+  if (row.source === 'unmeasured') return false;
   if (winner.costSource === 'unmeasured') return true;
   return rowTotal(row) > winnerTotal(winner);
 }
@@ -144,7 +145,7 @@ if (require.main === module) {
     (code) => process.exit(code),
     (err) => {
       process.stderr.write(`[cost:ingest] Error: ${err.message}\n`);
-      process.exit(0);
+      process.exit(1);
     },
   );
 }

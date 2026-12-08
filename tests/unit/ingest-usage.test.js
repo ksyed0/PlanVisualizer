@@ -104,14 +104,24 @@ describe('ingest', () => {
     expect(winners[0].outputTokens).toBe(120);
   });
 
-  test('replaces an unmeasured winner with a measured row; never appends unmeasured', async () => {
+  test('replaces an unmeasured winner with a measured row', async () => {
     await captureSession({ transcriptPath: '/nonexistent', sessionId: 'sess-u', logPath, format: false });
     expect(ledger()[0].costSource).toBe('unmeasured');
     const r = await run([fake('claude-code', [rec('sess-u', 5, { model: null })])]);
     expect(r.appended).toBe(1);
-    const un = await run([fake('claude-code', [rec('sess-new', 0, { measured: false })])]);
-    expect(un.appended).toBe(0);
-    expect(un.skipped.notGreater).toBe(1);
+  });
+
+  test('records an unmeasured session once, never displaces a measured winner', async () => {
+    const un = fake('claude-code', [rec('sess-new', 0, { measured: false })]);
+    const first = await run([un]);
+    expect(first.appended).toBe(1);
+    expect(first.skipped.notGreater).toBe(0);
+    expect(ledger()[0].costSource).toBe('unmeasured');
+    expect((await run([un])).appended).toBe(0);
+    await run([fake('claude-code', [rec('sess-m', 50)])]);
+    const again = await run([fake('claude-code', [rec('sess-m', 0, { measured: false })])]);
+    expect(again.appended).toBe(0);
+    expect(ledger().filter((r) => r.sessionId === 'sess-m')).toHaveLength(1);
   });
 
   test('legacy winner replaced only when new total is strictly greater', async () => {
@@ -207,6 +217,29 @@ describe('maybeAutoIngest', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../tools/generate-plan.js'), 'utf8');
     expect(src).toMatch(/maybeAutoIngest\(config\)/);
     expect(src).toMatch(/autoIngest: raw\.costs\?\.autoIngest/);
+  });
+});
+
+describe('CLI exit codes', () => {
+  const { spawnSync } = require('child_process');
+  const script = path.join(__dirname, '../../tools/ingest-usage.js');
+  test('exits 0 when run normally (adapter warnings are not fatal)', () => {
+    const r = spawnSync('node', [script], {
+      env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(dir, 'none') },
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(r.status).toBe(0);
+  });
+  test('exits 1 when config loading fails fatally', () => {
+    const pre = path.join(dir, 'pre.js');
+    fs.writeFileSync(
+      pre,
+      `require(${JSON.stringify(path.join(__dirname, '../../tools/capture-cost.js'))}).loadConfig=()=>{throw new Error('bad config')};`,
+    );
+    const r = spawnSync('node', ['-r', pre, script], { cwd: dir, encoding: 'utf8' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/bad config/);
   });
 });
 
