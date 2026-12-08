@@ -542,7 +542,48 @@ function costPerPointByWeek(perStory) {
   return { weeks, plottedWeeks: weeks.filter((w) => !w.lowSample).length };
 }
 
+// US-0291: per-epic $/point = sum(cost)/sum(points) over qualifying stories
+// (not a mean of ratios). null below 3 qualifying stories or zero points.
+// trend compares with the previous (by latest doneDate) epic that has a value;
+// flat within +/-10%.
+function costPerPointByEpic(perStory, epics) {
+  const rows = [];
+  for (const epic of epics || []) {
+    const mine = perStory.filter((s) => s.epicId === epic.id);
+    if (mine.length === 0) continue;
+    const cost = mine.reduce((a, s) => a + s.costUsd, 0);
+    const points = mine.reduce((a, s) => a + s.points, 0);
+    const avg = mine.length >= 3 && points > 0 ? _r6(cost / points) : null;
+    const dates = mine.map((s) => s.doneDate).filter(Boolean);
+    rows.push({
+      epicId: epic.id,
+      title: epic.title,
+      qualifying: mine.length,
+      avgCostPerPoint: avg,
+      latestDoneDate: dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null,
+      trend: null,
+    });
+  }
+  rows.sort((a, b) => {
+    if (a.latestDoneDate === b.latestDoneDate) return 0;
+    if (a.latestDoneDate === null) return 1;
+    if (b.latestDoneDate === null) return -1;
+    return a.latestDoneDate < b.latestDoneDate ? -1 : 1;
+  });
+  let prev = null;
+  for (const row of rows) {
+    if (row.avgCostPerPoint === null) continue;
+    if (prev !== null) {
+      const ratio = row.avgCostPerPoint / prev;
+      row.trend = Math.abs(ratio - 1) <= 0.1 ? 'flat' : ratio > 1 ? 'up' : 'down';
+    }
+    prev = row.avgCostPerPoint;
+  }
+  return rows;
+}
+
 module.exports = {
+  costPerPointByEpic,
   isValidDateString,
   computeCostPerPoint,
   costPerPointByWeek,

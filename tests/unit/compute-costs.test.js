@@ -5,6 +5,7 @@ const {
   attributeBugCosts,
   computeCostPerPoint,
   costPerPointByWeek,
+  costPerPointByEpic,
   cacheHitRatio,
   computeCacheHitSeries,
   rollupCostByModel,
@@ -893,5 +894,74 @@ describe('costPerPointByWeek (US-0291)', () => {
   it('ignores malformed dates and returns empty for empty input', () => {
     expect(costPerPointByWeek([ps('bogus', 1), ps(null, 2)])).toEqual({ weeks: [], plottedWeeks: 0 });
     expect(costPerPointByWeek([])).toEqual({ weeks: [], plottedWeeks: 0 });
+  });
+});
+
+describe('costPerPointByEpic (US-0291)', () => {
+  const mk = (epicId, doneDate, costUsd, points = 1) => ({
+    storyId: `${epicId}-${doneDate}-${costUsd}`,
+    epicId,
+    doneDate,
+    points,
+    costUsd,
+    costPerPoint: costUsd / points,
+  });
+  const epics = [
+    { id: 'E-A', title: 'A' },
+    { id: 'E-B', title: 'B' },
+    { id: 'E-C', title: 'C' },
+    { id: 'E-D', title: 'D' },
+    { id: 'E-EMPTY', title: 'Empty' },
+  ];
+
+  it('orders by latest doneDate and sets flat/up arrows vs the previous valued epic', () => {
+    const per = [
+      ...[2, 2, 2].map((c, i) => mk('E-A', `2026-11-0${i + 1}`, c)),
+      ...[2.1, 2.1, 2.1].map((c, i) => mk('E-B', `2026-11-1${i}`, c)),
+      ...[3, 3, 3].map((c, i) => mk('E-C', `2026-11-2${i}`, c)),
+    ];
+    const out = costPerPointByEpic(per, [epics[2], epics[0], epics[1], epics[4]]);
+    expect(out.map((r) => [r.epicId, r.avgCostPerPoint, r.trend])).toEqual([
+      ['E-A', 2, null],
+      ['E-B', 2.1, 'flat'],
+      ['E-C', 3, 'up'],
+    ]);
+    expect(out[2]).toMatchObject({ title: 'C', qualifying: 3, latestDoneDate: '2026-11-22' });
+  });
+
+  it('reports down arrows; thin epics are listed with null and do not break the arrow chain', () => {
+    const per = [
+      ...[4, 4, 4].map((c, i) => mk('E-A', `2026-11-0${i + 1}`, c)),
+      mk('E-B', '2026-11-15', 9),
+      mk('E-B', '2026-11-16', 9),
+      ...[2, 2, 2].map((c, i) => mk('E-C', `2026-11-2${i}`, c)),
+    ];
+    const out = costPerPointByEpic(per, epics);
+    expect(out.map((r) => [r.epicId, r.avgCostPerPoint, r.trend])).toEqual([
+      ['E-A', 4, null],
+      ['E-B', null, null],
+      ['E-C', 2, 'down'],
+    ]);
+  });
+
+  it('uses sum(cost)/sum(points), not a mean of ratios, and never emits NaN for zero points', () => {
+    const out = costPerPointByEpic(
+      [mk('E-A', '2026-11-01', 10, 5), mk('E-A', '2026-11-02', 1, 1), mk('E-A', '2026-11-03', 1, 1)],
+      epics,
+    );
+    expect(out[0].avgCostPerPoint).toBeCloseTo(12 / 7, 5);
+    const zero = costPerPointByEpic(
+      [mk('E-A', '2026-11-01', 1, 0), mk('E-A', '2026-11-02', 1, 0), mk('E-A', '2026-11-03', 1, 0)],
+      epics,
+    );
+    expect(zero[0].avgCostPerPoint).toBeNull();
+    expect(JSON.stringify(zero)).not.toContain('NaN');
+  });
+
+  it('is empty with no qualifying stories or no epics; nulls-last ordering on missing dates', () => {
+    expect(costPerPointByEpic([], epics)).toEqual([]);
+    expect(costPerPointByEpic([mk('E-A', '2026-11-01', 1)], undefined)).toEqual([]);
+    const out = costPerPointByEpic([mk('E-A', null, 1), mk('E-B', '2026-11-01', 1)], epics);
+    expect(out.map((r) => r.epicId)).toEqual(['E-B', 'E-A']);
   });
 });
