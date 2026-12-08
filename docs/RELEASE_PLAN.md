@@ -174,6 +174,7 @@ Acceptance Criteria:
   - [x] AC-0001: Epics are extracted from fenced code blocks with id, title, status, and releaseTarget fields
   - [x] AC-0002: Stories are associated with their parent epic via epicId
   - [x] AC-0003: Acceptance criteria items are parsed with done/undone state
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0002 (EPIC-0001): As a developer, I want to parse TEST_CASES.md, so that test cases can be linked to stories in the traceability matrix.
@@ -184,6 +185,7 @@ Branch: feature/US-0002-parse-test-cases
 Acceptance Criteria:
   - [x] AC-0004: Test cases are extracted with id, title, relatedStory, relatedAC, type, and status fields
   - [x] AC-0005: Status is normalised to Pass, Fail, or Not Run from checkbox syntax
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0003 (EPIC-0001): As a developer, I want to parse BUGS.md, so that bugs are displayed in the Bugs tab and linked to stories.
@@ -194,6 +196,7 @@ Branch: feature/US-0003-parse-bugs
 Acceptance Criteria:
   - [x] AC-0006: Bugs are extracted with id, title, severity, status, relatedStory, fixBranch, and lessonEncoded fields
   - [x] AC-0007: Multiple bugs are correctly separated using sliding-window slicing
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0004 (EPIC-0001): As a developer, I want to parse AI_COST_LOG.md and aggregate costs by branch, so that AI spend can be attributed to user stories.
@@ -205,6 +208,7 @@ Acceptance Criteria:
   - [x] AC-0008: All pipe-delimited table rows are parsed into typed cost objects
   - [x] AC-0009: Token counts and costs are summed correctly per branch
   - [x] AC-0010: Sessions on the same branch are accumulated, not overwritten
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0005 (EPIC-0001): As a developer, I want to parse Jest coverage-summary.json, so that coverage metrics appear in the dashboard top bar.
@@ -215,6 +219,7 @@ Branch: feature/US-0005-parse-coverage
 Acceptance Criteria:
   - [x] AC-0011: Lines, statements, functions, and branches percentages are extracted
   - [x] AC-0012: overall is computed as the minimum of all four metrics; meetsTarget is true when overall >= 80
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0006 (EPIC-0001): As a developer, I want to parse progress.md for recent session summaries, so that the dashboard shows recent activity.
@@ -225,6 +230,7 @@ Branch: feature/US-0006-parse-progress
 Acceptance Criteria:
   - [x] AC-0013: Sessions are extracted in reverse-chronological order
   - [x] AC-0014: The What Was Done section is summarised to 3 lines maximum
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0007 (EPIC-0001): As a developer, I want to compute projected and actual AI costs per story, so that the Costs tab shows budget vs. spend.
@@ -235,6 +241,7 @@ Branch: feature/US-0007-compute-costs
 Acceptance Criteria:
   - [x] AC-0015: Projected cost is computed from t-shirt size × hourly rate
   - [x] AC-0016: AI cost is attributed to stories by exact branch name match
+DoneDate: 2026-03-10
 Dependencies: US-0004
 
 US-0008 (EPIC-0001): As a developer, I want at-risk stories to be automatically detected, so that I can see which stories need attention without reading every file.
@@ -246,6 +253,7 @@ Acceptance Criteria:
   - [x] AC-0017: Stories with ACs but no linked TCs are flagged missingTCs
   - [x] AC-0018: In-Progress stories with no branch are flagged noBranch
   - [x] AC-0019: Stories with a Fail TC and no defect raised are flagged failedTCNoBug
+DoneDate: 2026-03-10
 Dependencies: US-0002
 ```
 
@@ -263,6 +271,7 @@ Acceptance Criteria:
   - [x] AC-0020: All six tabs (Hierarchy, Kanban, Traceability, Charts, Costs, Bugs) render without error
   - [x] AC-0021: The top bar shows project name, progress bar, and all six stat tiles
   - [x] AC-0022: The generated HTML is self-contained and opens in any browser without a server
+DoneDate: 2026-03-10
 Dependencies: US-0001, US-0002, US-0003, US-0004, US-0005, US-0006, US-0007, US-0008
 
 US-0010 (EPIC-0002): As a developer, I want real-time filters for epic, status, priority, and search, so that I can focus on the subset of stories I care about.
@@ -273,6 +282,7 @@ Branch: feature/US-0009-render-html
 Acceptance Criteria:
   - [x] AC-0023: Selecting an epic hides stories from other epics in both Hierarchy and Kanban tabs
   - [x] AC-0024: Free-text search filters by story ID and title
+DoneDate: 2026-03-10
 Dependencies: US-0009
 ```
 
@@ -290,6 +300,7 @@ Acceptance Criteria:
   - [x] AC-0025: The install script copies tools/, tests/, and jest.config.js to the target project
   - [x] AC-0026: The script merges plan:test, plan:test:coverage, and plan:generate scripts into package.json without overwriting existing scripts
   - [x] AC-0027: The script is idempotent — safe to re-run for updates
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0012 (EPIC-0003): As a developer, I want Claude Code session costs to be captured automatically, so that AI_COST_LOG.md is always up to date without manual entry.
@@ -300,6 +311,7 @@ Branch: feature/US-0012-capture-cost
 Acceptance Criteria:
   - [x] AC-0028: The stop hook appends one row per session to AI_COST_LOG.md using append-safe file open
   - [x] AC-0029: The header row is written only when the file is empty
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0013 (EPIC-0003): As a developer, I want to configure all file paths and project metadata in a single JSON file, so that PlanVisualizer works with any project structure.
@@ -310,6 +322,7 @@ Branch: feature/US-0013-config-system
 Acceptance Criteria:
   - [x] AC-0030: All config keys have sensible defaults — the tool runs with zero config
   - [x] AC-0031: User-supplied values deep-merge over defaults without clobbering unspecified keys
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0029 (EPIC-0003): As a developer installing PlanVisualizer, I want the install script to update my AGENTS.md non-destructively, so that my existing agent operating standards are never overwritten or require manual merging.
@@ -366,6 +379,7 @@ Acceptance Criteria:
   - [x] AC-0032: eslint.config.js uses eslint:recommended with no-eval and eqeqeq as errors
   - [x] AC-0033: npm run lint exits 0 on all current source files
   - [x] AC-0034: The lint job in ci.yml fails the workflow if ESLint reports any error
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0015 (EPIC-0004): As a developer, I want the CI pipeline to gate on 80% coverage, so that test coverage cannot silently regress.
@@ -377,6 +391,7 @@ Acceptance Criteria:
   - [x] AC-0035: jest.config.js defines coverageThreshold with 80% for lines, branches, functions, and statements
   - [x] AC-0036: npm run test:coverage fails with a descriptive message when any metric falls below 80%
   - [x] AC-0037: The test job in ci.yml fails the workflow when the threshold is not met
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0016 (EPIC-0004): As a developer, I want npm audit to run on every push and PR, so that known vulnerabilities in dependencies are caught automatically.
@@ -387,6 +402,7 @@ Branch: develop
 Acceptance Criteria:
   - [x] AC-0038: The audit job runs npm audit --audit-level=moderate
   - [x] AC-0039: The workflow fails if any moderate, high, or critical vulnerability is found
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0017 (EPIC-0004): As a developer, I want CodeQL to analyse the codebase on every PR and push to main, so that security vulnerabilities are caught before they reach production.
@@ -398,6 +414,7 @@ Acceptance Criteria:
   - [x] AC-0040: codeql.yml runs on pull_request, push to main, and a weekly Monday schedule
   - [x] AC-0041: The security-extended query pack is used for JavaScript analysis
   - [x] AC-0042: Results are uploaded to the GitHub Security tab as SARIF
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0018 (EPIC-0004): As a developer, I want Dependabot to open automated PRs for outdated dependencies, so that the project stays secure without manual monitoring.
@@ -408,6 +425,7 @@ Branch: develop
 Acceptance Criteria:
   - [x] AC-0043: dependabot.yml configures weekly npm updates with a 5-PR limit
   - [x] AC-0044: GitHub Actions dependencies are also monitored weekly
+DoneDate: 2026-03-10
 Dependencies: None
 ```
 
@@ -425,6 +443,7 @@ Acceptance Criteria:
   - [x] AC-0045: docs/architecture/DESIGN.md covers product vision, user profile, core concepts, feature set, and design system
   - [x] AC-0046: docs/architecture/ARCHITECTURE.md covers module structure, data flow, parser contract, renderer design, and CI architecture
   - [x] AC-0047: Both documents are committed to main
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0020 (EPIC-0005): As a contributor, I want a complete release plan with epics, stories, tasks, and ID registry, so that project scope and progress can be tracked in the dashboard.
@@ -436,6 +455,7 @@ Acceptance Criteria:
   - [x] AC-0048: docs/RELEASE_PLAN.md contains all 5 epics with correct AGENTS.md format
   - [x] AC-0049: All user stories include priority, estimate, status, branch, and acceptance criteria
   - [x] AC-0050: docs/ID_REGISTRY.md is populated with correct next-available IDs
+DoneDate: 2026-03-10
 Dependencies: None
 
 US-0021 (EPIC-0005): As a contributor, I want a human-readable test plan and test cases document, so that QA verification is reproducible and stories cannot close without test evidence.
@@ -447,6 +467,7 @@ Acceptance Criteria:
   - [x] AC-0051: docs/TEST_CASES.md contains at least one TC per user story
   - [x] AC-0052: Every acceptance criterion (AC) has a corresponding TC — TC-0001 through TC-0057 cover all 56 ACs
   - [x] AC-0053: TC format is parseable by parse-test-cases.js and renders in the Traceability tab
+DoneDate: 2026-03-10
 Dependencies: US-0020
 
 US-0022 (EPIC-0005): As a contributor, I want all AGENTS.md-required project files to exist and be populated, so that any AI agent can pick up this project without missing context.
@@ -458,6 +479,7 @@ Acceptance Criteria:
   - [x] AC-0054: MEMORY.md, PROMPT_LOG.md, MIGRATION_LOG.md, findings.md, progress.md, task_plan.md exist and are populated
   - [x] AC-0055: docs/LESSONS.md and architecture/ERROR_TAXONOMY.md exist
   - [x] AC-0056: node tools/generate-plan.js runs successfully and produces a valid plan-status.html
+DoneDate: 2026-03-10
 Dependencies: None
 ```
 
@@ -1214,7 +1236,7 @@ Acceptance Criteria:
 DoneDate: 2026-03-30
 Dependencies: US-0054
 
-US-0056 (EPIC-0008): As a user, I want to view a cost trend chart showing AI spend over time, so that I can track budget burn rate.
+US-0294 (EPIC-0008): As a user, I want to view a cost trend chart showing AI spend over time, so that I can track budget burn rate.
 Priority: Medium (P1)
 Estimate: S
 Status: Done
@@ -1662,7 +1684,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0056-trends-date-range
-DoneDate: 2026-03-30
+DoneDate: 2026-05-03
 Acceptance Criteria:
 
 - [x] AC-0606: A From and To date input appear in the Trends filter bar beside the preset buttons
@@ -1676,12 +1698,11 @@ Acceptance Criteria:
 
 ```
 
-US-0057 (EPIC-0008): As a user, I want to see velocity metrics in the trends, so that I can predict project completion and budget burn rate.
+US-0292 (EPIC-0008): As a user, I want to see velocity metrics in the trends, so that I can predict project completion and budget burn rate.
 Priority: Medium (P1)
 Estimate: S
 Status: Planned
 Branch:
-DoneDate: 2026-03-30
 Acceptance Criteria:
 
 - [ ] AC-0168: Velocity chart shows stories completed per session/week
@@ -1693,12 +1714,11 @@ Acceptance Criteria:
 
 ```
 
-US-0058 (EPIC-0008): As a user, I want snapshot storage to be managed automatically, so that old snapshots don't accumulate indefinitely.
+US-0293 (EPIC-0008): As a user, I want snapshot storage to be managed automatically, so that old snapshots don't accumulate indefinitely.
 Priority: Low (P2)
 Estimate: S
 Status: Planned
 Branch:
-DoneDate: 2026-03-30
 Acceptance Criteria:
 
 - [ ] AC-0171: Config option snapshots.retainDays (default: 90) deletes snapshots older than N days
@@ -1994,6 +2014,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: develop
+DoneDate: 2026-04-08
 Acceptance Criteria:
 
 - [x] AC-0270: Bugs tab filter bar shows Epic, Status, and Severity dropdowns plus text search
@@ -2011,6 +2032,7 @@ Priority: Low (P2)
 Estimate: XS
 Status: Done
 Branch: develop
+DoneDate: 2026-04-08
 Acceptance Criteria:
 
 - [x] AC-0274: Topbar buttons use rounded pill shape (border-radius: 20px) with semitransparent fill matching Agentic Dashboard btn-header style
@@ -2045,6 +2067,7 @@ Priority: High
 Estimate: M
 Status: Done
 Branch: develop
+DoneDate: 2026-04-13
 Dependencies: None
 Acceptance Criteria:
 
@@ -2095,6 +2118,7 @@ Priority: High
 Estimate: M
 Status: Done
 Branch: develop
+DoneDate: 2026-04-13
 Dependencies: US-0088
 Acceptance Criteria:
 
@@ -2135,6 +2159,7 @@ Priority: High
 Estimate: M
 Status: Done
 Branch: develop
+DoneDate: 2026-04-13
 Dependencies: US-0088
 Acceptance Criteria:
 
@@ -2185,6 +2210,7 @@ Priority: High
 Estimate: L
 Status: Done
 Branch: develop
+DoneDate: 2026-04-13
 Dependencies: US-0088, US-0092
 Acceptance Criteria:
 
@@ -2239,6 +2265,7 @@ Priority: Medium
 Estimate: S
 Status: Done
 Branch: develop
+DoneDate: 2026-04-13
 Dependencies: US-0088
 Acceptance Criteria:
 
@@ -2266,6 +2293,7 @@ Priority: Medium
 Estimate: M
 Status: Done
 Branch: develop
+DoneDate: 2026-04-13
 Dependencies: None
 Acceptance Criteria:
 
@@ -2418,6 +2446,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0094-typography-upgrade
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0306: A display face (Instrument Serif / Fraunces / Geist) is loaded via Google Fonts with font-display:swap
@@ -2435,6 +2464,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0095-shadow-cards
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0310: A --shadow-card token exists with light and dark mode variants
@@ -2468,6 +2498,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0097-semantic-badges
+DoneDate: 2026-04-14
 Acceptance Criteria:
 
 - [x] AC-0316: The badge() function uses five semantic CSS variable triples (success/warn/danger/info/neutral)
@@ -3059,6 +3090,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0127-schema-generalization
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0441: agents.config.json gains project section with name, description, repoUrl, startDate fields
@@ -3078,6 +3110,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0128-dashboard-dynamic-identity
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0447: title tag is updated at page load from state.project.name on first successful fetch
@@ -3097,6 +3130,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0129-phase-config-externalization
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0453: agents.config.json gains a phases array with name, agents, deliverables fields per phase
@@ -3115,6 +3149,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0130-epic-lifecycle-commands
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0458: epic-start creates epics[id] entry with name, status:in-progress, startedAt, completedAt:null, storiesCompleted:0, storiesTotal:N
@@ -3134,6 +3169,7 @@ Priority: High (P0)
 Estimate: M
 Status: Done
 Branch: feature/US-0131-session-reset
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0464: session-start --stories N resets phases, stories, metrics while preserving project, agents, epics, cycles, log
@@ -3152,6 +3188,7 @@ Priority: High (P0)
 Estimate: S
 Status: Done
 Branch: feature/US-0132-metrics-wiring
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0469: bug-open --story US-XXXX increments metrics.bugsOpen
@@ -3171,6 +3208,7 @@ Priority: High (P0)
 Estimate: L
 Status: Done
 Branch: feature/US-0133-cycle-history
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0475: sdlc-status.json gains a cycles:[] array at root level
@@ -3193,6 +3231,7 @@ Priority: Medium (P1)
 Estimate: S
 Status: Done
 Branch: feature/US-0134-extraction-guide
+DoneDate: 2026-04-19
 Acceptance Criteria:
 
 - [x] AC-0484: docs/dashboard-extraction.md documents step-by-step adoption: copy files, populate agents.config.json project and phases, run init, open dashboard, wire Conductor
@@ -4010,6 +4049,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: A.5
+DoneDate: 2026-05-20
 Acceptance Criteria:
 
 - [x] AC-0868: openIndexDatastore({path}) auto-detects in order: better-sqlite3 → node:sqlite → no-index
@@ -4026,6 +4066,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: A.6
+DoneDate: 2026-05-20
 Dependencies: US-0219 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4042,6 +4083,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: A.7
+DoneDate: 2026-05-20
 Dependencies: US-0217 (EPIC-0036), US-0218 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4058,6 +4100,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: A.8
+DoneDate: 2026-05-20
 Acceptance Criteria:
 
 - [x] AC-0878: validation.js exports TIER (error/warning/report), RULES map, classify(violation), and a ValidationError class
@@ -4074,6 +4117,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: A.9
+DoneDate: 2026-05-20
 Dependencies: US-0219 (EPIC-0036), US-0220 (EPIC-0036), US-0221 (EPIC-0036), US-0222 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4090,6 +4134,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: A.10
+DoneDate: 2026-05-20
 Acceptance Criteria:
 
 - [x] AC-0885: tools/lib/migrations/pv-state.js distinguishes committed state (docs/.pv-state.json with planvisualizerVersion + appliedMigrations) from local state (docs/.pv-state.local.json with lastUpgradeAt + lastUpgradeBy)
@@ -4106,6 +4151,7 @@ Priority: Medium (P2)
 Estimate: S
 Status: Done
 Plan Task: A.11
+DoneDate: 2026-05-20
 Dependencies: US-0224 (EPIC-0036), US-0223 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4138,6 +4184,7 @@ Priority: High (P1)
 Estimate: L
 Status: Done
 Plan Task: B.1
+DoneDate: 2026-05-20
 Dependencies: US-0220 (EPIC-0036), US-0221 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4155,6 +4202,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: B.2
+DoneDate: 2026-05-20
 Dependencies: US-0226 (EPIC-0037)
 Acceptance Criteria:
 
@@ -4172,6 +4220,7 @@ Estimate: S
 Status: Done
 Plan Task: B.3
 Related Bug: BUG-0258
+DoneDate: 2026-05-20
 Dependencies: US-0226 (EPIC-0037)
 Acceptance Criteria:
 
@@ -4188,6 +4237,7 @@ Priority: Medium (P2)
 Estimate: S
 Status: Done
 Plan Task: B.4
+DoneDate: 2026-05-20
 Dependencies: US-0228 (EPIC-0037)
 Acceptance Criteria:
 
@@ -4220,6 +4270,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: C.1
+DoneDate: 2026-05-20
 Dependencies: US-0226 (EPIC-0037)
 Acceptance Criteria:
 
@@ -4236,6 +4287,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: C.2
+DoneDate: 2026-05-20
 Dependencies: US-0230 (EPIC-0038)
 Acceptance Criteria:
 
@@ -4269,6 +4321,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: C5.1
+DoneDate: 2026-05-21
 Dependencies: US-0227 (EPIC-0037), US-0230 (EPIC-0038)
 Related Lesson: L-0075
 Acceptance Criteria:
@@ -4286,6 +4339,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: C5.2
+DoneDate: 2026-05-21
 Dependencies: US-0227 (EPIC-0037)
 Related Lesson: L-0076
 Acceptance Criteria:
@@ -4303,6 +4357,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: C5.3
+DoneDate: 2026-05-21
 Dependencies: US-0227 (EPIC-0037)
 Related Lesson: L-0077
 Acceptance Criteria:
@@ -4336,6 +4391,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: Tasks 3 & 4 of 2026-05-21-post-c5-hygiene.md
+DoneDate: 2026-05-21
 Dependencies: US-0253 (EPIC-0042)
 Related Enhancement: ENH-0003
 Acceptance Criteria:
@@ -4354,6 +4410,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: Tasks 1 & 2 of 2026-05-21-post-c5-hygiene.md
+DoneDate: 2026-05-21
 Dependencies: (none — must ship before US-0256 in the same PR)
 Related Enhancement: ENH-0004
 Acceptance Criteria:
@@ -4438,6 +4495,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: D.2
+DoneDate: 2026-05-22
 Dependencies: US-0232 (EPIC-0039), US-0224 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4454,6 +4512,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: D.3
+DoneDate: 2026-05-22
 Dependencies: US-0232 (EPIC-0039)
 Acceptance Criteria:
 
@@ -4470,6 +4529,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: D.4
+DoneDate: 2026-05-22
 Dependencies: US-0232 (EPIC-0039)
 Acceptance Criteria:
 
@@ -4486,6 +4546,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: D.5
+DoneDate: 2026-05-22
 Dependencies: US-0232 (EPIC-0039)
 Acceptance Criteria:
 
@@ -4502,6 +4563,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: D.6
+DoneDate: 2026-05-22
 Dependencies: US-0232 (EPIC-0039)
 Acceptance Criteria:
 
@@ -4518,6 +4580,7 @@ Priority: High (P1)
 Estimate: S
 Status: Done
 Plan Task: D.7
+DoneDate: 2026-05-22
 Dependencies: US-0232 (EPIC-0039)
 Acceptance Criteria:
 
@@ -4534,6 +4597,7 @@ Priority: High (P1)
 Estimate: M
 Status: Done
 Plan Task: D.8
+DoneDate: 2026-05-22
 Dependencies: US-0233 (EPIC-0039), US-0224 (EPIC-0036)
 Acceptance Criteria:
 
@@ -4942,6 +5006,7 @@ US-0264 (EPIC-0047): As a test author, I want a shared e2e helpers module so tha
 Priority: High (P1)
 Estimate: S
 Status: Done
+DoneDate: 2026-06-25
 Acceptance Criteria:
 
 - [x] AC-1023: `tests/e2e/helpers/index.js` exports `createTempProject(opts)` — creates a mkdtemp dir, runs `git init && git commit --allow-empty`, and returns `{ dir, cleanup }` where `cleanup()` removes the dir recursively
@@ -4957,6 +5022,7 @@ US-0265 (EPIC-0047): As a test suite, I want a complete set of Layer 1 static fi
 Priority: High (P1)
 Estimate: S
 Status: Done
+DoneDate: 2026-06-25
 Acceptance Criteria:
 
 - [x] AC-1027: `tests/e2e/fixtures/RELEASE_PLAN.md` exists with 3 epics (EPIC-T001 Done, EPIC-T002 In Progress, EPIC-T003 Planned), 12 stories covering all status values (Done, In Progress, Blocked, Planned, To Do), and 2–4 ACs each — all IDs use the `T` namespace (EPIC-T, US-T, AC-T) to avoid colliding with production sequences
@@ -4971,6 +5037,7 @@ US-0266 (EPIC-0047): As a developer, I want a dedicated `test:e2e` npm script an
 Priority: Medium (P2)
 Estimate: XS
 Status: Done
+DoneDate: 2026-06-25
 Acceptance Criteria:
 
 - [x] AC-1030: `package.json` has a `test:e2e` script that runs `jest --config jest.e2e.config.js`; `jest.e2e.config.js` targets `tests/e2e/**/*.spec.js`, sets `testTimeout: 120000`, and excludes `tests/e2e/fixtures/`
@@ -5003,6 +5070,7 @@ US-0267 (EPIC-0048): As a QA engineer, I want an install + idempotency e2e test 
 Priority: High (P1)
 Estimate: S
 Status: Done
+DoneDate: 2026-06-25
 Acceptance Criteria:
 
 - [x] AC-1033: `tests/e2e/install.spec.js` — fresh install into a mkdtemp git repo produces: `CLAUDE.md`, `AGENTS.md`, `plan-visualizer.config.json`, `docs/ID_REGISTRY.md`, and `docs/RELEASE_PLAN.md` (template) all present; `npm run build` in the target dir exits 0 and produces `plan-status.html`
@@ -5018,6 +5086,7 @@ US-0268 (EPIC-0048): As a QA engineer, I want an update e2e test so that regress
 Priority: High (P1)
 Estimate: S
 Status: Done
+DoneDate: 2026-06-25
 Dependencies: US-0267 (EPIC-0048)
 Acceptance Criteria:
 
@@ -5033,6 +5102,7 @@ US-0269 (EPIC-0048): As a QA engineer, I want a local pipeline e2e test that ver
 Priority: High (P1)
 Estimate: M
 Status: Done
+DoneDate: 2026-06-25
 Dependencies: US-0267 (EPIC-0048)
 Acceptance Criteria:
 
@@ -5049,6 +5119,7 @@ US-0270 (EPIC-0048): As a QA engineer, I want an agentic lifecycle e2e test that
 Priority: High (P1)
 Estimate: M
 Status: Done
+DoneDate: 2026-06-25
 Dependencies: US-0269 (EPIC-0048)
 Acceptance Criteria:
 
@@ -5066,6 +5137,7 @@ US-0271 (EPIC-0048): As a QA engineer, I want a GitHub-connected Layer 2 e2e tes
 Priority: Medium (P2)
 Estimate: L
 Status: Done
+DoneDate: 2026-06-25
 Dependencies: US-0267 (EPIC-0048)
 Acceptance Criteria:
 
@@ -5083,6 +5155,7 @@ US-0272 (EPIC-0048): As a QA engineer, I want a Playwright e2e suite covering da
 Priority: Medium (P2)
 Estimate: M
 Status: Done
+DoneDate: 2026-06-25
 Dependencies: US-0269 (EPIC-0048)
 Acceptance Criteria:
 
@@ -5114,6 +5187,7 @@ Description: Implements ENH-0005. Derives cacheHitRatio = cacheReadTokens / (inp
 Priority: Medium (P2)
 Estimate: S
 Status: Done
+DoneDate: 2026-06-30
 Dependencies: None
 Acceptance Criteria:
 
