@@ -187,7 +187,7 @@ describe('claude-code usage adapter', () => {
     it('prices the model-less message at the default model with source fallback', () => {
       const rows = priceRecords([records[6]], {});
       expect(rows).toHaveLength(1);
-      expect(rows[0].model).toBe('claude-sonnet-4-6');
+      expect(rows[0].model).toBe('unknown'); // honest label; priced at the default model's rates below
       expect(rows[0].source).toBe('fallback');
       expect(rows[0].costUsd).toBeCloseTo((3 * 3 + 97 * 6 + 72598 * 0.3 + 71 * 15) / 1e6, 5);
     });

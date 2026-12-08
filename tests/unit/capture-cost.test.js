@@ -93,6 +93,36 @@ describe('captureSession (US-0276)', () => {
     expect(deduped[0]).toMatchObject({ costSource: 'computed', costUsd: 0.021, model: 'claude-sonnet-4-6' });
   });
 
+  it('a missing transcript then a real capture under a DIFFERENT model leaves one winner (AC-1075)', async () => {
+    const first = await captureSession({ ...base, transcriptPath: path.join(dir, 'nope.jsonl'), config: {}, logPath });
+    expect(first[0]).toMatchObject({ model: 'unknown', source: 'unmeasured' });
+    const t = writeTranscript('opus.jsonl', [msg('u1', 'claude-opus-4-7', OPUS)]);
+    await captureSession({ ...base, transcriptPath: t, config: {}, logPath });
+    const deduped = deduplicateSessions(parseCostLog(fs.readFileSync(logPath, 'utf8')));
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0]).toMatchObject({ model: 'claude-opus-4-7', costSource: 'computed' });
+  });
+
+  it('the hook appends an unmeasured row only when the session has no existing row', async () => {
+    const t = writeTranscript('real.jsonl', [msg('u1', 'claude-opus-4-7', OPUS)]);
+    await captureSession({ ...base, transcriptPath: t, config: {}, logPath });
+    const before = fs.readFileSync(logPath, 'utf8');
+    const rows = await captureSession({ ...base, transcriptPath: path.join(dir, 'gone.jsonl'), config: {}, logPath });
+    expect(rows).toEqual([]);
+    expect(fs.readFileSync(logPath, 'utf8')).toBe(before);
+    // a repeat unmeasured hook for a brand-new session still lands exactly once
+    const other = {
+      ...base,
+      sessionId: 'sess_other',
+      transcriptPath: path.join(dir, 'gone.jsonl'),
+      config: {},
+      logPath,
+    };
+    expect(await captureSession(other)).toHaveLength(1);
+    expect(await captureSession(other)).toEqual([]);
+    expect(parseCostLog(fs.readFileSync(logPath, 'utf8')).filter((r) => r.sessionId === 'sess_other')).toHaveLength(1);
+  });
+
   it('reads exactly the one transcript file and never scans a directory', async () => {
     const t = writeTranscript('one.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
     const open = jest.spyOn(fs, 'createReadStream');

@@ -359,10 +359,17 @@ describe('priceRecords', () => {
     expect(rows[0].source).toBe('unmeasured');
   });
 
-  test('null model aggregates under defaultModel with fallback source', () => {
+  test('null model is priced at defaultModel rates but labelled "unknown" (ENH-0007 final review)', () => {
     const rows = priceRecords([rec({ model: null, tokens: { input: M } })], {});
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ model: 'claude-sonnet-4-6', costUsd: 3, source: 'fallback' });
+    expect(rows[0]).toMatchObject({ model: 'unknown', costUsd: 3, source: 'fallback' });
+    const undef = priceRecords([rec({ model: undefined, tokens: { input: M } })], {});
+    expect(undef[0]).toMatchObject({ model: 'unknown', costUsd: 3, source: 'fallback' });
+  });
+
+  test('a null-model record never shares a key with a real default-model record', () => {
+    const rows = priceRecords([rec({ model: null }), rec({ model: 'claude-sonnet-4-6' })], {});
+    expect(rows.map((r) => r.model).sort()).toEqual(['claude-sonnet-4-6', 'unknown']);
   });
 
   test('empty / non-array input returns []', () => {

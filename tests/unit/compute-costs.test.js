@@ -495,6 +495,30 @@ function mk(over) {
   };
 }
 
+describe('rollupCostByModel: unknown-model bucket (ENH-0007 final review)', () => {
+  it('shows an `unknown` model bucket with the fallback flag, separate from the default model', () => {
+    const mk = (model, costSource) => ({
+      date: '2026-12-07',
+      sessionId: `s-${model}`,
+      branch: 'b',
+      inputTokens: 10,
+      outputTokens: 5,
+      cacheReadTokens: 0,
+      costUsd: 0.1,
+      model,
+      provider: 'anthropic',
+      harness: 'pi',
+      costSource,
+      malformed: false,
+    });
+    const out = rollupCostByModel([mk('unknown', 'fallback'), mk('claude-sonnet-4-6', 'computed')], {});
+    const unk = out.find((r) => r.key === 'unknown');
+    expect(unk).toBeDefined();
+    expect(unk.flags.fallback).toBe(true);
+    expect(out.find((r) => r.key === 'claude-sonnet-4-6').flags.fallback).toBe(false);
+  });
+});
+
 describe('rollupCostByModel / rollupCostByHarness', () => {
   it('rolls a Haiku subagent + Opus session into two model rows, sorted by cost desc', () => {
     const rows = [mk({ model: 'claude-haiku-4-5', costUsd: 0.2 }), mk({ model: 'claude-opus-5', costUsd: 3 })];

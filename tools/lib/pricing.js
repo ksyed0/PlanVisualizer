@@ -22,6 +22,7 @@ const DEFAULT_RATES = require('./default-rates.json');
 const TOKEN_KEYS = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'];
 const FALLBACK_DEFAULT_MODEL = 'claude-sonnet-4-6';
 const PER_MILLION = 1e6;
+const UNKNOWN_MODEL = 'unknown';
 
 // Least trusted first; the first match wins when several sources compete.
 const SOURCE_TRUST_ORDER = ['unmeasured', 'fallback', 'computed-approx', 'computed-unverified', 'computed'];
@@ -183,7 +184,9 @@ function priceRecords(records, config, opts) {
   const rows = new Map();
   for (const r of Array.isArray(records) ? records : []) {
     if (!isPlainObject(r)) continue;
-    const model = typeof r.model === 'string' ? r.model : rates.defaultModel;
+    // A record with no model is priced at the default model's RATES (see priceWith) but
+    // labelled honestly, so it cannot collide with a real default-model key.
+    const model = typeof r.model === 'string' ? r.model : UNKNOWN_MODEL;
     const key = JSON.stringify([r.sessionId, model]);
     let row = rows.get(key);
     if (!row) {
