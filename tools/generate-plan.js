@@ -30,6 +30,7 @@ const {
 } = require('./lib/compute-costs');
 const { detectAtRisk } = require('./lib/detect-at-risk');
 const { computeAllRisk } = require('./lib/compute-risk');
+const { tshirtPoints } = require('./lib/tshirt');
 const { saveSnapshot, loadSnapshots, dedupeSnapshots, extractTrends, velocityByWeek } = require('./lib/snapshot');
 const { buildModelCost } = require('./lib/model-cost');
 const { loadReported, DEFAULT_REPORTED_PATH } = require('./lib/reported-cost');
@@ -78,8 +79,8 @@ const DEFAULTS = {
   budget: { totalUsd: null, byEpic: {}, thresholds: [50, 75, 90, 100] },
 };
 
-function loadConfig() {
-  const cfgPath = path.join(ROOT, 'plan-visualizer.config.json');
+function loadConfig(root = ROOT) {
+  const cfgPath = path.join(root, 'plan-visualizer.config.json');
   if (!fs.existsSync(cfgPath)) return DEFAULTS;
   try {
     const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -179,13 +180,9 @@ function getAppVersion() {
   }
 }
 
-function computeCompletion(stories, trends) {
+function computeCompletion(stories, trends, config) {
   if (!trends || !trends.dates || trends.dates.length < 2) return null;
-  const TSHIRT = { XS: 0.5, S: 1, M: 3, L: 5, XL: 8 };
-  const pts = (s) => {
-    const e = s.estimate ? s.estimate.toUpperCase() : null;
-    return (e && TSHIRT[e]) || 1;
-  };
+  const pts = (s) => tshirtPoints(s.estimate, config);
   const done = stories.filter((s) => s.status === 'Done');
   if (done.length < 2) return null;
   const completedPts = done.reduce((sum, s) => sum + pts(s), 0);
@@ -329,10 +326,13 @@ async function main() {
   }
 
   const aiAttribution = attributeAICosts(stories, costByBranch);
-  const avgTokens = calculateAvgTokensPerEstimate({
-    stories,
-    costs: aiAttribution,
-  });
+  const avgTokens = calculateAvgTokensPerEstimate(
+    {
+      stories,
+      costs: aiAttribution,
+    },
+    config,
+  );
   const hasRealCosts = Object.values(aiAttribution).some((c) => c && c.costUsd > 0);
 
   const tokenRates = defaultModelTokenRates(config);
@@ -460,17 +460,17 @@ async function main() {
       `[generate-plan] Snapshot dedup: ${snapshots.length} → ${dedupedSnapshots.length} (collapsed ${snapshots.length - dedupedSnapshots.length} near-in-time duplicates)`,
     );
   }
-  const trends = extractTrends(dedupedSnapshots);
+  const trends = extractTrends(dedupedSnapshots, config);
 
   console.log('[generate-plan] Computing budget metrics...');
   const budgetMetrics = computeBudgetMetrics(data, config, snapshots);
   const budgetCSV = generateBudgetCSV(data, budgetMetrics, snapshots);
 
   data.budget = budgetMetrics;
-  data.completion = computeCompletion(data.stories, trends);
+  data.completion = computeCompletion(data.stories, trends, config);
   data.trends = trends;
   if (data.trends) {
-    data.trends.velocityByWeek = velocityByWeek(snapshots);
+    data.trends.velocityByWeek = velocityByWeek(snapshots, config);
   }
 
   const outputDir = path.join(ROOT, config.docs.outputDir);
@@ -568,14 +568,18 @@ function watch(config) {
   }
 }
 
-main()
-  .then(() => {
-    if (process.argv.includes('--watch')) {
-      watch(loadConfig());
-    }
-  })
-  .catch((e) => {
-    console.error('[generate-plan] Fatal:', e.message);
-    console.error('[generate-plan] Stack:', e.stack);
-    process.exit(1);
-  });
+module.exports = { loadConfig, computeCompletion };
+
+if (require.main === module) {
+  main()
+    .then(() => {
+      if (process.argv.includes('--watch')) {
+        watch(loadConfig());
+      }
+    })
+    .catch((e) => {
+      console.error('[generate-plan] Fatal:', e.message);
+      console.error('[generate-plan] Stack:', e.stack);
+      process.exit(1);
+    });
+}

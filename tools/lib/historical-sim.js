@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { tshirtPoints } = require('./tshirt');
 
 const SNAPSHOT_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z\.json$/;
 
@@ -16,15 +17,14 @@ function getSnapshotFilename(date) {
   return `${y}-${mo}-${day}T${h}-${mi}-${s}Z.json`;
 }
 
-function calculateAvgTokensPerEstimate(data) {
+function calculateAvgTokensPerEstimate(data, config) {
   const doneStories = (data.stories || []).filter((s) => s.status === 'Done');
-  const tshirtPoints = { XS: 0.5, S: 1, M: 3, L: 5, XL: 8 };
 
   const byEstimate = {};
   doneStories.forEach((story) => {
     const est = story.estimate ? story.estimate.toUpperCase() : null;
     if (!est) return;
-    const points = tshirtPoints[est] || 0;
+    const points = tshirtPoints(est, config);
     if (!byEstimate[est]) {
       byEstimate[est] = { totalTokens: 0, count: 0, points: points };
     }
