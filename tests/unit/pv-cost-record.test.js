@@ -86,6 +86,12 @@ describe('parseArgs', () => {
     expect(() => parseArgs([...REQUIRED, '--branch', ' '], opts)).toThrow(UsageError);
   });
 
+  test('--tier accepts standard|fast|batch and rejects others', () => {
+    for (const t of ['standard', 'fast', 'batch'])
+      expect(parseArgs([...REQUIRED, '--tier', t], opts).serviceTier).toBe(t);
+    expect(() => parseArgs([...REQUIRED, '--tier', 'turbo'], opts)).toThrow(/--tier must be one of/);
+  });
+
   test('detached HEAD / no git without --branch errors asking for --branch', () => {
     expect(() => parseArgs(REQUIRED, { now: NOW, getBranch: () => 'HEAD' })).toThrow(/--branch/);
     expect(() => parseArgs(REQUIRED, { now: NOW, getBranch: () => null })).toThrow(/--branch/);

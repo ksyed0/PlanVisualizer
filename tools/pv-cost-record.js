@@ -58,6 +58,7 @@ const VALUE_FLAGS = new Set([
   '--tier',
   '--log',
 ]);
+const TIERS = ['standard', 'fast', 'batch'];
 const REQUIRED = ['--harness', '--provider', '--model', '--in', '--out', '--cache-read'];
 
 function defaultBranch() {
@@ -109,6 +110,9 @@ function parseArgs(argv, { now = new Date(), getBranch = defaultBranch } = {}) {
   const date = f['--date'] ?? now.toISOString().slice(0, 10);
   if (!isRealDate(date)) throw new UsageError(`--date must be a valid YYYY-MM-DD (got "${date}")`);
 
+  const tier = f['--tier'] ?? 'standard';
+  if (!TIERS.includes(tier)) throw new UsageError(`--tier must be one of ${TIERS.join('|')} (got "${tier}")`);
+
   let branch = f['--branch'];
   if (branch === undefined) {
     branch = getBranch();
@@ -135,7 +139,7 @@ function parseArgs(argv, { now = new Date(), getBranch = defaultBranch } = {}) {
       cacheRead: tokenValue('--cache-read', f['--cache-read']),
       output: tokenValue('--out', f['--out']),
     },
-    serviceTier: f['--tier'] ?? 'standard',
+    serviceTier: tier,
     reportedCostUsd: null,
     measured: true,
     granularity: 'session',

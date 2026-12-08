@@ -311,7 +311,7 @@ tools/lib/usage-adapters/
 --model Z --in N --out N --cache-read N [--cache-write N] [--session ID]`):
   flags also include optional `--branch` (default: git HEAD), `--date`
   (default: today), `--tier standard|fast|batch`, `--cache-write-1h`; records
-  written this way have `measured: true` and `Cost Source = computed`.
+  written this way have `measured: true` and `Cost Source = computed-approx` (session-granularity totals are priced at the base tier, per §3).
   The escape hatch for any harness with a hook but no adapter, and the intended
   path for the stub harnesses until someone writes an adapter.
 - Attribution to branch: adapters take branch from the harness log when present
