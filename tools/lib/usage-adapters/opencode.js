@@ -296,8 +296,6 @@ async function read({
         date = todayUtc();
       }
     }
-    if (sinceDate && date < sinceDate) continue;
-
     if (!meta.cwd) {
       st.skippedNoCwd++;
       continue;
@@ -310,7 +308,8 @@ async function read({
       st.skippedNoBranch++;
       continue;
     }
-    eligible.push({ sid, msgs, meta, date });
+    // Sessions older than sinceDate still seed the replay dedupe (never emitted).
+    eligible.push({ sid, msgs, meta, date, preWindow: !!sinceDate && date < sinceDate });
   }
 
   // Earliest start first, session id as tiebreak: the original session keeps a replayed turn.
@@ -322,9 +321,11 @@ async function read({
   });
   const seen = { fps: new Set() };
   const records = [];
-  for (const { sid, msgs, meta, date } of eligible) {
+  for (const { sid, msgs, meta, date, preWindow } of eligible) {
+    const recs = toRecords(msgs, { sessionId: `opencode:${sid}`, branch: meta.branch, date, seen });
+    if (preWindow) continue; // seeded the dedupe only
     st.sessions++;
-    records.push(...toRecords(msgs, { sessionId: `opencode:${sid}`, branch: meta.branch, date, seen }));
+    records.push(...recs);
   }
   return records;
 }

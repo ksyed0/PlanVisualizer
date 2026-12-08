@@ -263,6 +263,22 @@ describe('opencode usage adapter', () => {
       expect(recs.map((r) => r.sessionId)).toEqual(['opencode:zzz_orig', 'opencode:zzz_orig', 'opencode:aaa_fork']);
     });
 
+    it('pre-window parent still seeds the dedupe: windowed fork counts only its new turn', async () => {
+      const DAY = 86400000;
+      put(dir, 'orig', 'msg_1.json', msg('x', { time: { created: T0 } }));
+      put(dir, 'orig', 'msg_2.json', msg('y', { time: { created: T0 + 100 } }));
+      put(dir, 'fork', 'msg_1.json', msg('x', { time: { created: T0 + DAY } }));
+      put(dir, 'fork', 'msg_2.json', msg('y', { time: { created: T0 + DAY + 100 } }));
+      put(dir, 'fork', 'msg_3.json', msg('n', { time: { created: T0 + DAY + 9000 } }));
+      const unwindowed = await run(dir);
+      const forkOnly = unwindowed.filter((r) => r.sessionId === 'opencode:fork');
+      expect(forkOnly).toHaveLength(1);
+      const stats = {};
+      const windowed = await run(dir, { sinceDate: '2026-05-07', stats });
+      expect(windowed).toEqual(forkOnly);
+      expect(stats.sessions).toBe(1);
+    });
+
     it('a message id counts once even if its snapshots differ (JSON file vs later copy)', async () => {
       put(dir, 's1', 'msg_1.json', msg('same', { time: { created: T0 } }));
       put(dir, 's2', 'msg_1.json', msg('same', { time: { created: T0 + 500 }, tokens: { input: 99, output: 9 } }));

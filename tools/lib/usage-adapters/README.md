@@ -56,7 +56,7 @@ Unverified (synthetic fixtures). Scans `<PI_CODING_AGENT_DIR or ~/.pi/agent>/ses
 (override with `sessionsDir`). One record per assistant message and per
 `compaction` entry with usage; `cacheWrite` maps to the 5m bucket; `cost.total`
 (> 0) is carried as `reportedCostUsd` (never used for pricing). Repeated turns
-in branched sessions, and turns copied into a forked session file, are deduped (sessions are read earliest-start first, path as tiebreak, sharing one fingerprint set per `read()`; fork semantics unverified; entry ids dedupe within a file only, so an unrelated turn with identical timestamp and counts in another file would collide: accepted risk) by timestamp + token fingerprint. Session ids
+in branched sessions, and turns copied into a forked session file, are deduped (sessions are read earliest-start first, path as tiebreak, sharing one fingerprint set per `read()`; fork semantics unverified; entry ids dedupe within a file only, so an unrelated turn with identical timestamp and counts in another file would collide: accepted risk) by timestamp + token fingerprint. In-repo sessions older than `sinceDate` still seed that dedupe but emit nothing (and are not counted in `stats.sessions`); out-of-repo ones never seed it. Session ids
 are `pi:<header id>`. The branch comes from the header's `gitBranch` / `branch`;
 sessions without one are skipped (`stats.skippedNoBranch`). Opt in with
 `costs.adapters.pi = "native"`.
@@ -72,7 +72,7 @@ per-turn `last_token_usage` is the record when present, otherwise consecutive
 cumulative `total_token_usage` values are differenced; an unchanged cumulative
 total is a repeat and is skipped, so nothing double counts. Replayed events in
 forked rollouts are deduped by timestamp + token fingerprint across files
-(earliest start first, path as tiebreak). Session ids are `codex:<session_meta id>`;
+(earliest start first, path as tiebreak; in-repo sessions older than `sinceDate` still seed the dedupe but emit nothing and are not counted in `stats.sessions`). Session ids are `codex:<session_meta id>`;
 provider is `openai`. Assumed (unverified) locations: `cwd` and `git.branch` in
 `session_meta`'s `payload`, `model` in `turn_context`'s `payload`; sessions without
 a branch are skipped (`stats.skippedNoBranch`). Events lacking a timestamp are not
@@ -93,7 +93,7 @@ OpenCode's `output` excludes it). `cost` is carried as `reportedCostUsd` only wh
 greater than 0 (`cost: 0` means unknown and leaves it null); it never overrides the computed
 cost. Provider is `providerID`; session ids are `opencode:<sessionID>` (directory
 name). Messages are deduped across the whole `read()` by message id (timestamp + token
-counts only when a message has no id; earliest session first, session id as tiebreak). OpenCode's documented
+counts only when a message has no id; earliest session first, session id as tiebreak; in-repo sessions older than `sinceDate` still seed the dedupe but emit nothing). OpenCode's documented
 message JSON has no branch field: the adapter reads an assumed optional `branch`,
 `gitBranch` or `path.branch`, and sessions without one are skipped
 (`stats.skippedNoBranch`), so real sessions may all be skipped until a branch

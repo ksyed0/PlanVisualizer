@@ -315,6 +315,67 @@ describe('codex usage adapter', () => {
       }
     });
 
+    it.each([
+      [
+        'per-turn usage',
+        [
+          turn('2026-05-06T10:01:00.000Z', u(10, 1), u(10, 1)),
+          turn('2026-05-06T10:02:00.000Z', u(30, 3), u(20, 2)),
+          turn('2026-05-07T09:05:00.000Z', u(80, 8), u(50, 5)),
+        ],
+      ],
+      [
+        'cumulative-only',
+        [
+          turn('2026-05-06T10:01:00.000Z', u(10, 1)),
+          turn('2026-05-06T10:02:00.000Z', u(30, 3)),
+          turn('2026-05-07T09:05:00.000Z', u(80, 8)),
+        ],
+      ],
+    ])('pre-window parent still seeds the dedupe (%s): windowed fork counts only its new turn', async (_n, lines) => {
+      const windowFork = [meta('fork', '2026-05-07T09:00:00.000Z'), ctx, ...lines].join('\n');
+      const dir = mkTmp('codex-fork-');
+      try {
+        fs.writeFileSync(path.join(dir, 'rollout-a.jsonl'), original);
+        fs.writeFileSync(path.join(dir, 'rollout-z.jsonl'), windowFork);
+        const base = { repoRoot: '/example/repo', worktrees: [], sessionsDir: dir };
+        const unwindowed = await adapter.read(base);
+        const stats = {};
+        const windowed = await adapter.read({ ...base, sinceDate: '2026-05-07', stats });
+        const forkOnly = unwindowed.filter((r) => r.sessionId === 'codex:fork');
+        expect(forkOnly.map((r) => [r.tokens.input, r.tokens.output])).toEqual([[50, 5]]);
+        expect(windowed).toEqual(forkOnly);
+        expect(stats.sessions).toBe(1);
+      } finally {
+        rm(dir);
+      }
+    });
+
+    it('pre-window out-of-repo sessions never seed the dedupe', async () => {
+      const dir = mkTmp('codex-fork-');
+      try {
+        fs.writeFileSync(
+          path.join(dir, 'rollout-a.jsonl'),
+          original.replace('/example/repo', '/other/repo').replace('orig', 'foreign'),
+        );
+        fs.writeFileSync(
+          path.join(dir, 'rollout-b.jsonl'),
+          [meta('mine', '2026-05-07T09:00:00.000Z'), ctx, turn('2026-05-06T10:01:00.000Z', u(10, 1), u(10, 1))].join(
+            '\n',
+          ),
+        );
+        const recs = await adapter.read({
+          repoRoot: '/example/repo',
+          worktrees: [],
+          sessionsDir: dir,
+          sinceDate: '2026-05-07',
+        });
+        expect(recs.map((r) => [r.sessionId, r.tokens.input])).toEqual([['codex:mine', 10]]);
+      } finally {
+        rm(dir);
+      }
+    });
+
     it('unrelated sessions with different timestamps both keep their turns', async () => {
       const dir = mkTmp('codex-fork-');
       try {

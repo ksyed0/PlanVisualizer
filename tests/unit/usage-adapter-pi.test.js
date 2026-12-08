@@ -256,6 +256,51 @@ describe('pi usage adapter', () => {
       }
     });
 
+    it('pre-window parent still seeds the dedupe: windowed fork counts only its new turn', async () => {
+      const windowFork = [
+        header('fork', '2026-05-07T09:00:00.000Z'),
+        turn('t1', '2026-05-06T10:01:00.000Z', 1),
+        turn('t2', '2026-05-06T10:02:00.000Z', 2),
+        turn('t3', '2026-05-07T09:05:00.000Z', 3),
+      ].join('\n');
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
+      try {
+        fs.writeFileSync(path.join(dir, 'a.jsonl'), original);
+        fs.writeFileSync(path.join(dir, 'z.jsonl'), windowFork);
+        const base = { repoRoot: '/example/repo', worktrees: [], sessionsDir: dir };
+        const unwindowed = await adapter.read(base);
+        const stats = {};
+        const windowed = await adapter.read({ ...base, sinceDate: '2026-05-07', stats });
+        const forkOnly = unwindowed.filter((r) => r.sessionId === 'pi:fork');
+        expect(forkOnly.map((r) => r.tokens.input)).toEqual([3]);
+        expect(windowed).toEqual(forkOnly);
+        expect(stats.sessions).toBe(1);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('pre-window out-of-repo sessions never seed the dedupe', async () => {
+      const foreign = original.replace('/example/repo', '/other/repo').replace('orig', 'foreign');
+      const inWindow = [header('mine', '2026-05-07T09:00:00.000Z'), turn('t1', '2026-05-06T10:01:00.000Z', 1)].join(
+        '\n',
+      );
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
+      try {
+        fs.writeFileSync(path.join(dir, 'a.jsonl'), foreign);
+        fs.writeFileSync(path.join(dir, 'b.jsonl'), inWindow);
+        const recs = await adapter.read({
+          repoRoot: '/example/repo',
+          worktrees: [],
+          sessionsDir: dir,
+          sinceDate: '2026-05-07',
+        });
+        expect(recs.map((r) => [r.sessionId, r.tokens.input])).toEqual([['pi:mine', 1]]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
     it('unrelated sessions sharing an entry id both keep their turns', async () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
       try {
