@@ -119,7 +119,9 @@ dropped, a turn id (or timestamp + token fingerprint) already counted under an e
 session is dropped (earliest start first, path as tiebreak, state shared across the
 whole `read()`), and in totals mode `inherited_usage` is subtracted, else the
 `parent_session_id` session's own totals (assumes the fork's totals contain the parent's
-at fork time). A session killed mid-turn counts completed turns only (`completed: false`
+at fork time; when the parent has only `turns` (no totals) and the child has totals but no
+`inherited_usage`, nothing is subtracted and the inherited part counts again). Sessions older
+than `sinceDate` still seed the replayed-turn dedupe but emit nothing. A session killed mid-turn counts completed turns only (`completed: false`
 or usage-less turns are ignored). No Grok model is in `default-rates.json`, so map one
 via `costs.modelRates` or rows price as `fallback`. Opt in with
 `costs.adapters["grok-build"] = "native"`.

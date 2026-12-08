@@ -422,6 +422,27 @@ describe('grok-build usage adapter', () => {
       ]);
     });
 
+    it('a windowed read equals the non-windowed result for an in-window resumed session', async () => {
+      const turns = (ids) => ids.map((id) => ({ id, usage: { input_tokens: 10, output_tokens: 1 } }));
+      put(
+        dir,
+        'parent',
+        sig('parent', { usage: undefined, started_at: '2026-05-01T10:00:00Z', turns: turns(['x', 'y']) }),
+      );
+      put(
+        dir,
+        'resume',
+        sig('resume', { usage: undefined, started_at: '2026-05-10T10:00:00Z', turns: turns(['x', 'y', 'n']) }),
+      );
+      const all = await run(dir);
+      const win = await run(dir, { sinceDate: '2026-05-05' });
+      expect(all.map((r) => [r.sessionId, r.tokens.input])).toEqual([
+        ['grok-build:parent', 20],
+        ['grok-build:resume', 10],
+      ]);
+      expect(win.map((r) => [r.sessionId, r.tokens.input])).toEqual([['grok-build:resume', 10]]);
+    });
+
     it('turns without an id are fingerprinted by timestamp + tokens', async () => {
       const t = { ts: '2026-05-06T10:00:01Z', usage: { input_tokens: 10, output_tokens: 1 } };
       put(dir, 's1', sig('s1', { usage: undefined, turns: [t, { ...t }, { ...t, ts: '2026-05-06T10:00:02Z' }] }));

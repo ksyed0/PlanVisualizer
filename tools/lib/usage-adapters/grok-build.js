@@ -307,7 +307,6 @@ async function read({
 
   const eligible = [];
   for (const s of sessions) {
-    if (sinceDate && s.date < sinceDate) continue;
     if (!s.cwd) {
       st.skippedNoCwd++;
       continue;
@@ -320,7 +319,9 @@ async function read({
       st.skippedNoBranch++;
       continue;
     }
-    eligible.push(s);
+    // Sessions older than sinceDate still seed the dedupe state (never emitted), so a
+    // resumed in-window session does not recount its parent's replayed turns.
+    eligible.push({ ...s, preWindow: !!sinceDate && s.date < sinceDate });
   }
   // Earliest start first, path as tiebreak: the original session keeps a replayed turn.
   eligible.sort((a, b) => {
@@ -356,11 +357,12 @@ async function read({
   for (const s of eligible) {
     if (seenSessions.has(s.id)) continue;
     seenSessions.add(s.id);
-    st.sessions++;
-    const cliDoc = fromCli(s);
+    if (!s.preWindow) st.sessions++;
+    const cliDoc = s.preWindow ? null : fromCli(s);
     const doc = cliDoc ? { ...s.doc, usage: undefined, turns: undefined, ...cliDoc } : s.doc;
     const parentGross = str(doc.parent_session_id) ? parentTotals.get(doc.parent_session_id) || null : null;
     const entries = sessionUsage(doc, { seen, parentGross });
+    if (s.preWindow) continue;
     records.push(
       ...toRecords(entries, {
         sessionId: `grok-build:${s.id}`,
