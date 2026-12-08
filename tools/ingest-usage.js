@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolveAdapters } = require('./lib/usage-adapters');
 const { priceRecords } = require('./lib/pricing');
-const { appendRows } = require('./lib/ledger-writer');
+const { appendRows, safeSessionId } = require('./lib/ledger-writer');
 const { parseCostLog, deduplicateSessions } = require('./lib/parse-cost-log');
 
 const ROOT = path.join(__dirname, '..');
@@ -88,7 +88,10 @@ async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new D
       for (const w of Array.isArray(stats.warnings) ? stats.warnings : []) result.warnings.push(`${name}: ${w}`);
       result.skipped.otherRepo += (stats.skippedOtherRepo || 0) + (stats.skippedNoCwd || 0);
       result.skipped.noBranch += stats.skippedNoBranch || 0;
-      const rows = priceRecords(Array.isArray(records) ? records : [], config, { verified: adapter.verified });
+      // Match the ledger's parse-safe Session ID so re-runs stay idempotent.
+      const rows = priceRecords(Array.isArray(records) ? records : [], config, { verified: adapter.verified }).map(
+        (r) => ({ ...r, sessionId: safeSessionId(r.sessionId) }),
+      );
       const toAppend = [];
       for (const row of rows) {
         if (shouldAppend(row, winners.get(keyOf(row.sessionId, row.model)), sessions.has(row.sessionId))) {

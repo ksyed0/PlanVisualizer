@@ -2,7 +2,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { formatRow, appendRows, HEADER } = require('../../tools/lib/ledger-writer');
+const { formatRow, appendRows, HEADER, safeSessionId } = require('../../tools/lib/ledger-writer');
 const { parseCostLog } = require('../../tools/lib/parse-cost-log');
 
 const row = (over = {}) => ({
@@ -40,6 +40,61 @@ describe('formatRow sanitising', () => {
     const l = formatRow(row({ sessionId: 'x\n| 2026-01-01 | x | b | 1 | 1 | 1 | 9 |\r\n' }));
     expect(l.includes('\n') || l.includes('\r')).toBe(false);
     expect(cells(l)).toBe(11);
+  });
+});
+
+describe('formatRow round-trip (every emitted row parses back with the same session id)', () => {
+  const nasty = [
+    '',
+    '   ',
+    'a b',
+    'a\tb',
+    'a\u2028b',
+    'a\u2029b',
+    'a\u00a0b',
+    '\u0000x\u001f',
+    'a|b',
+    '\n| 2026-01-01 | forged | b | 1 | 1 | 1 | 9 |',
+    null,
+    undefined,
+    'plain-ok:id_1',
+  ];
+  it.each(nasty.map((v) => [JSON.stringify(v), v]))('session id %s', (_n, id) => {
+    const line = formatRow(row({ sessionId: id }));
+    const parsed = parseCostLog(line);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].sessionId).toBe(safeSessionId(id));
+    expect(parsed[0].sessionId).not.toBe('');
+    expect(parsed[0].malformed).toBe(false);
+  });
+  it('leaves a safe id untouched', () => {
+    expect(safeSessionId('pi:abc-1.2_3')).toBe('pi:abc-1.2_3');
+  });
+  it.each([['not-a-date'], [''], [undefined], ['2026-13-45'], ['12/07/2026'], ['2026-12-07T10:00:00Z']])(
+    'date %p falls back to today UTC and still parses',
+    (date) => {
+      const parsed = parseCostLog(formatRow(row({ date })));
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(parsed[0].date).toBe(new Date().toISOString().slice(0, 10));
+    },
+  );
+  it.each([[''], [null], ['  ']])('empty branch %p parses (as "unknown")', (branch) => {
+    const parsed = parseCostLog(formatRow(row({ branch })));
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].branch).toBe('unknown');
+  });
+  it('non-integer / non-finite token and cost cells still parse', () => {
+    const parsed = parseCostLog(
+      formatRow(
+        row({
+          tokens: { input: 1.6, cacheWrite5m: NaN, cacheWrite1h: -3, cacheRead: 2.4, output: Infinity },
+          costUsd: NaN,
+        }),
+      ),
+    );
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({ inputTokens: 2, outputTokens: 0, cacheReadTokens: 2, costUsd: 0 });
   });
 });
 

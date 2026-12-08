@@ -58,6 +58,9 @@ const VALUE_FLAGS = new Set([
   '--tier',
   '--log',
 ]);
+// Must round-trip through the ledger parser, which reads the Session ID as `\S+`.
+// eslint-disable-next-line no-control-regex
+const SESSION_RE = /^[^\s\u0000-\u001f\u007f-\u009f|]+$/;
 const TIERS = ['standard', 'fast', 'batch'];
 const REQUIRED = ['--harness', '--provider', '--model', '--in', '--out', '--cache-read'];
 
@@ -124,6 +127,11 @@ function parseArgs(argv, { now = new Date(), getBranch = defaultBranch } = {}) {
   const harness = f['--harness'];
   let sessionId = f['--session'] ?? `manual-${now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`;
   if (!sessionId.startsWith(`${harness}:`)) sessionId = `${harness}:${sessionId}`;
+  if (!SESSION_RE.test(sessionId)) {
+    throw new UsageError(
+      `--session / --harness must not contain whitespace, control characters or "|" (got "${sessionId}")`,
+    );
+  }
 
   return {
     harness,

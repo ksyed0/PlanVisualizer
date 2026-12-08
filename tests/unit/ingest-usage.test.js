@@ -104,6 +104,14 @@ describe('ingest', () => {
     expect(winners[0].outputTokens).toBe(120);
   });
 
+  test('a session id with whitespace is still idempotent across runs (written sanitised, matched sanitised)', async () => {
+    const adapter = fake('claude-code', [rec('my session\u2028id', 10)]);
+    expect((await run([adapter])).appended).toBe(1);
+    expect((await run([adapter])).appended).toBe(0);
+    expect(ledger()).toHaveLength(1);
+    expect(ledger()[0].sessionId).toBe('my_session_id');
+  });
+
   test('replaces an unmeasured winner with a measured row', async () => {
     await captureSession({ transcriptPath: '/nonexistent', sessionId: 'sess-u', logPath, format: false });
     expect(ledger()[0].costSource).toBe('unmeasured');
