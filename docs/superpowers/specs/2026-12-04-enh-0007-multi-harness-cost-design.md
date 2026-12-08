@@ -210,7 +210,7 @@ source }`. It is the **only** place cost is computed. `capture-cost.js` and
   warning naming the model; (3) `measured: false` records get `costUsd = 0` and
   `source: 'unmeasured'`. `reportedCostUsd`, when present, is kept for a
   reconciliation view: if it differs from computed cost by more than a
-  configurable tolerance (default 15%), the Costs tab shows a "drift" badge.
+  configurable tolerance (default 10%), the Costs tab shows a "drift" badge.
 - `plan-visualizer.config.example.json` shows the override shape with one or two
   entries, not the full table (avoids a second copy drifting).
 - `npm run migrate-config` is therefore optional for rates; it only adds the

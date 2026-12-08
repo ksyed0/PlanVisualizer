@@ -348,6 +348,7 @@ function renderScripts(data, options = {}) {
     updateChartTheme();
     // AC-0594: update trend chart axes when theme changes
     if (typeof updateTrendsChartTheme === 'function') updateTrendsChartTheme();
+    if (typeof updateCostPerPointChartTheme === 'function') updateCostPerPointChartTheme();
   }
   // Backward-compat alias — existing callers use setTheme()
   var setTheme = pvSetTheme;

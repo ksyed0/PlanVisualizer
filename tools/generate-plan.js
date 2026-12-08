@@ -117,7 +117,7 @@ function loadConfig(root = ROOT) {
         serviceTierMultipliers: raw.costs?.serviceTierMultipliers,
         adapters: raw.costs?.adapters,
         autoIngest: raw.costs?.autoIngest ?? false,
-        driftTolerance: raw.costs?.driftTolerance ?? 0.15,
+        driftTolerance: raw.costs?.driftTolerance ?? 0.1,
         ingestSinceDays: raw.costs?.ingestSinceDays,
         reportedPath: raw.costs?.reportedPath,
         tshirtHours: {
