@@ -1,0 +1,9 @@
+{
+  "_synthetic": true,
+  "sessionId": "factory_dup",
+  "cwd": "/example/repo",
+  "gitBranch": "feature/example",
+  "model": "claude-sonnet-4-6",
+  "startedAt": "2026-05-06T10:00:00.000Z",
+  "tokenUsage": { "inputTokens": 300, "outputTokens": 90, "cacheReadTokens": 150 }
+}
