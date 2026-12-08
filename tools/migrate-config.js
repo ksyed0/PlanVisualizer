@@ -97,6 +97,7 @@ function migratePlanVisualizerConfig(filePath) {
   if (ensureKey(cfg.costs, 'autoIngest', false)) additions.push('costs.autoIngest');
   if (ensureKey(cfg.costs, 'driftTolerance', 0.15)) additions.push('costs.driftTolerance');
   if (ensureKey(cfg.costs, 'ingestSinceDays', 30)) additions.push('costs.ingestSinceDays');
+  if (ensureKey(cfg.costs, 'reportedPath', 'docs/.cost-reported.json')) additions.push('costs.reportedPath');
 
   // v2.1.0: github sync block — all sub-keys added individually so partial
   // configs aren't overwritten. Only adds keys that are absent.

@@ -66,6 +66,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
+          reportedPath: 'docs/.cost-reported.json',
         },
         github: {
           enabled: false,
@@ -105,6 +106,8 @@ describe('migrate-config: plan-visualizer.config.json', () => {
     expect(migrated.costs.tshirtHours.XS).toBe(2);
     expect(result.additions).toContain('costs.ingestSinceDays');
     expect(migrated.costs.ingestSinceDays).toBe(30);
+    expect(result.additions).toContain('costs.reportedPath');
+    expect(migrated.costs.reportedPath).toBe('docs/.cost-reported.json');
   });
 
   test('preserves a custom costs.ingestSinceDays', () => {
@@ -130,6 +133,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
+          reportedPath: 'docs/.cost-reported.json',
         },
         github: {
           enabled: true,
@@ -188,6 +192,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
+          reportedPath: 'docs/.cost-reported.json',
         },
         github: {
           enabled: false,
@@ -225,6 +230,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
           autoIngest: false,
           driftTolerance: 0.15,
           ingestSinceDays: 30,
+          reportedPath: 'docs/.cost-reported.json',
         },
         github: {
           enabled: false,

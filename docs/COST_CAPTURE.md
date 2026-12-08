@@ -59,7 +59,8 @@ table; otherwise the same usage could be priced under two differing ids, or miss
     },
     "autoIngest": false,
     "driftTolerance": 0.15,
-    "ingestSinceDays": 30
+    "ingestSinceDays": 30,
+    "reportedPath": "docs/.cost-reported.json"
   }
 }
 ```
@@ -80,13 +81,23 @@ table; otherwise the same usage could be priced under two differing ids, or miss
 - `autoIngest` (default `false`): when `true`, `node tools/generate-plan.js` runs
   `cost:ingest` once before reading the ledger. Failures are warnings, never fatal.
 - `driftTolerance` (default `0.15`): relative difference between a harness-reported
-  cost and the computed cost above which a drift badge is meant to show on the
-  Costs tab. The key is read and defaulted; the badge itself is pending (US-0281, AC-1119).
+  cost and the computed cost above which a **drift** badge shows on the Costs tab
+  (Cost by Model table). The badge also requires an absolute difference above
+  $0.05, and compares only sessions that have a reported value (see `reportedPath`).
+  Its tooltip shows both figures. The reported figure never overrides the computed one.
+- `reportedPath` (default `docs/.cost-reported.json`): sidecar written by
+  `cost:ingest` for harnesses that report their own session cost (e.g. Pi). The
+  ledger has no column for it. Flat map `"<sessionId>|<model>"` ->
+  `{ reportedCostUsd, harness, updatedAt }`, keys sorted, merge-updated and
+  idempotent (a key is rewritten only when its value changes); only finite values
+  > = 0 are stored. A missing, corrupt or wrong-shaped sidecar means no badges (one
+  > warning, never an error); `cost:ingest` will not overwrite a corrupt sidecar (it
+  > warns), so delete it to start again.
 - `ingestSinceDays` (default `30`): sessions that started earlier than this (UTC)
   are not read.
 
 `npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
-and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.15` and `costs.ingestSinceDays: 30` to existing configs
+and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.15`, `costs.ingestSinceDays: 30` and `costs.reportedPath` to existing configs
 without touching other keys.
 
 Pi forks and branches copy earlier turns into a new file with a new session id.

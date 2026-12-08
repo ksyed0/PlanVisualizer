@@ -19,6 +19,7 @@ const { resolveAdapters } = require('./lib/usage-adapters');
 const { priceRecords } = require('./lib/pricing');
 const { appendRows, safeSessionId } = require('./lib/ledger-writer');
 const { parseCostLog, deduplicateSessions } = require('./lib/parse-cost-log');
+const { collectReported, updateSidecar, DEFAULT_REPORTED_PATH } = require('./lib/reported-cost');
 
 const ROOT = path.join(__dirname, '..');
 const DEFAULT_SINCE_DAYS = 30;
@@ -64,7 +65,15 @@ function shouldAppend(row, winner, sessionKnown) {
 /**
  * @returns {Promise<{appended:number, skipped:{otherRepo:number,noBranch:number,notGreater:number}, warnings:string[]}>}
  */
-async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new Date(), format = true } = {}) {
+async function ingest({
+  root = ROOT,
+  config = {},
+  logPath,
+  adapters,
+  now = new Date(),
+  format = true,
+  reportedPath,
+} = {}) {
   const result = { appended: 0, skipped: { otherRepo: 0, noBranch: 0, notGreater: 0 }, warnings: [] };
   let list = adapters;
   if (!list) {
@@ -88,6 +97,13 @@ async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new D
       for (const w of Array.isArray(stats.warnings) ? stats.warnings : []) result.warnings.push(`${name}: ${w}`);
       result.skipped.otherRepo += (stats.skippedOtherRepo || 0) + (stats.skippedNoCwd || 0);
       result.skipped.noBranch += stats.skippedNoBranch || 0;
+      if (reportedPath) {
+        try {
+          updateSidecar(reportedPath, collectReported(records), now);
+        } catch (err) {
+          result.warnings.push(`${name}: could not update reported-cost sidecar: ${err.message}`);
+        }
+      }
       // Match the ledger's parse-safe Session ID so re-runs stay idempotent.
       const rows = priceRecords(Array.isArray(records) ? records : [], config, { verified: adapter.verified }).map(
         (r) => ({ ...r, sessionId: safeSessionId(r.sessionId) }),
@@ -118,6 +134,11 @@ async function ingest({ root = ROOT, config = {}, logPath, adapters, now = new D
   return result;
 }
 
+function reportedPathFor(root, config) {
+  const p = config && config.costs && config.costs.reportedPath;
+  return path.join(root, typeof p === 'string' && p ? p : DEFAULT_REPORTED_PATH);
+}
+
 /** generate-plan seam: run ingest once when `costs.autoIngest` is true; failures are non-fatal. */
 async function maybeAutoIngest(config, deps = {}) {
   if (!config || !config.costs || config.costs.autoIngest !== true) return null;
@@ -126,7 +147,12 @@ async function maybeAutoIngest(config, deps = {}) {
   const warn = deps.warn || ((m) => console.warn(m));
   const costLog = (config.docs && config.docs.costLog) || 'docs/AI_COST_LOG.md';
   try {
-    const result = await run({ root, config, logPath: path.join(root, costLog) });
+    const result = await run({
+      root,
+      config,
+      logPath: path.join(root, costLog),
+      reportedPath: reportedPathFor(root, config),
+    });
     for (const w of result.warnings || []) warn(`[cost:ingest] ${w}`);
     return result;
   } catch (err) {
@@ -141,7 +167,7 @@ async function main(deps = {}) {
   const root = deps.root || ROOT;
   const config = deps.config || require('./capture-cost').loadConfig();
   const logPath = path.join(root, (config.docs && config.docs.costLog) || 'docs/AI_COST_LOG.md');
-  const r = await run({ root, config, logPath });
+  const r = await run({ root, config, logPath, reportedPath: reportedPathFor(root, config) });
   log(
     `[cost:ingest] appended ${r.appended} row(s); skipped: other-repo ${r.skipped.otherRepo}, ` +
       `no-branch ${r.skipped.noBranch}, not-greater ${r.skipped.notGreater}`,

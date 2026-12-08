@@ -5203,7 +5203,7 @@ US-0281 (EPIC-0050): As a developer using Pi, I want a Pi usage adapter so that 
 Description: Phase 4+ (Plan Task 11, build first). Source: ~/.pi/agent/sessions/**/*.jsonl (override $PI_CODING_AGENT_DIR); per-message usage plus cost.total mapped to reportedCostUsd. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md. Also adds the reported-cost drift badge deferred from US-0278 (needs reportedCostUsd carried by the ledger or adapter).
 Priority: Medium (P2)
 Estimate: M
-Status: In Progress
+Status: Done
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
@@ -5211,7 +5211,7 @@ Acceptance Criteria:
 - [x] AC-1094: The Pi adapter ships with `verified: false`, is off by default in `costs.adapters`, and its per-request rows carry `Cost Source = computed-unverified` (spec §2/§3).
 - [x] AC-1095: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Pi adapter (spec AC 3a, 6).
 - [x] AC-1096: Branched sessions that repeat turns are deduped by a fingerprint of timestamp and token counts, and compaction-summary usage is counted.
-- [ ] AC-1119: A reported-vs-computed difference above `costs.driftTolerance` shows a drift badge on the Costs tab (spec AC 4b).
+- [x] AC-1119: A reported-vs-computed difference above `costs.driftTolerance` shows a drift badge on the Costs tab (spec AC 4b).
 
 Definition of Done:
 
