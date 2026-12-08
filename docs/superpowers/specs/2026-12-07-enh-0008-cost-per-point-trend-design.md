@@ -78,7 +78,7 @@ Discovered while planning: stories already support `DoneDate: YYYY-MM-DD`
 but only 10 of the 225 Done stories carry it (22 epics do). So no new field
 and no parser change: **reuse `DoneDate`** instead of adding `Completed:`.
 
-- `plan:lint` rule (in `cross-entity.js`): a story with `Status: Done` and no
+- `plan:lint` rule (emitted from `release-plan-indexer.js`, since the SQLite `stories` table has no `done_date` column for `cross-entity.js` to query): a story with `Status: Done` and no
   valid `DoneDate` is a **warning**, code `story-done-missing-donedate`; a
   malformed date is a warning `story-donedate-invalid`. Existing plans keep
   working.
