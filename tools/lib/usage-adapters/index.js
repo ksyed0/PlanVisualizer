@@ -50,17 +50,21 @@ function resolveAdapters(config) {
       Array.isArray(configured) ? configured : typeof configured === 'string' ? configured.split(/[\s,+|]+/) : []
     )
       .filter((x) => typeof x === 'string' && x)
-      .map((x) => x.trim());
+      .map((x) => x.trim().toLowerCase());
     const multi = Array.isArray(configured) || parts.length > 1;
     if (multi) {
       if (parts.includes('native') && parts.includes('otlp')) {
         warnings.push(
           `${name}: costs.adapters enables both native and otlp; exactly one source per harness is allowed, so none is enabled`,
         );
-      }
+      } else warnings.push(`${name}: invalid costs.adapters value ${JSON.stringify(configured)}; treated as off`);
       continue; // any multi-valued form is invalid -> off
     }
-    const mode = MODES.includes(configured) ? configured : 'off';
+    const norm = typeof configured === 'string' ? configured.trim().toLowerCase() : configured;
+    const mode = MODES.includes(norm) ? norm : 'off';
+    if (configured !== undefined && configured !== null && mode === 'off' && norm !== 'off') {
+      warnings.push(`${name}: invalid costs.adapters value ${JSON.stringify(configured)}; treated as off`);
+    }
     if (mode === 'native') {
       if (adapter.source === 'otlp') warnings.push(`${name}: has no native adapter (OTLP only); set it to "otlp"`);
       else adapters.push(adapter);

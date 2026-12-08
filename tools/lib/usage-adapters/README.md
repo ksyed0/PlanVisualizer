@@ -180,12 +180,16 @@ skipped (`stats.skippedDuplicate`), across all files of the read. Records are on
 session's first point, and are whole-session totals (cumulative snapshots, so incremental
 ingest cannot double count): a session whose first point is before `sinceDate` is not emitted,
 but its points still count toward that session's total and dedupe. Thinking tokens (Gemini
-`thought` / `thinking`, Grok `reasoning`) are ADDED to output; Codex `cached_input` is
-subtracted from its input (assumes input includes cache), and Gemini input is assumed
-uncached-only. Session ids are `<harness>:<id>`, except `claude-code`, which stays un-namespaced
+`thought` / `thinking`, Grok `reasoning`) are ADDED to output; Codex cached tokens are
+subtracted from input for Codex (`cached_input`), Gemini (spec rule) and Grok (matching the
+native adapter's assumption). Session ids are `<harness>:<id>`, except `claude-code`, which stays un-namespaced
 so the Stop hook and legacy rows share a key. Models not in the rates table price as `fallback`.
-`readSession(file)` of a missing file returns one `measured: false` record. Opt in with
-`costs.adapters.<harness> = "otlp"` (instead of `native`, never both).
+`readSession(file)` of a missing file returns one `measured: false` record. Series identity is (session, model, token label), narrower than OTel's full attribute set, and
+`startTimeUnixNano` is ignored; a session that started before `sinceDate` and is still running is
+not re-emitted. Histogram metrics are skipped with a warning. Mode strings are trimmed and
+case-folded; invalid values warn and turn the harness off. Opt in with
+`costs.adapters.<harness> = "otlp"` (instead of `native`, never both; `claude-code: "otlp"` used
+to behave as off).
 
 ## Stubs
 

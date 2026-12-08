@@ -5201,7 +5201,7 @@ Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1093: The Pi adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1094: The Pi adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
+- [x] AC-1094: The Pi adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
 - [x] AC-1095: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Pi adapter (spec AC 3a, 6).
 - [x] AC-1096: Branched sessions that repeat turns are deduped by a fingerprint of timestamp and token counts, and compaction-summary usage is counted.
 - [ ] AC-1119: A reported-vs-computed difference above `costs.driftTolerance` shows a drift badge on the Costs tab (spec AC 4b).
@@ -5225,7 +5225,7 @@ Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1097: The Codex adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1098: The Codex adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
+- [x] AC-1098: The Codex adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
 - [x] AC-1099: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Codex adapter (spec AC 3a, 6).
 - [x] AC-1100: Cached input is subtracted from input, `output_tokens` is used as-is (reasoning not added again), cumulative vs last token usage never double counts, and replayed events in a forked session are skipped.
 
@@ -5248,7 +5248,7 @@ Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1101: The OpenCode adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1102: The OpenCode adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
+- [x] AC-1102: The OpenCode adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
 - [x] AC-1103: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the OpenCode adapter (spec AC 3a, 6).
 - [x] AC-1104: `cost: 0` leaves `reportedCostUsd` null, `tokens.cache.{read,write}` map correctly, and a missing sqlite3 binary warns and skips without failing.
 
@@ -5317,7 +5317,7 @@ Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1113: The OTLP-file adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1114: The OTLP-file adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-unverified` (spec AC 4a).
+- [x] AC-1114: The OTLP-file adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
 - [x] AC-1115: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the OTLP-file adapter (spec AC 3a, 6).
 - [x] AC-1116: Cumulative vs delta temporality is handled explicitly, Gemini thinking tokens are added to output, and `costs.adapters` rejects enabling both `native` and `otlp` for one harness.
 

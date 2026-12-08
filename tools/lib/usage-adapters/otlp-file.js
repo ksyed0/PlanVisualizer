@@ -31,6 +31,11 @@
  * session's total but a session whose FIRST point is before `sinceDate` is not emitted
  * (matches the Claude adapter). Date = UTC date of the session's first point.
  *
+ * Series identity is (session, model, token label) only, narrower than OTel's full attribute set,
+ * and `startTimeUnixNano` is ignored (a reset is detected only by a value drop). A session that
+ * started before `sinceDate` and is still running is not re-emitted.
+ * Histogram / exponentialHistogram metrics are skipped with a warning.
+ *
  * Repo filter (mandatory): `cwd` and git branch must come from resource / data-point attributes
  * (names in `otlp-profiles.js`, ASSUMED). Sessions without a cwd, outside the repo, or without a
  * branch are skipped and counted (`stats.skippedNoCwd/skippedOtherRepo/skippedNoBranch`).
@@ -136,7 +141,10 @@ function parseFile(file, profile, ctx, fileIdx) {
           } else if (isObj(metric.gauge)) {
             temporality = 'cumulative'; // assumed: a gauge of token counts is a running snapshot
             dataPoints = metric.gauge.dataPoints;
-          } else continue;
+          } else {
+            if (isObj(metric.histogram) || isObj(metric.exponentialHistogram)) ctx.histograms++;
+            continue;
+          }
           for (const p of Array.isArray(dataPoints) ? dataPoints : []) {
             if (!isObj(p)) continue;
             if (!temporality) {
@@ -251,7 +259,7 @@ function toRecord(profile, harness, sessionId, branch, date, t) {
 const totalOf = (r) => r.tokens.input + r.tokens.cacheRead + r.tokens.cacheWrite5m + r.tokens.output;
 
 function newCtx(warn) {
-  return { points: [], noTemporality: 0, invalidPoints: 0, noSession: 0, warn };
+  return { points: [], histograms: 0, noTemporality: 0, invalidPoints: 0, noSession: 0, warn };
 }
 
 function listFiles(dir) {
@@ -280,6 +288,12 @@ function forHarness(harness) {
   }
 
   function finish(ctx, warn) {
+    if (ctx.histograms) {
+      warn(
+        `otlp: ${ctx.histograms} ${harness} metric(s) are histograms (no sum/gauge points) and were skipped; ` +
+          'GenAI semconv may export token usage as a Histogram, confirm the real export shape',
+      );
+    }
     if (ctx.noTemporality) {
       warn(`otlp: ${ctx.noTemporality} ${harness} point(s) with unspecified aggregation temporality skipped`);
     }

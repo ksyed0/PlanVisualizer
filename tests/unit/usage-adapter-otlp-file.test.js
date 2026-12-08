@@ -155,6 +155,17 @@ describe('otlp-file adapter', () => {
       expect(m.s3.tokens.input).toBe(40);
     });
 
+    it('warns when a profile metric carries histogram data instead of skipping silently', async () => {
+      const hist = JSON.stringify({
+        resourceMetrics: [
+          { scopeMetrics: [{ metrics: [{ name: 'claude_code.token.usage', histogram: { dataPoints: [{}] } }] }] },
+        ],
+      });
+      const warnings = [];
+      expect(await run(cc, [put('hist.jsonl', hist)], { warnings })).toEqual([]);
+      expect(warnings[0]).toMatch(/histogram.*confirm the real export shape/);
+    });
+
     it('skips points with unspecified temporality and warns, never guessing', async () => {
       const f = put('unspec.jsonl', line([pt('s', 'input', T0, 10)], { temporality: 0 }));
       const stats = {};
@@ -192,6 +203,22 @@ describe('otlp-file adapter', () => {
       // 100*3 + 20000*3.75 + 400000*0.3 + 500*15 = 202800 per 1M
       expect(row.costUsd).toBeCloseTo(0.2028, 10);
       expect(row.source).toBe('computed-approx');
+    });
+
+    it('a >100K-input haiku session is priced at the base tier (would fail if session records were tiered)', async () => {
+      const m = { model: 'claude-haiku-5-5' };
+      const f = put(
+        'h.jsonl',
+        line([
+          pt('hk', 'input', T0, 100, m),
+          pt('hk', 'cacheRead', T0, 400000, m),
+          pt('hk', 'cacheCreation', T0, 20000, m),
+          pt('hk', 'output', T0, 500, m),
+        ]),
+      );
+      const [row] = priceRecords(await run(cc, [f]), {}, { verified: false });
+      // base tier: 100*0.1 + 20000*0.125 + 400000*0.01 + 500*0.5 = 6760 per 1M
+      expect(row.costUsd).toBeCloseTo(0.00676, 10);
     });
 
     it('an unknown model prices as fallback', async () => {
@@ -245,10 +272,10 @@ describe('otlp-file adapter', () => {
         model: 'gemini-4-neon',
         granularity: 'session',
       });
-      expect(recs[0].tokens).toEqual(tok(2000, 0, 1000, 500 + 300));
+      expect(recs[0].tokens).toEqual(tok(1000, 0, 1000, 500 + 300)); // cached 1000 subtracted from input 2000
       const [row] = priceRecords(recs, {}, { verified: false });
-      // 2000*3 + 1000*0.15 + 800*15 = 18150 per 1M
-      expect(row.costUsd).toBeCloseTo(0.01815, 10);
+      // 1000*3 + 1000*0.15 + 800*15 = 15150 per 1M
+      expect(row.costUsd).toBeCloseTo(0.01515, 10);
       expect(row.source).toBe('computed-approx');
     });
 
@@ -287,6 +314,15 @@ describe('otlp-file adapter', () => {
       const [r] = await run(codex, [f]);
       expect(r).toMatchObject({ sessionId: 'codex:cx1', provider: 'openai' });
       expect(r.tokens).toEqual(tok(600, 0, 400, 50));
+    });
+
+    it('grok-build: cached subtracted from input (matches the native adapter)', async () => {
+      const f = put(
+        'gc.jsonl',
+        line([pt('gc', 'input', T0, 100), pt('gc', 'cacheRead', T0, 30)], { metric: 'grok_code.token.usage' }),
+      );
+      const [r] = await run(otlp.forHarness('grok-build'), [f]);
+      expect(r.tokens).toEqual(tok(70, 0, 30, 0));
     });
 
     it('grok-build: reasoning added to output; factory: provider from model', async () => {
@@ -507,6 +543,15 @@ describe('otlp-file adapter', () => {
         costs: { adapters: { 'claude-code': ['native'], codex: 'native,native', factory: 42 } },
       });
       expect(adapters).toEqual([]);
+      expect(warnings).toHaveLength(3);
+      expect(warnings.every((w) => /invalid costs\.adapters value/.test(w))).toBe(true);
+    });
+
+    it('normalises mode strings (trim, case-fold)', () => {
+      const { adapters, warnings } = resolveAdapters({
+        costs: { adapters: { 'claude-code': ' OTLP ', codex: 'Native', 'Grok-Build': 'otlp' } },
+      });
+      expect(adapters.map((a) => `${a.name}:${a.source || 'native'}`)).toEqual(['claude-code:otlp', 'codex:native']);
       expect(warnings).toEqual([]);
     });
 

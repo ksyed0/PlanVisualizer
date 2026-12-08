@@ -253,3 +253,7 @@ EPIC-0045 closed. 5 of 5 stories shipped. Full suite: 107 suites / 1596 tests pa
 - Test counts in sdlc-status.metrics remain stale (1861 from prior session). Derive from jest-summary during CI.
 - Phases Complete / Reviews Approved cumulative — need cycle-reset when EPIC-0019 cycle-history lands.
 - Harden `getElementById('agent-' + name)` for non-ASCII agent names (flagged by Lens US-0111 review).
+
+## US-0286 (OTLP-file adapter)
+
+`costs.adapters.<harness> = "otlp"` previously behaved as `off`; for `claude-code`, `codex`, `grok-build`, `gemini-cli` and `factory` it now enables OTLP-file ingest (opt-in, unverified). A value naming both `native` and `otlp` is rejected with a warning.
