@@ -14,13 +14,18 @@ reportedCostUsd, measured, granularity`) which `pricing.js` prices.
 
 ## Registry and config
 
-`index.js` exports `ADAPTERS` and `enabledAdapters(config)`. Modes come from
-`config.costs.adapters`, a map `{ [harness]: 'native' | 'otlp' | 'off' }`.
-Default: `{ 'claude-code': 'native' }`, everything else off. Invalid values are
-`off`. Only `native` yields an adapter here; `otlp` is served by the OTLP
-receiver and returns no adapter (not an error). A harness has one mode, so
-exactly one source per harness is ever enabled. Unverified adapters
-(`verified: false`) run only when explicitly set to `native`.
+`index.js` exports `ADAPTERS`, `enabledAdapters(config)` and
+`resolveAdapters(config)` (`{ adapters, warnings }`; `cost:ingest` surfaces the
+warnings). Modes come from `config.costs.adapters`, a map
+`{ [harness]: 'native' | 'otlp' | 'off' }`. Default: `{ 'claude-code': 'native' }`,
+everything else off. Invalid values are `off`. Each harness has exactly one source:
+`native` selects its file/transcript adapter, `otlp` selects the OTLP-file adapter
+with that harness's mapping profile (`claude-code`, `codex`, `grok-build`,
+`gemini-cli`, `factory`; any other harness warns and enables nothing). A value that
+names both (`['native','otlp']`, `"native+otlp"`, `"native,otlp"`) is rejected with a
+warning and enables NOTHING for that harness. `gemini-cli` has no native adapter
+(`native` warns, `otlp` enables it). Unverified adapters (`verified: false`) run
+only when explicitly opted in.
 
 ## Repo filter
 
@@ -147,6 +152,40 @@ are subtracted per bucket, never below zero (caveat: the parent's FINAL totals, 
 before `sinceDate`, in another repo or without a branch. Malformed files are skipped with
 a warning (`opts.warnings` / `stats.warnings`); `readSession` of a missing file returns one
 `measured: false` record. Opt in with `costs.adapters.factory = "native"`.
+
+## otlp-file `read(opts)` and gemini-cli
+
+Unverified (synthetic fixtures); the whole layout below is **assumed** until a real
+export confirms it. `otlp-file.js` exports `forHarness(name)`, one adapter per
+profile in `otlp-profiles.js` (`claude-code`: `claude_code.token.usage`, `type`
+input/output/cacheRead/cacheCreation; `grok-build`: `grok_code.token.usage`;
+`gemini-cli`: `gen_ai.client.token.usage`, `gen_ai.token.type`; the `codex` and
+`factory` metric names and all non-Claude label values are assumptions). `gemini-cli.js`
+is `forHarness('gemini-cli')`. Source: OTLP/JSON-lines `resourceMetrics` exports at
+`<otlpDir>/<harness>/*.{jsonl,ndjson,json}` (`otlpDir` option, else env `PV_OTLP_DIR`,
+else `~/.plan-visualizer/otlp`; the spec names no path; the `files` option replaces
+discovery). Each point's session id, model, token type, `cwd` and git branch come from the
+profile's attribute names (resource attributes under data-point attributes; `cwd` /
+`working_directory` and `git.branch` / `vcs.ref.head.name` are assumed, normally set through
+`OTEL_RESOURCE_ATTRIBUTES`). The repo filter is mandatory: a session without a cwd, outside
+the repo, or without a branch is skipped and counted (`stats.skippedNoCwd` /
+`skippedOtherRepo` / `skippedNoBranch`), never ingested unfiltered.
+
+Temporality is explicit: DELTA points are summed; CUMULATIVE points are differenced per
+(session, model, token type) series in time order (first point in full; a drop is a counter
+reset and counts in full); a `gauge` is treated as a cumulative snapshot (assumed); a `sum`
+with unspecified temporality is skipped with a warning. A repeated series + `timeUnixNano` is
+skipped (`stats.skippedDuplicate`), across all files of the read. Records are one per
+(session, model), `granularity: 'session'` (priced `computed-approx`), dated at the
+session's first point, and are whole-session totals (cumulative snapshots, so incremental
+ingest cannot double count): a session whose first point is before `sinceDate` is not emitted,
+but its points still count toward that session's total and dedupe. Thinking tokens (Gemini
+`thought` / `thinking`, Grok `reasoning`) are ADDED to output; Codex `cached_input` is
+subtracted from its input (assumes input includes cache), and Gemini input is assumed
+uncached-only. Session ids are `<harness>:<id>`, except `claude-code`, which stays un-namespaced
+so the Stop hook and legacy rows share a key. Models not in the rates table price as `fallback`.
+`readSession(file)` of a missing file returns one `measured: false` record. Opt in with
+`costs.adapters.<harness> = "otlp"` (instead of `native`, never both).
 
 ## Stubs
 

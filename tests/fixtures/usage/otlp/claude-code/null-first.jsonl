@@ -1,0 +1,6 @@
+{"_synthetic":true,"note":"SYNTHETIC OTLP/JSON-lines fixture; not a real export"}
+null
+{}
+{"resourceMetrics":[]}
+{"resourceMetrics":[{"scopeMetrics":[{"metrics":[]}]}]}
+{"resourceMetrics":[{"resource":{"attributes":[{"key":"cwd","value":{"stringValue":"/example/repo"}},{"key":"git.branch","value":{"stringValue":"feature/x"}}]},"scopeMetrics":[{"scope":{"name":"synthetic"},"metrics":[{"name":"claude_code.token.usage","unit":"tokens","sum":{"aggregationTemporality":1,"isMonotonic":true,"dataPoints":[{"attributes":[{"key":"session.id","value":{"stringValue":"cc-null"}},{"key":"model","value":{"stringValue":"claude-sonnet-4-6"}},{"key":"type","value":{"stringValue":"input"}}],"startTimeUnixNano":"1778058000000000000","timeUnixNano":"1778076000000000000","asInt":"70"},{"attributes":[{"key":"session.id","value":{"stringValue":"cc-null"}},{"key":"model","value":{"stringValue":"claude-sonnet-4-6"}},{"key":"type","value":{"stringValue":"output"}}],"startTimeUnixNano":"1778058000000000000","timeUnixNano":"1778076000000000000","asInt":"30"}]}}]}]}]}

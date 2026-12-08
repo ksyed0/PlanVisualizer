@@ -25,6 +25,7 @@ describe('enabledAdapters', () => {
       'opencode',
       'grok-build',
       'factory',
+      'gemini-cli',
       'antigravity',
       'warp',
     ]);
@@ -35,10 +36,13 @@ describe('enabledAdapters', () => {
     expect(names(enabledAdapters(config))).toEqual(['warp']);
   });
 
-  it('returns no native adapter for otlp mode and never two sources per harness', () => {
+  it('otlp mode swaps in the OTLP profile adapter and never two sources per harness', () => {
     const config = { costs: { adapters: { 'claude-code': 'otlp', antigravity: 'native' } } };
     const list = enabledAdapters(config);
-    expect(names(list)).toEqual(['antigravity']);
+    expect(list.map((a) => [a.name, a.source || 'native'])).toEqual([
+      ['claude-code', 'otlp'],
+      ['antigravity', 'native'],
+    ]);
     const all = enabledAdapters({
       costs: { adapters: { 'claude-code': 'native', antigravity: 'native', warp: 'native' } },
     });

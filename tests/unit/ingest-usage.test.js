@@ -192,6 +192,13 @@ describe('ingest', () => {
     expect(r).toEqual({ appended: 0, skipped: { otherRepo: 0, noBranch: 0, notGreater: 0 }, warnings: [] });
   });
 
+  test('surfaces registry warnings (both native and otlp for one harness) and enables nothing for it', async () => {
+    const config = { costs: { adapters: { 'claude-code': ['native', 'otlp'] } } };
+    const r = await ingest({ root: dir, config, logPath });
+    expect(r.appended).toBe(0);
+    expect(r.warnings).toEqual([expect.stringMatching(/claude-code: .*both native and otlp/)]);
+  });
+
   test('tolerates an unreadable/non-array result', async () => {
     const a = { name: 'weird', verified: true, read: async () => null };
     expect((await run([a])).appended).toBe(0);
