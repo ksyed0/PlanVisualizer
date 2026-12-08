@@ -5,6 +5,13 @@ const {
   attributeBugCosts,
   cacheHitRatio,
   computeCacheHitSeries,
+  rollupCostByModel,
+  rollupCostByHarness,
+  tokenMix,
+  effectiveCostMultiplier,
+  DEFAULT_TOKEN_MIX,
+  DEFAULT_TOKENIZER_FACTORS,
+  resolveTokenizerFactors,
 } = require('../../tools/lib/compute-costs');
 
 const HOURS = { S: 4, M: 8, L: 16, XL: 32 };
@@ -464,5 +471,215 @@ describe('per-model rows per session (US-0276)', () => {
     };
     expect(defaultModelTokenRates(config, '2026-03-01')).toEqual({ input: 1, output: 2 });
     expect(defaultModelTokenRates(config, '2026-12-07')).toEqual({ input: 2, output: 4 });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ENH-0007 / US-0277: rollups and tokenizer multiplier
+// ---------------------------------------------------------------------------
+function mk(over) {
+  return {
+    date: '2026-12-01',
+    sessionId: 's1',
+    branch: 'main',
+    inputTokens: 100,
+    outputTokens: 50,
+    cacheReadTokens: 300,
+    costUsd: 1,
+    model: 'claude-opus-5',
+    provider: 'anthropic',
+    harness: 'claude-code',
+    costSource: 'computed',
+    malformed: false,
+    ...over,
+  };
+}
+
+describe('rollupCostByModel / rollupCostByHarness', () => {
+  it('rolls a Haiku subagent + Opus session into two model rows, sorted by cost desc', () => {
+    const rows = [mk({ model: 'claude-haiku-4-5', costUsd: 0.2 }), mk({ model: 'claude-opus-5', costUsd: 3 })];
+    const out = rollupCostByModel(rows);
+    expect(out.map((r) => r.key)).toEqual(['claude-opus-5', 'claude-haiku-4-5']);
+    expect(out[0]).toMatchObject({
+      provider: 'anthropic',
+      costUsd: 3,
+      inputTokens: 100,
+      outputTokens: 50,
+      cacheReadTokens: 300,
+      sessions: 1,
+    });
+    expect(out[0].flags).toEqual({
+      unverified: false,
+      fallback: false,
+      unmeasured: false,
+      approximate: false,
+      legacy: false,
+    });
+  });
+
+  it('rolls legacy rows under unknown (legacy) with the legacy flag', () => {
+    const rows = [
+      mk({ sessionId: 'old1', model: 'unknown (legacy)', costSource: 'legacy', costUsd: 2 }),
+      mk({ sessionId: 'old2-est', model: 'unknown (legacy)', costSource: 'estimated', costUsd: 1 }),
+    ];
+    const out = rollupCostByModel(rows);
+    expect(out).toHaveLength(1);
+    expect(out[0].key).toBe('unknown (legacy)');
+    expect(out[0].flags.legacy).toBe(true);
+    expect(out[0].costUsd).toBe(3);
+    expect(out[0].sessions).toBe(2);
+  });
+
+  it('sets each flag from costSource when ANY row in the group has it', () => {
+    const rows = [
+      mk({ sessionId: 'a', costSource: 'computed' }),
+      mk({ sessionId: 'b', costSource: 'computed-unverified' }),
+      mk({ sessionId: 'c', costSource: 'fallback' }),
+      mk({ sessionId: 'd', costSource: 'unmeasured', inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 }),
+      mk({ sessionId: 'e', costSource: 'computed-approx' }),
+    ];
+    const f = rollupCostByModel(rows)[0].flags;
+    expect(f).toEqual({ unverified: true, fallback: true, unmeasured: true, approximate: true, legacy: false });
+  });
+
+  it('cacheHitRatio equals the ENH-0005 cacheHitRatio on the same rows', () => {
+    const rows = [
+      mk({ sessionId: 'a', inputTokens: 100, cacheReadTokens: 300 }),
+      mk({ sessionId: 'b', inputTokens: 50, cacheReadTokens: 10 }),
+    ];
+    const r = rollupCostByModel(rows)[0];
+    expect(r.cacheHitRatio).toBe(cacheHitRatio(310, 150));
+  });
+
+  it('cacheHitRatio is null when there is no token activity', () => {
+    const r = rollupCostByModel([mk({ inputTokens: 0, cacheReadTokens: 0, costSource: 'unmeasured' })])[0];
+    expect(r.cacheHitRatio).toBeNull();
+  });
+
+  it('counts distinct sessions and uses deduplicated rows (cumulative rows do not double count)', () => {
+    const rows = [
+      mk({ sessionId: 's1', costUsd: 1, inputTokens: 10 }),
+      mk({ sessionId: 's1', costUsd: 2, inputTokens: 20 }),
+      mk({ sessionId: 's2', costUsd: 4, inputTokens: 5 }),
+    ];
+    const r = rollupCostByModel(rows)[0];
+    expect(r.sessions).toBe(2);
+    expect(r.costUsd).toBe(6);
+    expect(r.inputTokens).toBe(25);
+  });
+
+  it('excludes malformed rows and tolerates empty/undefined input', () => {
+    expect(rollupCostByModel([mk({ malformed: true })])).toEqual([]);
+    expect(rollupCostByModel([])).toEqual([]);
+    expect(rollupCostByModel(undefined)).toEqual([]);
+    expect(rollupCostByHarness(undefined)).toEqual([]);
+  });
+
+  it('rolls up by harness with provider', () => {
+    const rows = [
+      mk({ sessionId: 'a', harness: 'claude-code', costUsd: 5 }),
+      mk({ sessionId: 'b', harness: 'codex', provider: 'openai', model: 'gpt-5', costUsd: 7 }),
+    ];
+    const out = rollupCostByHarness(rows);
+    expect(out.map((r) => [r.key, r.provider, r.costUsd])).toEqual([
+      ['codex', 'openai', 7],
+      ['claude-code', 'anthropic', 5],
+    ]);
+  });
+});
+
+describe('tokenMix', () => {
+  const now = '2026-12-07';
+  it('returns shares summing to 1 from rows in the window', () => {
+    const m = tokenMix([mk({ inputTokens: 100, cacheReadTokens: 700, outputTokens: 200 })], { now });
+    expect(m).toEqual({ input: 0.1, cacheRead: 0.7, output: 0.2 });
+    expect(m.input + m.cacheRead + m.output).toBeCloseTo(1, 10);
+  });
+
+  it('excludes rows older than the window and accepts a Date for now', () => {
+    const rows = [
+      mk({ sessionId: 'new', date: '2026-12-05', inputTokens: 100, cacheReadTokens: 0, outputTokens: 0 }),
+      mk({ sessionId: 'old', date: '2026-01-01', inputTokens: 0, cacheReadTokens: 1000, outputTokens: 0 }),
+    ];
+    expect(tokenMix(rows, { now: new Date('2026-12-07T00:00:00Z'), days: 30 })).toEqual({
+      input: 1,
+      cacheRead: 0,
+      output: 0,
+    });
+  });
+
+  it('falls back to the documented default mix for empty, all-old or zero-total rows', () => {
+    expect(DEFAULT_TOKEN_MIX).toEqual({ input: 0.03, cacheRead: 0.8, output: 0.17 });
+    expect(tokenMix([], { now })).toEqual(DEFAULT_TOKEN_MIX);
+    expect(tokenMix(undefined, { now })).toEqual(DEFAULT_TOKEN_MIX);
+    expect(tokenMix([mk({ date: '2020-01-01' })], { now })).toEqual(DEFAULT_TOKEN_MIX);
+    expect(tokenMix([mk({ inputTokens: 0, cacheReadTokens: 0, outputTokens: 0 })], { now })).toEqual(DEFAULT_TOKEN_MIX);
+  });
+
+  it('ignores malformed rows', () => {
+    expect(tokenMix([mk({ malformed: true })], { now })).toEqual(DEFAULT_TOKEN_MIX);
+  });
+});
+
+describe('effectiveCostMultiplier', () => {
+  const rates = {
+    base: { input: 3, cacheRead: 0.3, output: 15, tokenizer: 'claude-4' },
+    model: { input: 2, cacheRead: 0.1, output: 10, tokenizer: 'claude-5' },
+  };
+  const mix = { input: 1, cacheRead: 24, output: 2 };
+
+  it('is mix-weighted across all rates times the tokenizer factor ratio (0.789)', () => {
+    const v = effectiveCostMultiplier('model', 'base', mix, rates, { 'claude-4': 1, 'claude-5': 1.3 });
+    expect(v).toBeCloseTo(0.789, 3);
+  });
+
+  it('is NOT the input-rate-only figure (0.867)', () => {
+    const v = effectiveCostMultiplier('model', 'base', mix, rates);
+    expect(v.toFixed(3)).not.toBe('0.867');
+    expect(((2 / 3) * 1.3).toFixed(3)).toBe('0.867'); // documents the wrong answer
+  });
+
+  it('defaults factors to claude-4:1 / claude-5:1.3 and lets them be overridden', () => {
+    expect(DEFAULT_TOKENIZER_FACTORS).toEqual({ 'claude-4': 1, 'claude-5': 1.3 });
+    expect(effectiveCostMultiplier('model', 'base', mix, rates, { 'claude-5': 1 })).toBeCloseTo(0.607, 3);
+  });
+
+  it('treats an unknown or missing tokenizer as factor 1', () => {
+    const r = { a: { input: 1, cacheRead: 1, output: 1 }, b: { input: 2, cacheRead: 2, output: 2, tokenizer: 'x' } };
+    expect(effectiveCostMultiplier('b', 'a', mix, r)).toBeCloseTo(2, 10);
+  });
+
+  it('accepts loadRates-style Rate[] entries (entry valid today, else first)', () => {
+    const r = {
+      base: rates.base,
+      model: [
+        { ...rates.model, input: 99, validUntil: '2000-01-01' },
+        { ...rates.model, validFrom: '2000-01-02' },
+      ],
+    };
+    expect(effectiveCostMultiplier('model', 'base', mix, r)).toBeCloseTo(0.789, 3);
+  });
+
+  it('returns null for a missing model or baseline rate, never NaN', () => {
+    expect(effectiveCostMultiplier('nope', 'base', mix, rates)).toBeNull();
+    expect(effectiveCostMultiplier('model', 'nope', mix, rates)).toBeNull();
+    expect(effectiveCostMultiplier('model', 'base', mix, undefined)).toBeNull();
+  });
+
+  it('returns null for a zero-weight mix or zero-cost baseline', () => {
+    expect(effectiveCostMultiplier('model', 'base', { input: 0, cacheRead: 0, output: 0 }, rates)).toBeNull();
+    const z = { ...rates, base: { input: 0, cacheRead: 0, output: 0 } };
+    expect(effectiveCostMultiplier('model', 'base', mix, z)).toBeNull();
+  });
+});
+
+describe('resolveTokenizerFactors', () => {
+  it('returns defaults and merges valid costs.tokenizerFactors overrides', () => {
+    expect(resolveTokenizerFactors({})).toEqual({ 'claude-4': 1, 'claude-5': 1.3 });
+    expect(resolveTokenizerFactors({ costs: { tokenizerFactors: { 'claude-5': 1.2, bad: -1, other: 2 } } })).toEqual({
+      'claude-4': 1,
+      'claude-5': 1.2,
+      other: 2,
+    });
   });
 });
