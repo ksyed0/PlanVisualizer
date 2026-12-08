@@ -654,3 +654,37 @@ Today there is no way to see "what did this session actually do, and where did t
 **Dependencies:** None hard. Output is richer when ENH-0006 (per-turn JSONL) is in place — the transcript walk would be replaced by direct JSONL reads, eliminating the recursive subagent walk. ENH-0013 Level 1 (OTel) would also obsolete this tool in favour of Jaeger UI; this ENH stays useful for users who don't want a Collector running.
 
 **Reference:** Session 66 conversation (2026-06-29).
+
+## ENH-0016 — Rate-table currency check + guided refresh
+
+**Surface:** `tools/lib/pricing.js`, `tools/lib/default-rates.json`, `plan:lint` / session startup, agent workflow (CLAUDE.md / AGENTS.md)
+**Status:** Backlog
+**Origin:** User request, Session 67 (2026-12-07), during ENH-0007 implementation
+
+**Opportunity:**
+ENH-0007 ships a rate table (`default-rates.json`) that prices every ledger row. Provider prices and model names change often (new models, price cuts, retired models). A stale table silently misprices new sessions — costs look precise but are wrong, and unknown new model ids fall back to Sonnet rates. Today nothing tells anyone how old the table is.
+
+**Desired behaviour (from the user):**
+
+1. **Currency check.** Each model entry records when its rates were last verified. If a model's rates are older than **30 days**, the agent asks the user whether to refresh the table.
+2. **Guided refresh.** If the user agrees, the agent goes out to the internet (provider pricing pages), finds the latest model names and rates, and updates the table.
+3. **History preserved.** Refreshing never destroys old data: changed rates are added as **new dated entries** (`validFrom`/`validUntil` — already supported by `pricing.js` via `Rate[]`), and retired models stay in the table so old ledger rows keep their original pricing.
+
+**Proposed path (when prioritized):**
+
+- Data: add `verifiedAt` (YYYY-MM-DD) per model entry (and a table-level `ratesVerifiedAt`); `loadRates` exposes it; staleness threshold `costs.ratesMaxAgeDays` (default 30) in config + `migrate-config`.
+- Check: `tools/lib/rates-currency.js` — `staleModels(rates, now, maxAgeDays) -> [{ id, verifiedAt, ageDays }]`. Surfaced (a) as a `plan:lint` warning (non-blocking, never in CI-failing paths) and (b) in the Costs-tab caption/badge ("rates last verified N days ago"). Only models actually present in the ledger in the last N days matter for the prompt; unused stale models are listed but don't nag.
+- Ask: a documented agent protocol (CLAUDE.md Session Startup + AGENTS.md) — when the lint/startup check reports stale rates, ask the user once per session; do not fetch without a yes.
+- Refresh (on yes): a skill/protocol (`docs/RATE_REFRESH.md`) that fetches the official pricing pages (Anthropic, OpenAI, Google), extracts model ids and USD/MTok rates, and applies them through a small deterministic script (`tools/refresh-rates.js --apply <proposal.json>`) so edits are reviewable: dry-run diff first, user confirms, script (1) appends dated entries for changed rates (closing the previous entry's `validUntil`), (2) adds new models, (3) marks no-longer-listed models retired (`retiredAt`) but keeps them, (4) stamps `verifiedAt` on every confirmed entry, (5) records sources + fetch date in a `_sources` note. The script never deletes entries and never rewrites past `validFrom` ranges.
+- Safety: refreshed values are only ever proposed from fetched official pages and shown to the user as a diff; unverifiable values keep a `_note` (as ENH-0007 does for inferred rates); tokenizer family (`tokenizer`) for new models is asked, not guessed.
+
+**Pre-work / open questions:**
+
+- Whether the check also runs outside an agent session (e.g. in CI as a warning only) — recommend lint warning only, no network in CI.
+- Behaviour for models whose rates are unchanged on refresh (just bump `verifiedAt`).
+- Whether per-model `verifiedAt` or one table-level date is enough (recommend per-model; cheap and precise).
+- Interaction with `costs.modelRates` user overrides (overrides always win and are never touched by refresh).
+
+**Dependencies:** ENH-0007 (pricing module with dated `Rate[]` entries) — P1 merged is sufficient.
+
+**Reference:** Session 67 conversation (2026-12-07); `docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md` (Pending verification list).
