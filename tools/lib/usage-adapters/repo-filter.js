@@ -15,7 +15,7 @@ const { execFileSync } = require('child_process');
 function real(p) {
   const abs = path.resolve(p);
   try {
-    return fs.realpathSync(abs);
+    return fs.realpathSync.native(abs);
   } catch {
     return abs;
   }
@@ -46,6 +46,20 @@ function isWithin(child, parent) {
   return child.startsWith(prefix);
 }
 
+/** Git toplevel of `dir`, or `dir` itself when git fails. */
+function repoRootFor(dir) {
+  try {
+    const out = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return real(out.trim());
+  } catch {
+    return real(dir);
+  }
+}
+
 /** @returns {boolean} */
 function belongsToRepo(sessionCwd, repoRoot, worktrees = []) {
   if (!sessionCwd || typeof sessionCwd !== 'string') return false;
@@ -53,4 +67,4 @@ function belongsToRepo(sessionCwd, repoRoot, worktrees = []) {
   return [repoRoot, ...worktrees].filter(Boolean).some((root) => isWithin(cwd, real(root)));
 }
 
-module.exports = { listWorktrees, belongsToRepo };
+module.exports = { listWorktrees, belongsToRepo, repoRootFor };

@@ -14,7 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
-const { listWorktrees, belongsToRepo } = require('./repo-filter');
+const { listWorktrees, belongsToRepo, repoRootFor } = require('./repo-filter');
 
 function configDir() {
   return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -144,11 +144,11 @@ async function readSessionMeta(file) {
  *
  * @param {object} [opts]
  * @param {string} [opts.sinceDate]   YYYY-MM-DD; older sessions are skipped
- * @param {string} [opts.cwd]         repo root used for the repo filter (unless `repoRoot`)
+ * @param {string} [opts.cwd]         repo root used for the repo filter (unless `repoRoot`; default: git toplevel of process.cwd())
  * @param {string} [opts.repoRoot]    repo root for the repo filter
  * @param {string[]} [opts.worktrees] pre-computed worktrees (default: git worktree list)
  * @param {string} [opts.projectsDir] override of `<CLAUDE_CONFIG_DIR>/projects`
- * @param {object} [opts.stats]       filled with { sessions, skippedNoBranch, skippedOtherRepo }
+ * @param {object} [opts.stats]       filled with { sessions, skippedNoBranch, skippedOtherRepo, skippedNoCwd }
  * @returns {Promise<object[]>} UsageRecord[]
  */
 async function read({ sinceDate, cwd, repoRoot, worktrees, projectsDir, stats } = {}) {
@@ -156,9 +156,11 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, projectsDir, stats } 
   st.sessions = 0;
   st.skippedNoBranch = 0;
   st.skippedOtherRepo = 0;
+  st.skippedNoCwd = 0;
 
-  const root = repoRoot || cwd || null;
-  const trees = root ? worktrees || listWorktrees(root) : [];
+  // The repo filter is mandatory: never ingest other projects' sessions.
+  const root = repoRoot || cwd || repoRootFor(process.cwd());
+  const trees = worktrees || listWorktrees(root);
   const dir = projectsDir || path.join(configDir(), 'projects');
 
   let projects;
@@ -192,7 +194,11 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, projectsDir, stats } 
       }
       if (sinceDate && date < sinceDate) continue;
 
-      if (root && !belongsToRepo(meta.cwd, root, trees)) {
+      if (!meta.cwd) {
+        st.skippedNoCwd++;
+        continue;
+      }
+      if (!belongsToRepo(meta.cwd, root, trees)) {
         st.skippedOtherRepo++;
         continue;
       }
