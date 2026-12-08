@@ -38,6 +38,7 @@
     "dashboard:watch": "node tools/watch-dashboard.js",
     "plan:index": "node tools/plan-index.js",
     "plan:lint": "node tools/plan-lint.js",
+    "backfill:donedate": "node tools/backfill-donedate.js",
     "pv:check-upgrade": "node tools/pv-check-upgrade.js",
     "pv:upgrade": "node tools/pv-upgrade.js",
     "pv:rollback": "node tools/pv-rollback.js",
