@@ -284,7 +284,9 @@ tools/lib/usage-adapters/
   a differently-scoped total is appended after a good row. Claude Code IDs stay
   un-namespaced so the hook, ingest and all legacy rows share a key; other
   harnesses are `<harness>:<id>`. Ingest appends only when its totals exceed
-  the ledger's current winner.
+  the ledger's current winner. Legacy 7-column and `estimated` rows keep
+  last-row-wins (they are not compared by total tokens) and are dropped once
+  the session has any measured new-format row.
 - **Scope consistency.** The Claude adapter's session scope must match the
   Stop hook's (the hook excludes subagent transcripts; the adapter's
   `**/*.jsonl` glob must too, else adapter totals beat the hook's and the next
