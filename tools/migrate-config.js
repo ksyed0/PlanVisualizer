@@ -91,6 +91,11 @@ function migratePlanVisualizerConfig(filePath) {
     additions.push('costs.tshirtHours.XS');
   }
 
+  // ENH-0007: multi-harness cost capture — empty blocks, existing keys untouched.
+  if (ensureKey(cfg.costs, 'adapters', {})) additions.push('costs.adapters');
+  if (ensureKey(cfg.costs, 'modelRates', {})) additions.push('costs.modelRates');
+  if (ensureKey(cfg.costs, 'autoIngest', false)) additions.push('costs.autoIngest');
+
   // v2.1.0: github sync block — all sub-keys added individually so partial
   // configs aren't overwritten. Only adds keys that are absent.
   cfg.github = cfg.github || {};

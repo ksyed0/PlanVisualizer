@@ -39,6 +39,7 @@ const { fetchGitHubStatus } = require('./lib/fetch-github-status');
 const { compactMemory } = require('./lib/memory-index');
 const { archiveStaleMemory } = require('./lib/memory-archiver');
 const reader = require('./lib/repository/sdlc-status-reader');
+const { maybeAutoIngest } = require('./ingest-usage');
 
 function applyPendingApprovals() {
   try {
@@ -104,6 +105,9 @@ function loadConfig() {
         hourlyRate: raw.costs?.hourlyRate ?? DEFAULTS.costs.hourlyRate,
         defaultModel: raw.costs?.defaultModel,
         modelRates: raw.costs?.modelRates,
+        adapters: raw.costs?.adapters,
+        autoIngest: raw.costs?.autoIngest ?? false,
+        ingestSinceDays: raw.costs?.ingestSinceDays,
         tshirtHours: {
           ...DEFAULTS.costs.tshirtHours,
           ...raw.costs?.tshirtHours,
@@ -287,6 +291,7 @@ async function main() {
   }
   const testCases = parseTestCases(readFile(config.docs.testCases));
   const bugs = parseBugs(readFile(config.docs.bugs));
+  await maybeAutoIngest(config); // opt-in (costs.autoIngest); non-fatal
   const costRows = parseCostLog(readFile(config.docs.costLog));
   const costByBranch = aggregateCostByBranch(costRows);
   const coverageJson = readJson(config.coverage.summaryPath);

@@ -1,0 +1,111 @@
+# Cost Capture (multi-harness)
+
+PlanVisualizer records AI session cost in `docs/AI_COST_LOG.md` (the ledger).
+Rows are priced by `tools/lib/pricing.js` (per model, config-driven) and carry
+Model, Provider, Harness and Cost Source columns. This page covers how usage gets
+into the ledger from each harness.
+
+## Harness matrix
+
+| Harness                           | Capture path                                 | Status                                        |
+| --------------------------------- | -------------------------------------------- | --------------------------------------------- |
+| Claude Code                       | Stop hook (`capture-cost`) and `cost:ingest` | **Verified** (default `native`)               |
+| Antigravity (desktop / IDE / CLI) | `cost:record` (stub adapter, no export)      | Stub: not implemented                         |
+| Warp                              | `cost:record` (stub adapter, no export)      | Stub: not implemented                         |
+| Codex (CLI, desktop)              | Planned adapter                              | Unverified / planned (no adapter shipped yet) |
+| OpenCode                          | Planned adapter                              | Unverified / planned                          |
+| Pi                                | Planned adapter                              | Unverified / planned                          |
+| Grok Build                        | Planned adapter                              | Unverified / planned                          |
+| Factory Droid                     | Planned adapter                              | Unverified / planned (session-level only)     |
+| Gemini CLI                        | Planned adapter                              | Unverified / planned                          |
+| Any OTLP-file exporter            | Planned generic adapter                      | Unverified / planned                          |
+
+Unverified adapters write rows with Cost Source `computed-unverified`, which the
+dashboard badges. An adapter is never marked verified without a real sample.
+Exactly one source per harness is ever enabled, so a session cannot land twice.
+
+## Commands
+
+- `npm run cost:ingest` reads every enabled adapter and appends rows to the
+  ledger. It is idempotent: a (session, model) row is appended only when its
+  total tokens exceed what the ledger already holds for that key, so re-running
+  appends nothing, and a session that grew since the Stop hook ran appends one
+  updated cumulative row. Only sessions whose recorded `cwd` belongs to this repo
+  (or one of its worktrees) are ingested. It exits 0 even when an adapter warns;
+  warnings are printed.
+- `npm run cost:record -- --harness <name> --provider <name> --model <id> --in <n> --out <n> --cache-read <n>`
+  records usage by hand for a harness without an adapter (Cost Source
+  `computed-approx`).
+- The Claude Code Stop hook runs `tools/capture-cost.js` after every turn and
+  appends the cumulative usage of the session transcript.
+
+## Configuration (`plan-visualizer.config.json`)
+
+```json
+{
+  "costs": {
+    "adapters": { "claude-code": "native" },
+    "modelRates": {
+      "my-model": { "provider": "openai", "input": 2.5, "cacheRead": 0.25, "output": 10 }
+    },
+    "autoIngest": false,
+    "ingestSinceDays": 30
+  }
+}
+```
+
+- `adapters`: map of harness to `"native"`, `"otlp"` or `"off"`. Default is
+  `{ "claude-code": "native" }`; everything else is off. Invalid values are off.
+- `modelRates`: per-model USD per 1M tokens, overriding or extending
+  `tools/lib/default-rates.json`.
+- `autoIngest` (default `false`): when `true`, `node tools/generate-plan.js` runs
+  `cost:ingest` once before reading the ledger. Failures are warnings, never fatal.
+- `ingestSinceDays` (default `30`): sessions that started earlier than this (UTC)
+  are not read.
+
+`npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
+and `costs.modelRates` blocks and `costs.autoIngest: false` to existing configs
+without touching other keys.
+
+## Claude Code Stop hook
+
+As configured in `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /absolute/path/to/PlanVisualizer/tools/capture-cost.js",
+            "timeout": 10,
+            "statusMessage": "Capturing session cost..."
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The other harnesses do not have a hook integration yet; use `cost:ingest` (or
+`cost:record`).
+
+## Contributing an adapter
+
+1. Create `tools/lib/usage-adapters/<harness>.js` exporting
+   `{ name, verified: false, detect(cwd), read({ sinceDate, repoRoot, cwd, stats }) }`
+   returning `UsageRecord[]`. Use harness-scoped session IDs (`<name>:<native id>`)
+   and apply the repo filter from `repo-filter.js`.
+2. Register it in `ADAPTERS` in `tools/lib/usage-adapters/index.js`.
+3. Add synthetic fixtures under `tests/fixtures/usage/<harness>/` (each starting
+   with a `SYNTHETIC` marker) and a `tests/unit/usage-adapter-<harness>.test.js`
+   covering a normal session, a cache-heavy session, an empty first event, a
+   missing file (`measured: false`), duplicated turns, repo-filter exclusion and
+   an unknown branch.
+4. Add a row to the matrix above. Keep it unverified until a real sample confirms
+   the format.
+
+See `tools/lib/usage-adapters/README.md` for the adapter interface details.
