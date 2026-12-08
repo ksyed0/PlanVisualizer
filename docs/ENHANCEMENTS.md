@@ -350,7 +350,8 @@ Implication: rate-card swaps need an effective-cost adjustment when the tokenize
 ## ENH-0008 — Cost trend chart + cost-per-unit-of-work metric
 
 **Surface:** Dashboard (Costs tab) + `tools/lib/compute-costs.js`
-**Status:** Backlog
+**Status:** In Progress
+**Epic:** EPIC-0051
 **Origin:** Session telemetry review (2026-06-05)
 
 **Opportunity:**

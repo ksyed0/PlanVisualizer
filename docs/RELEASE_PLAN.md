@@ -5535,3 +5535,200 @@ Branch: TBD
 Notes: Re-check whether Antigravity or Warp now ship a machine-readable usage export. If one does, promote the stub to a new adapter story; otherwise record the re-check date in docs/COST_CAPTURE.md and leave the stub. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md (Pending verification tasks).
 
 ```
+
+---
+
+## Epic — EPIC-0051: Cost per story-point trend
+
+```
+
+EPIC-0051: Cost per story-point trend
+Description: Delivers ENH-0008. Shows a weekly $/story-point trend (by completion week) and a per-epic Avg $/point column on the Costs tab, built only from real, directly-attributed cost. D1 = US-0288 (shared t-shirt points mapping), D2 = US-0289 (reliable DoneDate on Done stories), D3 = US-0290 and US-0291 (metric, chart and epic column). Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md. Plan Task to TASK ID map (Plan Task 0 is this registration; registry ids re-checked on develop 2026-12-08, TASK-0071..0094 were already taken by ENH-0007):
+| Plan Task | TASK ID | Story | Deliverable |
+| --------- | ------- | ----- | ----------- |
+| 0 | TASK-0095 | US-0288 | D1 |
+| 1 | TASK-0096 | US-0288 | D1 |
+| 2 | TASK-0097 | US-0288 | D1 |
+| 3 | TASK-0098 | US-0289 | D2 |
+| 4 | TASK-0099 | US-0289 | D2 |
+| 5 | TASK-0100 | US-0290 | D3 |
+| 6 | TASK-0101 | US-0290 | D3 |
+| 7 | TASK-0102 | US-0291 | D3 |
+| 8 | TASK-0103 | US-0291 | D3 |
+| 9 | TASK-0104 | US-0291 | D3 |
+| 10 | TASK-0105 | US-0291 | D3 |
+Release Target: v2.5.0
+Status: Planned
+StartDate: 2026-12-08
+Dependencies: EPIC-0050
+
+```
+
+## User Stories — EPIC-0051: Cost per story-point trend
+
+```
+
+US-0288 (EPIC-0051): As a project maintainer, I want one shared t-shirt to story-points mapping with a config override so that every velocity and cost calculation uses the same points.
+Description: D1 (Plan Tasks 1-2). Creates tools/lib/tshirt.js, makes generate-plan.js importable, replaces the four inline points tables and passes costs.tshirtPoints through loadConfig and migrate-config. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
+Priority: High (P1)
+Estimate: M
+Status: Planned
+Dependencies: None
+Acceptance Criteria:
+
+- [ ] AC-1120: `tshirt.js` is the only source of t-shirt points; no inline `{XS:0.5...}` copies remain in `tools/` (spec AC 1).
+- [ ] AC-1121: `costs.tshirtPoints` set in config changes `tshirtPoints()` results end to end through `loadConfig` and `computeCompletion`; unknown size keys and non-numeric or negative values are ignored per key (spec AC 2).
+- [ ] AC-1122: Unknown size gives 0 points and existing forecast-date output is unchanged on current data; other `costs.*` keys survive `loadConfig` intact (spec AC 3).
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+```
+
+US-0289 (EPIC-0051): As a project maintainer, I want every Done story to carry a valid DoneDate so that cost per point can be bucketed by completion week.
+Description: D2 (Plan Tasks 3-4). Adds plan:lint warnings for missing or malformed DoneDate on Done stories, documents the stamping step in the close checklist, and adds a dry-run-by-default gh-based backfill script. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
+Priority: High (P1)
+Estimate: M
+Status: Planned
+Dependencies: None
+Acceptance Criteria:
+
+- [ ] AC-1123: A Done story with a missing or malformed `DoneDate:` produces a distinct `plan:lint` warning each (`story-done-missing-donedate`, `story-donedate-invalid`) (spec AC 4).
+- [ ] AC-1124: The Session Close Checklist in CLAUDE.md and the AGENTS.md story-closing step mention stamping `DoneDate:` (spec AC 5).
+- [ ] AC-1125: `backfill-donedate.js` dry-run lists proposed dates and unresolved stories; `--write` updates only stories with a resolved merged PR and never overwrites an existing `DoneDate:` (spec AC 6).
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+```
+
+US-0290 (EPIC-0051): As a project maintainer, I want a per-story cost per story-point metric built from direct branch cost so that cost trends reflect real attributed spend.
+Description: D3 metric (Plan Tasks 5-6). Adds aggregateDirectCostByBranch and computeCostPerPoint with named exclusion reasons. Must start after ENH-0007 Task 2 (parse-cost-log dedupe) has merged. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
+Priority: High (P1)
+Estimate: M
+Status: Planned
+Dependencies: US-0288, US-0289 (EPIC-0051); US-0275 (EPIC-0050)
+Acceptance Criteria:
+
+- [ ] AC-1126: Per-story `$/point` uses direct per-branch cost and excludes `-est`, shared-branch and no-branch stories, each with a named exclusion reason (`no-donedate`, `no-points`, `no-branch`, `shared-branch`, `no-real-cost`) (spec AC 7).
+- [ ] AC-1127: The metric is computed from the plan, the live cost ledger and config only, so the published CI-built dashboard does not depend on `.history` (spec AC 9).
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+```
+
+US-0291 (EPIC-0051): As a project maintainer, I want a weekly cost-per-point trend chart and a per-epic Avg $/point column so that I can see whether work is getting cheaper or dearer.
+Description: D3 chart (Plan Tasks 7-10). Adds the ISO-week series with median and IQR, the epic column with trend arrow, dashboard data wiring and the Costs tab rendering with a thin-data state. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
+Priority: High (P1)
+Estimate: L
+Status: Planned
+Dependencies: US-0290 (EPIC-0051)
+Acceptance Criteria:
+
+- [ ] AC-1128: A fixture with known values yields the exact median, p25, p75 and `n` per ISO week, including a 1-story week, an `n<3` week and an empty dataset (spec AC 8).
+- [ ] AC-1129: Epic column uses `sum(cost)/sum(points)`, ordered by latest completion, shows "-" below 3 qualifying stories, and the trend arrow is flat within +/-10% (spec AC 10).
+- [ ] AC-1130: The thin-data message and the plotted/excluded caption render as specified (spec AC 11).
+- [ ] AC-1131: Existing velocity, cost and ENH-0005 tests are unchanged and green (spec AC 12).
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+## Tasks — EPIC-0051: Cost per story-point trend
+
+```
+
+TASK-0095 (US-0288): Plan Task 0: Register epic, stories and tasks
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 0. Deliverable D1.
+
+TASK-0096 (US-0288): Plan Task 1: tshirt.js, importable generate-plan.js, removal of inline copies
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 1. Deliverable D1.
+
+TASK-0097 (US-0288): Plan Task 2: Config passthrough for costs.*
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 2. Deliverable D1.
+
+TASK-0098 (US-0289): Plan Task 3: DoneDate lint rules and close-step docs
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 3. Deliverable D2.
+
+TASK-0099 (US-0289): Plan Task 4: backfill-donedate.js
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 4. Deliverable D2.
+
+TASK-0100 (US-0290): Plan Task 5: Direct, non-estimated branch cost
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 5. Deliverable D3.
+
+TASK-0101 (US-0290): Plan Task 6: computeCostPerPoint
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 6. Deliverable D3.
+
+TASK-0102 (US-0291): Plan Task 7: Weekly series
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 7. Deliverable D3.
+
+TASK-0103 (US-0291): Plan Task 8: Epic column
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 8. Deliverable D3.
+
+TASK-0104 (US-0291): Plan Task 9: Build the dashboard data and wire it in
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 9. Deliverable D3.
+
+TASK-0105 (US-0291): Plan Task 10: Render chart, epic column and thin-data state
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/ENH-0008-cost-per-point
+Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 10. Deliverable D3.
+
+```
