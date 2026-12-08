@@ -70,8 +70,10 @@ forked rollouts are deduped by timestamp + token fingerprint across files
 (earliest start first, path as tiebreak). Session ids are `codex:<session_meta id>`;
 provider is `openai`. Assumed (unverified) locations: `cwd` and `git.branch` in
 `session_meta`'s `payload`, `model` in `turn_context`'s `payload`; sessions without
-a branch are skipped (`stats.skippedNoBranch`). Opt in with
-`costs.adapters.codex = "native"`.
+a branch are skipped (`stats.skippedNoBranch`). Events lacking a timestamp are not
+fingerprinted, so a fork replaying them would double count. Model ids not in the
+rates table (e.g. `gpt-5-codex`) price as `fallback` unless mapped via
+`costs.modelRates`. Opt in with `costs.adapters.codex = "native"`.
 
 ## Stubs
 

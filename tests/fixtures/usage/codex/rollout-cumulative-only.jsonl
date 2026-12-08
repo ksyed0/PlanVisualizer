@@ -1,6 +1,6 @@
 {"_synthetic":true,"note":"SYNTHETIC fixture written from the spec description of the Codex rollout format; not a real session"}
 {"timestamp":"2026-05-06T10:00:00.000Z","type":"session_meta","payload":{"id":"codex-sess-cumul","timestamp":"2026-05-06T10:00:00.000Z","cwd":"/example/repo","git":{"branch":"feature/example","commit_hash":"0000000"}}}
-{"timestamp":"2026-05-06T14:00:01.000Z","type":"turn_context","payload":{"cwd":"/example/repo","model":"gpt-5-codex"}}
+{"timestamp":"2026-05-06T14:00:01.000Z","type":"turn_context","payload":{"cwd":"/example/repo","model":"gpt-5.3-codex"}}
 {"timestamp":"2026-05-06T14:01:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":200,"output_tokens":100,"reasoning_output_tokens":30,"total_tokens":1100}}}}
 {"timestamp":"2026-05-06T14:02:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1800,"cached_input_tokens":500,"output_tokens":250,"reasoning_output_tokens":60,"total_tokens":2050}}}}
 {"timestamp":"2026-05-06T14:02:30.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1800,"cached_input_tokens":500,"output_tokens":250,"reasoning_output_tokens":60,"total_tokens":2050}}}}

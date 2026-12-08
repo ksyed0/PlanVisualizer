@@ -38,7 +38,7 @@ describe('codex usage adapter', () => {
     });
     it('emits one record per token_count turn, ignoring null info', () => {
       expect(recs).toHaveLength(3);
-      expect(recs.map((r) => r.model)).toEqual(['gpt-5-codex', 'gpt-5-codex', 'gpt-5.1-codex']);
+      expect(recs.map((r) => r.model)).toEqual(['gpt-5.3-codex', 'gpt-5.3-codex', 'gpt-5.1-codex']);
     });
     it('subtracts cached input from input; output is used as-is (reasoning not added)', () => {
       // turn 1: input 1000 incl. 400 cached; output 200 already includes 50 reasoning
@@ -186,7 +186,7 @@ describe('codex usage adapter', () => {
         sessionId: 'codex:codex-sess-normal',
         branch: 'feature/example',
         date: '2026-05-06',
-        model: 'gpt-5-codex',
+        model: 'gpt-5.3-codex',
       });
       expect(stats.sessions).toBe(1);
     });
@@ -258,7 +258,7 @@ describe('codex usage adapter', () => {
         type: 'session_meta',
         payload: { id, timestamp: ts, cwd: '/example/repo', git: { branch: 'feature/x' } },
       });
-    const ctx = JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-5-codex' } });
+    const ctx = JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-5.3-codex' } });
     const turn = (ts, total, last) =>
       JSON.stringify({
         timestamp: ts,
@@ -385,16 +385,20 @@ describe('codex usage adapter', () => {
       expect(enabledAdapters({ costs: { adapters: { codex: 'native' } } }).map((a) => a.name)).toContain('codex');
     });
 
-    it('prices as computed-unverified from the canonical buckets (cached input at the cacheRead rate)', async () => {
+    it('prices a real default-rates model as computed-unverified (cached input at the cacheRead rate)', async () => {
+      const rate = require('../../tools/lib/default-rates.json').models['gpt-5.3-codex'];
       const recs = await adapter.readSession(fx('rollout-normal.jsonl'), OPTS);
-      const modelRates = {
-        'gpt-5-codex': { provider: 'openai', input: 1, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.1, output: 10 },
-        'gpt-5.1-codex': { provider: 'openai', input: 1, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.1, output: 10 },
-      };
-      const rows = priceRecords(recs, { costs: { modelRates } }, { verified: false });
-      const first = rows.find((r) => r.model === 'gpt-5-codex');
+      const rows = priceRecords(recs, {}, { verified: false });
+      const first = rows.find((r) => r.model === 'gpt-5.3-codex');
       expect(first.source).toBe('computed-unverified');
-      expect(first.costUsd).toBeCloseTo((1100 * 1 + 1400 * 0.1 + 500 * 10) / 1e6, 10);
+      // turns 1+2: input 600+500, cacheRead 400+1000, output 200+300
+      expect(first.costUsd).toBeCloseTo((1100 * rate.input + 1400 * rate.cacheRead + 500 * rate.output) / 1e6, 10);
+    });
+
+    it('a model id missing from the rates table prices as fallback', async () => {
+      const recs = await adapter.readSession(fx('rollout-normal.jsonl'), OPTS);
+      const rows = priceRecords(recs, {}, { verified: false });
+      expect(rows.find((r) => r.model === 'gpt-5.1-codex').source).toBe('fallback');
     });
   });
 });
