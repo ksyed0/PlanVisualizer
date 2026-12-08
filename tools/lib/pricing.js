@@ -22,6 +22,7 @@ const DEFAULT_RATES = require('./default-rates.json');
 const TOKEN_KEYS = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'];
 const FALLBACK_DEFAULT_MODEL = 'claude-sonnet-4-6';
 const PER_MILLION = 1e6;
+const UNKNOWN_MODEL = 'unknown';
 
 // Least trusted first; the first match wins when several sources compete.
 const SOURCE_TRUST_ORDER = ['unmeasured', 'fallback', 'computed-approx', 'computed-unverified', 'computed'];
@@ -95,12 +96,19 @@ function loadRates(config) {
   };
 }
 
-function isValidTokenCount(n) {
-  return typeof n === 'number' && Number.isInteger(n) && n >= 0;
-}
-
-function tokensAreValid(tokens) {
-  return !!tokens && TOKEN_KEYS.every((k) => isValidTokenCount(tokens[k]));
+/**
+ * Round fractional counts to the nearest non-negative integer (some harnesses
+ * report floats); null when any bucket is negative, non-finite or not a number.
+ */
+function normalizeTokens(tokens) {
+  if (!tokens || typeof tokens !== 'object') return null;
+  const out = {};
+  for (const k of TOKEN_KEYS) {
+    const n = tokens[k];
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return null;
+    out[k] = Math.round(n);
+  }
+  return out;
 }
 
 function normalizeDate(date) {
@@ -146,9 +154,8 @@ function costOf(rate, tokens) {
 }
 
 function priceWith(rates, record, opts) {
-  if (!record || record.measured === false || !tokensAreValid(record.tokens)) {
-    return { costUsd: 0, source: 'unmeasured' };
-  }
+  const tokens = record && record.measured !== false ? normalizeTokens(record.tokens) : null;
+  if (!tokens) return { costUsd: 0, source: 'unmeasured' };
   const { models, defaultModel, serviceTierMultipliers } = rates;
   const sources = ['computed'];
 
@@ -160,9 +167,9 @@ function priceWith(rates, record, opts) {
   if (record.granularity === 'session') sources.push('computed-approx');
   if (opts && opts.verified === false) sources.push('computed-unverified');
 
-  const tier = selectTier(rate, record.tokens, record.granularity);
+  const tier = selectTier(rate, tokens, record.granularity);
   const multiplier = serviceTierMultipliers[record.serviceTier] ?? 1;
-  return { costUsd: costOf(tier, record.tokens) * multiplier, source: leastTrusted(sources) };
+  return { costUsd: costOf(tier, tokens) * multiplier, source: leastTrusted(sources), tokens };
 }
 
 /**
@@ -170,7 +177,8 @@ function priceWith(rates, record, opts) {
  * this single record's tokens. Returns unrounded USD.
  */
 function priceRecord(record, config, opts) {
-  return priceWith(loadRates(config), record, opts);
+  const { costUsd, source } = priceWith(loadRates(config), record, opts);
+  return { costUsd, source };
 }
 
 function round6(n) {
@@ -183,7 +191,9 @@ function priceRecords(records, config, opts) {
   const rows = new Map();
   for (const r of Array.isArray(records) ? records : []) {
     if (!isPlainObject(r)) continue;
-    const model = typeof r.model === 'string' ? r.model : rates.defaultModel;
+    // A record with no model is priced at the default model's RATES (see priceWith) but
+    // labelled honestly, so it cannot collide with a real default-model key.
+    const model = typeof r.model === 'string' ? r.model : UNKNOWN_MODEL;
     const key = JSON.stringify([r.sessionId, model]);
     let row = rows.get(key);
     if (!row) {
@@ -204,7 +214,7 @@ function priceRecords(records, config, opts) {
     row.costUsd += priced.costUsd;
     row.sources.push(priced.source);
     if (priced.source !== 'unmeasured') {
-      for (const k of TOKEN_KEYS) row.tokens[k] += r.tokens[k];
+      for (const k of TOKEN_KEYS) row.tokens[k] += priced.tokens[k];
     }
   }
   return [...rows.values()].map(({ sources, costUsd, ...row }) => ({

@@ -44,7 +44,7 @@ function todayUtc() {
 }
 
 function num(v) {
-  return Number.isFinite(v) && v > 0 ? v : 0;
+  return Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
 }
 
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s);
@@ -223,8 +223,6 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, sessionsDir, stats } 
         continue;
       }
     }
-    if (sinceDate && date < sinceDate) continue;
-
     if (!meta.cwd) {
       st.skippedNoCwd++;
       continue;
@@ -238,7 +236,9 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, sessionsDir, stats } 
       continue;
     }
 
-    eligible.push({ file, meta, date });
+    // Sessions older than sinceDate still seed the replay dedupe (never emitted), so a forked
+    // in-window session does not recount its parent's turns. Out-of-repo ones never seed.
+    eligible.push({ file, meta, date, preWindow: !!sinceDate && date < sinceDate });
   }
 
   // Deterministic order (earliest start first, file path as tiebreak) so the original
@@ -250,10 +250,12 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, sessionsDir, stats } 
     return a.file < b.file ? -1 : a.file > b.file ? 1 : 0;
   });
   const seen = { ids: new Set(), fps: new Set() };
-  for (const { file, meta, date } of eligible) {
-    st.sessions++;
+  for (const { file, meta, date, preWindow } of eligible) {
     const nativeId = meta.id || path.basename(file, '.jsonl');
-    records.push(...(await readSession(file, { sessionId: `pi:${nativeId}`, branch: meta.branch, date, seen })));
+    const recs = await readSession(file, { sessionId: `pi:${nativeId}`, branch: meta.branch, date, seen });
+    if (preWindow) continue; // seeded the dedupe only
+    st.sessions++;
+    records.push(...recs);
   }
   return records;
 }

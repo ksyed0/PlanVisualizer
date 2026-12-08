@@ -5033,14 +5033,15 @@ US-0274 (EPIC-0050): As a project maintainer, I want a single config-driven pric
 Description: Phase 1 (Plan Task 1). Creates tools/lib/pricing.js and tools/lib/default-rates.json; costs.modelRates in plan-visualizer.config.json overrides per model. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: High (P1)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: None
 Acceptance Criteria:
 
-- [ ] AC-1063: Cost for a record is computed only by `tools/lib/pricing.js` from `costs.modelRates` merged over `default-rates.json` (spec AC 2); per-request pricing covers input, 5m and 1h cache writes, cache reads and output.
-- [ ] AC-1064: Per-request long-context pricing (Anthropic, OpenAI >272K, Gemini >200K) has named boundary tests; a session of many small requests is never priced at the long-context rate (spec AC 3a).
-- [ ] AC-1065: Mixed-model sessions produce one aggregated row per (sessionId, model); unknown models are priced at `defaultModel` with `source: fallback`; unmeasured or invalid-token records return `$0` with `source: unmeasured` (spec AC 3a, 6).
-- [ ] AC-1066: `serviceTier` multipliers, `validFrom`/`validUntil` windows, and a missing `config.costs` key are each covered by a named test.
+- [x] AC-1063: Cost for a record is computed only by `tools/lib/pricing.js` from `costs.modelRates` merged over `default-rates.json` (spec AC 2); per-request pricing covers input, 5m and 1h cache writes, cache reads and output.
+- [x] AC-1064: Per-request long-context pricing (Anthropic, OpenAI >272K, Gemini >200K) has named boundary tests; a session of many small requests is never priced at the long-context rate (spec AC 3a).
+- [x] AC-1065: Mixed-model sessions produce one aggregated row per (sessionId, model); unknown models are priced at `defaultModel` with `source: fallback`; unmeasured or invalid-token records return `$0` with `source: unmeasured` (spec AC 3a, 6).
+- [x] AC-1066: `serviceTier` multipliers, `validFrom`/`validUntil` windows, and a missing `config.costs` key are each covered by a named test.
 
 Definition of Done:
 
@@ -5056,15 +5057,16 @@ US-0275 (EPIC-0050): As a project maintainer, I want the cost ledger to carry Mo
 Description: Phase 1 (Plan Tasks 2-3). Extends parse-cost-log.js, adds tools/lib/ledger-writer.js, migrates the AI_COST_LOG.md header to 11 columns and extends the cost-log lint with a one-line summary. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: High (P1)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0274 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1067: New ledger rows carry Model, Provider, Harness and Cost Source; legacy 7-column rows parse unchanged with the documented defaults (spec AC 1).
-- [ ] AC-1068: Dedupe keys on sessionId + model; two models for one session are both kept, and the greater-token row wins regardless of order; `sessions` counts distinct sessionIds (spec AC 3a).
-- [ ] AC-1069: Golden test: dashboard cost totals on the current ledger snapshot are unchanged by Phase 1 (spec AC 3b).
-- [ ] AC-1070: `appendRows` writes the 11-column header only into an empty file and appends via `O_APPEND`; appended rows survive prettier and parse back.
-- [ ] AC-1071: `plan:lint` reports fallback, unmeasured and unknown-model rows as one summary count, never per-row, and flags malformed row widths (spec AC 6).
+- [x] AC-1067: New ledger rows carry Model, Provider, Harness and Cost Source; legacy 7-column rows parse unchanged with the documented defaults (spec AC 1).
+- [x] AC-1068: Dedupe keys on sessionId + model; two models for one session are both kept, and the greater-token row wins regardless of order; `sessions` counts distinct sessionIds (spec AC 3a).
+- [x] AC-1069: Golden test: dashboard cost totals on the current ledger snapshot are unchanged by Phase 1 (spec AC 3b).
+- [x] AC-1070: `appendRows` writes the 11-column header only into an empty file and appends via `O_APPEND`; appended rows survive prettier and parse back.
+- [x] AC-1071: `plan:lint` reports fallback, unmeasured and unknown-model rows as one summary count, never per-row, and flags malformed row widths (spec AC 6).
 
 Definition of Done:
 
@@ -5080,15 +5082,16 @@ US-0276 (EPIC-0050): As a project maintainer, I want the Claude Code Stop hook t
 Description: Phase 1 (Plan Tasks 4-5). Adds the claude-code usage adapter, refactors tools/capture-cost.js into a thin wrapper over the pricing module and ledger writer, and removes the hardcoded RATES and TOKEN_RATES constants. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: High (P1)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0274, US-0275 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1072: The Claude Code adapter emits one record per unique-uuid assistant message carrying its own `message.model`, with 5m/1h cache-write mapping, and a missing model yields `model: null` priced as fallback (spec AC 3).
-- [ ] AC-1073: The `RATES` const no longer exists in `tools/capture-cost.js`, and `TOKEN_RATES` in `tools/generate-plan.js` is replaced by rates from `loadRates` (spec AC 2).
-- [ ] AC-1074: A sonnet-4-6-only session produces the same `Cost USD` as the previous hardcoded code (parity test), and a mixed-model session appends two correctly priced rows.
-- [ ] AC-1075: The hook reads exactly one transcript file per run (no directory scan); a missing transcript appends one unmeasured row that a later real capture supersedes.
-- [ ] AC-1076: Coverage remains >=80% and `plan:lint`, `check:ids`, lint and prettier are clean at the end of Phase 1 (spec AC 9).
+- [x] AC-1072: The Claude Code adapter emits one record per unique-uuid assistant message carrying its own `message.model`, with 5m/1h cache-write mapping, and a missing model yields `model: null` priced as fallback (spec AC 3).
+- [x] AC-1073: The `RATES` const no longer exists in `tools/capture-cost.js`, and `TOKEN_RATES` in `tools/generate-plan.js` is replaced by rates from `loadRates` (spec AC 2).
+- [x] AC-1074: A sonnet-4-6-only session produces the same `Cost USD` as the previous hardcoded code (parity test), and a mixed-model session appends two correctly priced rows.
+- [x] AC-1075: The hook reads exactly one transcript file per run (no directory scan); a missing transcript appends one unmeasured row that a later real capture supersedes.
+- [x] AC-1076: Coverage remains >=80% and `plan:lint`, `check:ids`, lint and prettier are clean at the end of Phase 1 (spec AC 9).
 
 Definition of Done:
 
@@ -5104,13 +5107,14 @@ US-0277 (EPIC-0050): As a project maintainer, I want cost rolled up by model and
 Description: Phase 2 (Plan Task 6). Adds rollupCostByModel, rollupCostByHarness, tokenMix and effectiveCostMultiplier to tools/lib/compute-costs.js. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Medium (P2)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0275 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1077: `rollupCostByModel` and `rollupCostByHarness` return cost, tokens, distinct sessions, cache-hit ratio and state flags (unverified, fallback, unmeasured, approximate, legacy) sorted by cost (spec AC 7).
-- [ ] AC-1078: `effectiveCostMultiplier` is mix-weighted across input, cache-read and output rates and scaled by the tokenizer factor; a test proves it differs from an input-rate-only ratio (spec AC 7).
-- [ ] AC-1079: `tokenMix` uses the trailing 30 days and falls back to the documented default mix when no rows exist; legacy rows roll up under `unknown (legacy)` with the legacy flag.
+- [x] AC-1077: `rollupCostByModel` and `rollupCostByHarness` return cost, tokens, distinct sessions, cache-hit ratio and state flags (unverified, fallback, unmeasured, approximate, legacy) sorted by cost (spec AC 7).
+- [x] AC-1078: `effectiveCostMultiplier` is mix-weighted across input, cache-read and output rates and scaled by the tokenizer factor; a test proves it differs from an input-rate-only ratio (spec AC 7).
+- [x] AC-1079: `tokenMix` uses the trailing 30 days and falls back to the documented default mix when no rows exist; legacy rows roll up under `unknown (legacy)` with the legacy flag.
 
 Definition of Done:
 
@@ -5126,14 +5130,15 @@ US-0278 (EPIC-0050): As a project maintainer, I want a cost-by-model table with 
 Description: Phase 2 (Plan Task 7). Adds renderCostByModelTable to tools/lib/render-tabs.js. Drift badge for harness-reported cost is deferred to US-0281 for harnesses that carry reportedCostUsd. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Medium (P2)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0277 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1080: The Costs tab shows cost by model and by harness with a tokenizer column and the mix-weighted multiplier, with its basis stated in a caption (spec AC 7).
-- [ ] AC-1081: Unmeasured, fallback-priced, approximate (session-granularity), unverified and legacy rows each render a visible badge; an unmeasured row never shows `$0.00` (spec AC 4a, 6).
-- [ ] AC-1082: Harness-reported cost never overrides computed cost; the `costs.driftTolerance` config key exists with its default (0.15). The drift badge itself is delivered in US-0281 (spec AC 4b).
-- [ ] AC-1083: The empty state renders cleanly and existing Costs-tab tiles are unchanged.
+- [x] AC-1080: The Costs tab shows cost by model and by harness with a tokenizer column and the mix-weighted multiplier, with its basis stated in a caption (spec AC 7).
+- [x] AC-1081: Unmeasured, fallback-priced, approximate (session-granularity), unverified and legacy rows each render a visible badge; an unmeasured row never shows `$0.00` (spec AC 4a, 6).
+- [x] AC-1082: Harness-reported cost never overrides computed cost; the `costs.driftTolerance` config key exists with its default (0.15). The drift badge itself is delivered in US-0281 (spec AC 4b).
+- [x] AC-1083: The empty state renders cleanly and existing Costs-tab tiles are unchanged.
 
 Definition of Done:
 
@@ -5149,14 +5154,15 @@ US-0279 (EPIC-0050): As a project maintainer, I want an adapter registry, repo f
 Description: Phase 3 (Plan Tasks 8-9). Adds tools/lib/usage-adapters/index.js, repo-filter.js, Antigravity and Warp stubs, and tools/pv-cost-record.js. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Medium (P2)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0276 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1084: `enabledAdapters(config)` honours `costs.adapters` (native|otlp|off) with exactly one source per harness; default is claude-code native and everything else off.
-- [ ] AC-1085: The repo filter excludes other-repo and name-prefix-sibling directories, includes the repo root and linked worktrees, and skips (and counts) sessions with an unknown branch (spec AC 3a).
-- [ ] AC-1086: Stub adapters for Antigravity and Warp exist and fail with a clear message pointing at `npm run cost:record` (spec AC 4).
-- [ ] AC-1087: `cost:record` writes a valid priced row for an arbitrary harness/model, defaults branch from git HEAD, and exits non-zero with usage text when a required flag is missing (spec AC 5).
+- [x] AC-1084: `enabledAdapters(config)` honours `costs.adapters` (native|otlp|off) with exactly one source per harness; default is claude-code native and everything else off.
+- [x] AC-1085: The repo filter excludes other-repo and name-prefix-sibling directories, includes the repo root and linked worktrees, and skips (and counts) sessions with an unknown branch (spec AC 3a).
+- [x] AC-1086: Stub adapters for Antigravity and Warp exist and fail with a clear message pointing at `npm run cost:record` (spec AC 4).
+- [x] AC-1087: `cost:record` writes a valid priced row for an arbitrary harness/model, defaults branch from git HEAD, and exits non-zero with usage text when a required flag is missing (spec AC 5).
 
 Definition of Done:
 
@@ -5172,15 +5178,16 @@ US-0280 (EPIC-0050): As a project maintainer, I want a cost:ingest command, cost
 Description: Phase 3 (Plan Task 10). Adds tools/ingest-usage.js, migrate-config support, the optional costs.autoIngest hook in generate-plan.js, docs/COST_CAPTURE.md, and a Session Close Checklist step. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Medium (P2)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0279 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1088: `cost:ingest` is idempotent: re-running appends nothing, and a row is appended only when its (session, model) totals exceed the ledger winner.
-- [ ] AC-1089: An adapter failure never fails `generate-plan.js` or other adapters; errors are collected into warnings and `costs.autoIngest` defaults to false (spec AC 8).
-- [ ] AC-1090: `docs/COST_CAPTURE.md` lists every adapter with its verification status, config examples, hook snippets and how to contribute an adapter (spec AC 4a).
-- [ ] AC-1091: `tools/migrate-config.js` adds empty `costs.adapters` and `costs.modelRates` blocks without altering existing keys, and `MIGRATION_LOG.md` records the change.
-- [ ] AC-1092: Coverage remains >=80% and `plan:lint`, `check:ids`, lint and prettier are clean (spec AC 9).
+- [x] AC-1088: `cost:ingest` is idempotent: re-running appends nothing, and a row is appended only when its (session, model) totals exceed the ledger winner.
+- [x] AC-1089: An adapter failure never fails `generate-plan.js` or other adapters; errors are collected into warnings and `costs.autoIngest` defaults to false (spec AC 8).
+- [x] AC-1090: `docs/COST_CAPTURE.md` lists every adapter with its verification status, config examples, hook snippets and how to contribute an adapter (spec AC 4a).
+- [x] AC-1091: `tools/migrate-config.js` adds empty `costs.adapters` and `costs.modelRates` blocks without altering existing keys, and `MIGRATION_LOG.md` records the change.
+- [x] AC-1092: Coverage remains >=80% and `plan:lint`, `check:ids`, lint and prettier are clean (spec AC 9).
 
 Definition of Done:
 
@@ -5196,15 +5203,15 @@ US-0281 (EPIC-0050): As a developer using Pi, I want a Pi usage adapter so that 
 Description: Phase 4+ (Plan Task 11, build first). Source: ~/.pi/agent/sessions/**/*.jsonl (override $PI_CODING_AGENT_DIR); per-message usage plus cost.total mapped to reportedCostUsd. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md. Also adds the reported-cost drift badge deferred from US-0278 (needs reportedCostUsd carried by the ledger or adapter).
 Priority: Medium (P2)
 Estimate: M
-Status: Planned
+Status: Done
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1093: The Pi adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1094: The Pi adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1094: The Pi adapter ships with `verified: false`, is off by default in `costs.adapters`, and its per-request rows carry `Cost Source = computed-unverified` (spec §2/§3).
 - [x] AC-1095: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Pi adapter (spec AC 3a, 6).
 - [x] AC-1096: Branched sessions that repeat turns are deduped by a fingerprint of timestamp and token counts, and compaction-summary usage is counted.
-- [ ] AC-1119: A reported-vs-computed difference above `costs.driftTolerance` shows a drift badge on the Costs tab (spec AC 4b).
+- [x] AC-1119: A reported-vs-computed difference above `costs.driftTolerance` shows a drift badge on the Costs tab (spec AC 4b).
 
 Definition of Done:
 
@@ -5220,12 +5227,13 @@ US-0282 (EPIC-0050): As a developer using Codex, I want a Codex usage adapter so
 Description: Phase 4+ (Plan Task 12). Source: $CODEX_HOME or ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl token_count events. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Low (P3)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1097: The Codex adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1098: The Codex adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1098: The Codex adapter ships with `verified: false`, is off by default in `costs.adapters`, and its per-request rows carry `Cost Source = computed-unverified` (spec §2/§3).
 - [x] AC-1099: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Codex adapter (spec AC 3a, 6).
 - [x] AC-1100: Cached input is subtracted from input, `output_tokens` is used as-is (reasoning not added again), cumulative vs last token usage never double counts, and replayed events in a forked session are skipped.
 
@@ -5243,12 +5251,13 @@ US-0283 (EPIC-0050): As a developer using OpenCode, I want an OpenCode usage ada
 Description: Phase 4+ (Plan Task 13). Source: message JSON layout (required) and opencode.db via the sqlite3 CLI if present (best-effort). Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Low (P3)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1101: The OpenCode adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1102: The OpenCode adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1102: The OpenCode adapter ships with `verified: false`, is off by default in `costs.adapters`, and its per-request rows carry `Cost Source = computed-unverified` (spec §2/§3).
 - [x] AC-1103: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the OpenCode adapter (spec AC 3a, 6).
 - [x] AC-1104: `cost: 0` leaves `reportedCostUsd` null, `tokens.cache.{read,write}` map correctly, and a missing sqlite3 binary warns and skips without failing.
 
@@ -5266,12 +5275,13 @@ US-0284 (EPIC-0050): As a developer using Grok Build, I want a Grok Build usage 
 Description: Phase 4+ (Plan Task 14). Source: `grok usage <id>` JSON when the binary is on PATH, else ~/.grok/sessions/**/signals.json. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Low (P3)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1105: The Grok Build adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1106: The Grok Build adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because `signals.json` records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1106: The Grok Build adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because `signals.json` records are session-granularity (spec §2/§3; `computed-approx` outranks `computed-unverified` in the trust order, so the adapter's `verified: false` is shown in the harness matrix in `docs/COST_CAPTURE.md`, not as a per-row flag).
 - [x] AC-1107: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Grok Build adapter (spec AC 3a, 6).
 - [x] AC-1108: Inherited history on resume/fork is not double counted, a session killed mid-turn counts completed turns only, and `signals.json` emits `granularity: session`.
 
@@ -5289,12 +5299,13 @@ US-0285 (EPIC-0050): As a developer using Factory Droid, I want a Factory Droid 
 Description: Phase 4+ (Plan Task 15). Source: ~/.factory/sessions/<uuid>.settings.json running totals; all records are session granularity. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Low (P3)
 Estimate: S
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1109: The Factory Droid adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1110: The Factory Droid adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because `settings.json` records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1110: The Factory Droid adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because `settings.json` records are session-granularity (spec §2/§3; `computed-approx` outranks `computed-unverified` in the trust order, so the adapter's `verified: false` is shown in the harness matrix in `docs/COST_CAPTURE.md`, not as a per-row flag).
 - [x] AC-1111: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the Factory Droid adapter (spec AC 3a, 6); Factory has no turns, so the same-session-in-two-files and fork-subtraction tests stand in for duplicated-turn dedupe.
 - [x] AC-1112: All records carry `granularity: session` (so `computed-approx`) and `reportedCostUsd` stays null because Factory credits are not USD.
 
@@ -5312,12 +5323,13 @@ US-0286 (EPIC-0050): As a developer using an OTLP-emitting harness, I want an OT
 Description: Phase 4+ (Plan Task 16). Source: OTLP/JSON-lines export with mapping profiles for claude-code, codex, grok-build, gemini-cli and factory; gemini-cli.js is a thin wrapper. Spec: docs/superpowers/specs/2026-12-04-enh-0007-multi-harness-cost-design.md. Plan: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md.
 Priority: Low (P3)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
 - [x] AC-1113: The OTLP-file adapter passes its contract tests against its synthetic fixture and produces correct canonical usage records and ledger rows (spec AC 3); the fixture proves only that the adapter matches the documented format, not the real one.
-- [x] AC-1114: The OTLP-file adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; the unverified flag is still set).
+- [x] AC-1114: The OTLP-file adapter ships with `verified: false`, is off by default in `costs.adapters`, and its rows carry `Cost Source = computed-approx` because OTLP records are session-granularity (spec §2/§3; `computed-approx` outranks `computed-unverified` in the trust order, so the adapter's `verified: false` is shown in the harness matrix in `docs/COST_CAPTURE.md`, not as a per-row flag).
 - [x] AC-1115: Repo-filter exclusion, unknown-branch skip, duplicated-turn dedupe and missing-file (`measured: false`) cases each have a named test for the OTLP-file adapter (spec AC 3a, 6).
 - [x] AC-1116: Cumulative vs delta temporality is handled explicitly, Gemini thinking tokens are added to output, and `costs.adapters` rejects enabling both `native` and `otlp` for one harness.
 

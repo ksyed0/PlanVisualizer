@@ -1075,6 +1075,19 @@ describe('renderCostByModelTable (US-0278)', () => {
     flags: { ...noFlags, ...(o && o.flags) },
   });
 
+  it('renders a drift badge with a tooltip only for a drifted row (AC-1119)', () => {
+    const drift = { computedUsd: 1.5, reportedUsd: 1, drifted: true, sessions: 2, relDiff: 0.5 };
+    const html = renderCostByModelTable([row({ drift })], basis);
+    expect(html).toContain('data-flag="drift"');
+    expect(html).toMatch(/title="[^"]*computed \$1\.50[^"]*reported \$1\.00/);
+  });
+
+  it('renders no drift badge when within tolerance, absent, or for rows without reported values', () => {
+    const ok = { computedUsd: 1, reportedUsd: 1, drifted: false, sessions: 1, relDiff: 0 };
+    expect(renderCostByModelTable([row({ drift: ok })], basis)).not.toContain('data-flag="drift"');
+    expect(renderCostByModelTable([row()], basis)).not.toContain('drift');
+  });
+
   it('renders empty state when there are no rows', () => {
     expect(renderCostByModelTable([], basis)).toContain('No per-model cost data');
     expect(renderCostByModelTable(undefined, basis)).toContain('No per-model cost data');

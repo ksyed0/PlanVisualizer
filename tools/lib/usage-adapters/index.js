@@ -40,31 +40,12 @@ const DEFAULT_MODES = { 'claude-code': 'native' };
  * @returns {{adapters: object[], warnings: string[]}}
  */
 function resolveAdapters(config) {
-  const user = (config && config.costs && config.costs.adapters) || {};
   const adapters = [];
   const warnings = [];
   for (const adapter of ADAPTERS) {
     const name = adapter.name;
-    const configured = Object.prototype.hasOwnProperty.call(user, name) ? user[name] : DEFAULT_MODES[name];
-    const parts = (
-      Array.isArray(configured) ? configured : typeof configured === 'string' ? configured.split(/[\s,+|]+/) : []
-    )
-      .filter((x) => typeof x === 'string' && x)
-      .map((x) => x.trim().toLowerCase());
-    const multi = Array.isArray(configured) || parts.length > 1;
-    if (multi) {
-      if (parts.includes('native') && parts.includes('otlp')) {
-        warnings.push(
-          `${name}: costs.adapters enables both native and otlp; exactly one source per harness is allowed, so none is enabled`,
-        );
-      } else warnings.push(`${name}: invalid costs.adapters value ${JSON.stringify(configured)}; treated as off`);
-      continue; // any multi-valued form is invalid -> off
-    }
-    const norm = typeof configured === 'string' ? configured.trim().toLowerCase() : configured;
-    const mode = MODES.includes(norm) ? norm : 'off';
-    if (configured !== undefined && configured !== null && mode === 'off' && norm !== 'off') {
-      warnings.push(`${name}: invalid costs.adapters value ${JSON.stringify(configured)}; treated as off`);
-    }
+    const { mode, warning } = modeFor(config, name);
+    if (warning) warnings.push(warning);
     if (mode === 'native') {
       if (adapter.source === 'otlp') warnings.push(`${name}: has no native adapter (OTLP only); set it to "otlp"`);
       else adapters.push(adapter);
@@ -77,9 +58,39 @@ function resolveAdapters(config) {
   return { adapters, warnings };
 }
 
+/**
+ * The single normalisation of `costs.adapters[name]` (shared by resolveAdapters and
+ * the Claude Code Stop hook). A multi-valued or unknown value is `off`.
+ * @returns {{mode: 'native'|'otlp'|'off', warning?: string}}
+ */
+function modeFor(config, name) {
+  const user = (config && config.costs && config.costs.adapters) || {};
+  const configured = Object.prototype.hasOwnProperty.call(user, name) ? user[name] : DEFAULT_MODES[name];
+  const parts = (
+    Array.isArray(configured) ? configured : typeof configured === 'string' ? configured.split(/[\s,+|]+/) : []
+  )
+    .filter((x) => typeof x === 'string' && x)
+    .map((x) => x.trim().toLowerCase());
+  if (Array.isArray(configured) || parts.length > 1) {
+    return {
+      mode: 'off',
+      warning:
+        parts.includes('native') && parts.includes('otlp')
+          ? `${name}: costs.adapters enables both native and otlp; exactly one source per harness is allowed, so none is enabled`
+          : `${name}: invalid costs.adapters value ${JSON.stringify(configured)}; treated as off`,
+    };
+  }
+  const norm = typeof configured === 'string' ? configured.trim().toLowerCase() : configured;
+  const mode = MODES.includes(norm) ? norm : 'off';
+  if (configured !== undefined && configured !== null && mode === 'off' && norm !== 'off') {
+    return { mode, warning: `${name}: invalid costs.adapters value ${JSON.stringify(configured)}; treated as off` };
+  }
+  return { mode };
+}
+
 /** @returns {object[]} adapters to read (see resolveAdapters for the rules and warnings) */
 function enabledAdapters(config) {
   return resolveAdapters(config).adapters;
 }
 
-module.exports = { ADAPTERS, enabledAdapters, resolveAdapters };
+module.exports = { ADAPTERS, enabledAdapters, resolveAdapters, modeFor };

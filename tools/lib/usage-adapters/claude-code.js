@@ -6,8 +6,13 @@
  * Emits one UsageRecord per unique assistant message, each carrying its own
  * `message.model`, so a session that switches models (or runs subagents on a
  * different model) is priced per model downstream. Parsing rules are those of
- * the former capture-cost.js sumTokensFromTranscript: dedupe by entry `uuid`,
- * skip entries without `output_tokens` (streaming partials).
+ * the former capture-cost.js sumTokensFromTranscript (skip entries without
+ * `output_tokens`, i.e. streaming partials), except dedupe: one API response can
+ * be split across several transcript entries (different `uuid`, same
+ * `message.id` / `requestId`) that each repeat the same cumulative `usage`, so
+ * entries are deduped by `message.id`, falling back to `requestId`, then to
+ * `uuid`, keeping the entry with the greatest `output_tokens` (final streamed
+ * usage). Ledger rows written before this rule are not restated.
  */
 
 const fs = require('fs');
@@ -49,6 +54,18 @@ function toTokens(usage) {
   };
 }
 
+const idOf = (v) => (typeof v === 'string' && v ? v : null);
+
+/** Dedupe key: `message.id`, else `requestId`, else `uuid` (null when none exists). */
+function dedupeKey(d) {
+  const mid = idOf(d.message && d.message.id);
+  if (mid) return `m:${mid}`;
+  const rid = idOf(d.requestId);
+  if (rid) return `r:${rid}`;
+  const uid = idOf(d.uuid);
+  return uid ? `u:${uid}` : null;
+}
+
 /**
  * Read one transcript. A missing or unreadable file yields a single
  * `measured: false` record so pricing reports the session as unmeasured.
@@ -78,7 +95,7 @@ async function readSession(transcriptPath, { sessionId, branch = null, date } = 
   if (!transcriptPath || !fs.existsSync(transcriptPath)) return unmeasured();
 
   const records = [];
-  const seen = new Set();
+  const indexByKey = new Map(); // dedupe key -> index in records
   try {
     const rl = readline.createInterface({ input: fs.createReadStream(transcriptPath), crlfDelay: Infinity });
     for await (const line of rl) {
@@ -90,19 +107,29 @@ async function readSession(transcriptPath, { sessionId, branch = null, date } = 
       }
       if (!d || d.type !== 'assistant') continue;
 
-      if (d.uuid && seen.has(d.uuid)) continue;
-      if (d.uuid) seen.add(d.uuid);
-
       const usage = d.message && d.message.usage;
       if (!usage || !usage.output_tokens) continue; // streaming partial
 
       const model = d.message.model;
-      records.push({
+      const record = {
         ...base,
         model: typeof model === 'string' && model ? model : null,
         tokens: toTokens(usage),
         measured: true,
-      });
+      };
+
+      const key = dedupeKey(d);
+      if (key === null) {
+        records.push(record);
+        continue;
+      }
+      const at = indexByKey.get(key);
+      if (at === undefined) {
+        indexByKey.set(key, records.length);
+        records.push(record);
+      } else if (record.tokens.output > records[at].tokens.output) {
+        records[at] = record; // later, more complete usage for the same response
+      }
     }
   } catch {
     return unmeasured();

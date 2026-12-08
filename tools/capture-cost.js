@@ -17,6 +17,8 @@ const { execSync } = require('child_process');
 const claudeCode = require('./lib/usage-adapters/claude-code');
 const { priceRecords } = require('./lib/pricing');
 const { appendRows } = require('./lib/ledger-writer');
+const { parseCostLog } = require('./lib/parse-cost-log');
+const { modeFor } = require('./lib/usage-adapters');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -35,10 +37,19 @@ function loadConfig() {
   }
 }
 
+function sessionHasRow(logPath, sessionId) {
+  try {
+    return parseCostLog(fs.readFileSync(logPath, 'utf8')).some((r) => r.sessionId === sessionId);
+  } catch {
+    return false; // no ledger yet
+  }
+}
+
 /**
  * Read one transcript, price it per model, and append one ledger row per
  * (session, model). Reads exactly the one transcript file (no directory scan).
- * A missing or usage-free transcript appends a single unmeasured $0 row.
+ * A missing or usage-free transcript appends a single unmeasured $0 row, but only
+ * when the session has no row yet (an unmeasured row never sits beside real data).
  * @returns {Promise<object[]>} the appended AggregatedRow[]
  */
 async function captureSession({
@@ -50,8 +61,18 @@ async function captureSession({
   date,
   format = true,
 }) {
+  // One source per harness: OTLP is the configured Claude Code source, so the hook must not also count it.
+  if (modeFor(config, 'claude-code').mode === 'otlp') {
+    process.stderr.write(
+      '[capture-cost] costs.adapters["claude-code"] is "otlp": Stop hook capture skipped (cost:ingest reads OTLP instead)\n',
+    );
+    return [];
+  }
   const day = date || new Date().toISOString().slice(0, 10);
   let records = await claudeCode.readSession(transcriptPath || '', { sessionId, branch, date: day });
+  // Nothing measured (missing/usage-free transcript): an unmeasured placeholder is
+  // only the first word on a session, never beside an existing row.
+  if (!records.some((r) => r.measured !== false) && sessionHasRow(logPath, sessionId)) return [];
   if (records.length === 0) {
     records = [
       {
@@ -120,7 +141,7 @@ async function main() {
 
   const rows = await captureSession({ transcriptPath, sessionId, branch, config, logPath });
 
-  if (!transcriptPath || rows.every((r) => r.source === 'unmeasured')) {
+  if (rows.length > 0 && (!transcriptPath || rows.every((r) => r.source === 'unmeasured'))) {
     process.stderr.write(
       `[capture-cost] Warning: No usable transcript for session ${sessionId}; recorded an unmeasured row\n`,
     );

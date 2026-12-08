@@ -300,6 +300,23 @@ describe('deduplicateSessions: (session, model) key (US-0275)', () => {
     expect(deduplicateSessions(parse(bad, good))[0].costSource).toBe('computed');
   });
 
+  it('an unmeasured row is superseded by a measured new-format row under ANY model', () => {
+    const un = row11('s1', 'unknown', 0, 0, 0, 0, 'unmeasured');
+    const real = row11('s1', 'claude-opus-4-7', 10, 5, 1, 0.5);
+    for (const rows of [parse(un, real), parse(real, un)]) {
+      const out = deduplicateSessions(rows);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({ model: 'claude-opus-4-7', costSource: 'computed' });
+    }
+  });
+
+  it('an unmeasured row of another session is untouched by a measured row elsewhere', () => {
+    const out = deduplicateSessions(
+      parse(row11('s1', 'unknown', 0, 0, 0, 0, 'unmeasured'), row11('s2', 'm', 1, 1, 1, 0.1)),
+    );
+    expect(out).toHaveLength(2);
+  });
+
   it('an unmeasured row stands when nothing measured exists', () => {
     const out = deduplicateSessions(parse(row11('s1', 'm', 0, 0, 0, 0, 'unmeasured')));
     expect(out).toHaveLength(1);

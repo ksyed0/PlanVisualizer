@@ -343,6 +343,49 @@ function rollupCostByHarness(rows) {
   return rollupBy(rows, 'harness');
 }
 
+const DEFAULT_DRIFT_TOLERANCE = 0.15;
+const DRIFT_MIN_ABS_USD = 0.05;
+
+/**
+ * Per-model drift of computed ledger cost vs harness-reported cost (US-0281, AC-1119).
+ * Compares, over deduplicated non-malformed rows whose "<sessionId>|<model>" appears in
+ * `reported`, the sum of computed cost with the sum of reported cost. `drifted` requires
+ * BOTH |computed - reported| / reported > tolerance (Infinity when reported is 0 and
+ * computed > 0) AND an absolute difference > minAbsUsd. Models with no reported
+ * session get no entry.
+ * @returns {Map<string,{computedUsd:number,reportedUsd:number,sessions:number,relDiff:number|null,drifted:boolean}>}
+ */
+function computeDrift(rows, reported, { tolerance = DEFAULT_DRIFT_TOLERANCE, minAbsUsd = DRIFT_MIN_ABS_USD } = {}) {
+  const out = new Map();
+  if (!reported || typeof reported !== 'object') return out;
+  const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : DEFAULT_DRIFT_TOLERANCE;
+  const usable = (rows || []).filter((r) => r && !r.malformed);
+  for (const row of deduplicateSessions(usable)) {
+    const entry = reported[`${row.sessionId}|${row.model}`];
+    if (!entry || !Number.isFinite(entry.reportedCostUsd)) continue;
+    const cur = out.get(row.model) || { computedUsd: 0, reportedUsd: 0, sessions: 0 };
+    cur.computedUsd += row.costUsd || 0;
+    cur.reportedUsd += entry.reportedCostUsd;
+    cur.sessions += 1;
+    out.set(row.model, cur);
+  }
+  for (const [model, d] of out) {
+    const computedUsd = _r6(d.computedUsd);
+    const reportedUsd = _r6(d.reportedUsd);
+    const abs = Math.abs(computedUsd - reportedUsd);
+    const rel = reportedUsd > 0 ? abs / reportedUsd : computedUsd > 0 ? Infinity : 0;
+    const relDiff = Number.isFinite(rel) ? _r6(rel) : rel; // _r6 keeps float noise at exactly the tolerance from flagging
+    out.set(model, {
+      computedUsd,
+      reportedUsd,
+      sessions: d.sessions,
+      relDiff: Number.isFinite(relDiff) ? relDiff : null,
+      drifted: relDiff > tol && abs > minAbsUsd,
+    });
+  }
+  return out;
+}
+
 // Used when there is no measured token activity in the window.
 const DEFAULT_TOKEN_MIX = Object.freeze({ input: 0.03, cacheRead: 0.8, output: 0.17 });
 // Relative tokens-per-text of each tokenizer family (claude-4 is the reference).
@@ -443,6 +486,8 @@ module.exports = {
   computeCacheHitSeries,
   rollupCostByModel,
   rollupCostByHarness,
+  computeDrift,
+  DEFAULT_DRIFT_TOLERANCE,
   tokenMix,
   tokenMixWithSource,
   effectiveCostMultiplier,

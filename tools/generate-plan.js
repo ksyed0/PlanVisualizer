@@ -32,6 +32,7 @@ const { detectAtRisk } = require('./lib/detect-at-risk');
 const { computeAllRisk } = require('./lib/compute-risk');
 const { saveSnapshot, loadSnapshots, dedupeSnapshots, extractTrends, velocityByWeek } = require('./lib/snapshot');
 const { buildModelCost } = require('./lib/model-cost');
+const { loadReported, DEFAULT_REPORTED_PATH } = require('./lib/reported-cost');
 const { computeBudgetMetrics, generateBudgetCSV } = require('./lib/budget');
 const { renderHtml } = require('./lib/render-html');
 const { backfillHistory, calculateAvgTokensPerEstimate, estimateStoryCost } = require('./lib/historical-sim');
@@ -105,10 +106,12 @@ function loadConfig() {
         hourlyRate: raw.costs?.hourlyRate ?? DEFAULTS.costs.hourlyRate,
         defaultModel: raw.costs?.defaultModel,
         modelRates: raw.costs?.modelRates,
+        serviceTierMultipliers: raw.costs?.serviceTierMultipliers,
         adapters: raw.costs?.adapters,
         autoIngest: raw.costs?.autoIngest ?? false,
         driftTolerance: raw.costs?.driftTolerance ?? 0.15,
         ingestSinceDays: raw.costs?.ingestSinceDays,
+        reportedPath: raw.costs?.reportedPath,
         tshirtHours: {
           ...DEFAULTS.costs.tshirtHours,
           ...raw.costs?.tshirtHours,
@@ -392,7 +395,8 @@ async function main() {
   // ENH-0005: cache-hit-ratio trend for the Costs tab tile.
   const cacheHit = computeCacheHitSeries(costRows);
 
-  const modelCost = buildModelCost(costRows, config);
+  const reportedCost = loadReported(path.join(ROOT, config.costs.reportedPath || DEFAULT_REPORTED_PATH));
+  const modelCost = buildModelCost(costRows, config, new Date(), reportedCost);
 
   const data = {
     epics,

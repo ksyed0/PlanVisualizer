@@ -124,7 +124,9 @@ function totalTokens(row) {
 // Legacy/estimated rows are dropped for any session that also has a MEASURED
 // new-format row, because those rows are cumulative over the whole transcript
 // and subsume the legacy snapshot. Unmeasured new rows carry no usage, so they
-// never displace a legacy row.
+// never displace a legacy row. An unmeasured row is also dropped when the same
+// session has ANY measured new-format row under any model (a later real capture
+// supersedes the placeholder even when the model id differs).
 function deduplicateSessions(rows) {
   const hasNewRows = new Set();
   for (const row of rows) {
@@ -133,6 +135,7 @@ function deduplicateSessions(rows) {
   const winners = new Map();
   for (const row of rows) {
     if (SNAPSHOT_SOURCES.has(row.costSource) && hasNewRows.has(row.sessionId)) continue;
+    if (row.costSource === 'unmeasured' && hasNewRows.has(row.sessionId)) continue;
     const key = `${row.sessionId}\u0000${row.model}`;
     const cur = winners.get(key);
     if (!cur) {

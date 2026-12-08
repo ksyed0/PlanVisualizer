@@ -17,7 +17,8 @@
     "modelRates": {},
     "autoIngest": false,
     "driftTolerance": 0.15,
-    "ingestSinceDays": 30
+    "ingestSinceDays": 30,
+    "reportedPath": "docs/.cost-reported.json"
   },
   "github": {
     "enabled": false,

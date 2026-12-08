@@ -25,19 +25,45 @@ const HEADER =
   '| Date | Session ID | Branch | Input Tokens | Output Tokens | Cache Read Tokens | Cost USD | Model | Provider | Harness | Cost Source |\n' +
   '|---|---|---|---|---|---|---|---|---|---|---|\n';
 
-/** Format one AggregatedRow as an 11-column ledger row. */
 const cell = (v) =>
-  String(v)
+  String(v ?? '')
     .replace(/[\r\n]+/g, ' ')
     .replace(/\|/g, '/')
     .trim();
 
+/**
+ * A Session ID cell the parser (`\S+`) can read back: whitespace, control
+ * characters (incl. U+2028/2029) and pipes collapse to `_`; never empty.
+ */
+function safeSessionId(id) {
+  const s = String(id ?? '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\s\u0000-\u001f\u007f-\u009f\u2028\u2029|]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return s || 'unknown-session';
+}
+
+/** A Date cell must be a real YYYY-MM-DD; anything else becomes today (UTC). */
+function safeDate(d) {
+  const s = String(d ?? '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const t = new Date(`${s}T00:00:00Z`);
+    if (!Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === s) return s;
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+const nonEmpty = (v) => cell(v) || 'unknown';
+const count = (n) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
+
+/** Format one AggregatedRow as an 11-column ledger row that always parses back. */
 function formatRow(row) {
   const t = row.tokens;
-  const input = t.input + t.cacheWrite5m + t.cacheWrite1h;
+  const input = count(t.input) + count(t.cacheWrite5m) + count(t.cacheWrite1h);
+  const cost = Number.isFinite(row.costUsd) ? row.costUsd : 0;
   return (
-    `| ${cell(row.date)} | ${cell(row.sessionId)} | ${cell(row.branch)} | ${input} | ${t.output} | ${t.cacheRead} | ` +
-    `${row.costUsd.toFixed(4)} | ${cell(row.model)} | ${cell(row.provider)} | ${cell(row.harness)} | ${cell(row.source)} |`
+    `| ${safeDate(row.date)} | ${safeSessionId(row.sessionId)} | ${nonEmpty(row.branch)} | ${input} | ${count(t.output)} | ${count(t.cacheRead)} | ` +
+    `${cost.toFixed(4)} | ${nonEmpty(row.model)} | ${nonEmpty(row.provider)} | ${nonEmpty(row.harness)} | ${nonEmpty(row.source)} |`
   );
 }
 
@@ -66,4 +92,4 @@ function appendRows(logPath, rows, { format = true } = {}) {
   }
 }
 
-module.exports = { HEADER, formatRow, appendRows };
+module.exports = { HEADER, formatRow, appendRows, safeSessionId };

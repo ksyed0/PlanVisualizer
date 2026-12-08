@@ -20,9 +20,18 @@ into the ledger from each harness.
 | Gemini CLI                        | `cost:ingest` (opt-in `gemini-cli: "otlp"`)                                                                  | Unverified (synthetic fixtures only; off by default). OTLP only (no native adapter): `gen_ai.client.token.usage` with `gen_ai.token.type` input/output/thought/cache, session id from `session.id`, model from `gen_ai.request.model` (all assumed). Cached tokens are subtracted from input (spec rule) and thinking tokens are added to output. Session-level, `computed-approx`. Needs `cwd` and `git.branch` attributes on the export or sessions are skipped.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Any OTLP-file exporter            | `cost:ingest` (opt-in `<harness>: "otlp"` for `claude-code`, `codex`, `grok-build`, `gemini-cli`, `factory`) | Unverified (synthetic fixtures only; off by default). OTLP/JSON-lines metric exports read from `~/.plan-visualizer/otlp/<harness>/*.jsonl` (assumed path; override `PV_OTLP_DIR`). Delta points are summed, cumulative points are differenced per series (counter reset handled), duplicates skipped. Metric names for Codex and Factory and the `cwd` / `git.branch` attribute names are assumptions. Session-level only (`computed-approx`). Mutually exclusive with the harness's native adapter. Series identity is (session, model, token label); `startTimeUnixNano` is ignored. Histogram exports are skipped with a warning. `claude-code: "otlp"` formerly behaved as off and now enables OTLP ingest.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-Unverified adapters write rows with Cost Source `computed-unverified`, which the
-dashboard badges. An adapter is never marked verified without a real sample.
-Exactly one source per harness is ever enabled, so a session cannot land twice.
+Unverified adapters with per-request records (Pi, Codex, OpenCode) write rows with
+Cost Source `computed-unverified`, which the dashboard badges. Session-granularity
+adapters (Grok Build, Factory Droid, OTLP, `cost:record`) write `computed-approx`,
+which outranks `computed-unverified` in the trust order, so their `verified: false`
+status is shown only in the matrix above, not as a per-row flag. An adapter is never
+marked verified without a real sample.
+Exactly one source per harness is configured in `costs.adapters`; mixing native and
+otlp for one harness is rejected. Setting `"claude-code": "otlp"` also **turns the
+Claude Code Stop hook capture off** (the hook skips and prints a one-line note), so
+OTLP is then the only source. Before switching, confirm that the OTLP export's scope
+matches the hook's (subagent sessions) and that its model-id format matches the rates
+table; otherwise the same usage could be priced under two differing ids, or missed.
 
 ## Commands
 
@@ -50,7 +59,8 @@ Exactly one source per harness is ever enabled, so a session cannot land twice.
     },
     "autoIngest": false,
     "driftTolerance": 0.15,
-    "ingestSinceDays": 30
+    "ingestSinceDays": 30,
+    "reportedPath": "docs/.cost-reported.json"
   }
 }
 ```
@@ -71,13 +81,23 @@ Exactly one source per harness is ever enabled, so a session cannot land twice.
 - `autoIngest` (default `false`): when `true`, `node tools/generate-plan.js` runs
   `cost:ingest` once before reading the ledger. Failures are warnings, never fatal.
 - `driftTolerance` (default `0.15`): relative difference between a harness-reported
-  cost and the computed cost above which a drift badge is meant to show on the
-  Costs tab. The key is read and defaulted; the badge itself is pending (US-0281, AC-1119).
+  cost and the computed cost above which a **drift** badge shows on the Costs tab
+  (Cost by Model table). The badge also requires an absolute difference above
+  $0.05, and compares only sessions that have a reported value (see `reportedPath`).
+  Its tooltip shows both figures. The reported figure never overrides the computed one.
+- `reportedPath` (default `docs/.cost-reported.json`): sidecar written by
+  `cost:ingest` for harnesses that report their own session cost (e.g. Pi). The
+  ledger has no column for it. Flat map `"<sessionId>|<model>"` ->
+  `{ reportedCostUsd, harness, updatedAt }`, keys sorted, merge-updated and
+  idempotent (a key is rewritten only when its value changes); only finite values
+  > = 0 are stored. A missing, corrupt or wrong-shaped sidecar means no badges (one
+  > warning, never an error); `cost:ingest` will not overwrite a corrupt sidecar (it
+  > warns), so delete it to start again.
 - `ingestSinceDays` (default `30`): sessions that started earlier than this (UTC)
   are not read.
 
 `npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
-and `costs.modelRates` blocks, `costs.autoIngest: false` and `costs.driftTolerance: 0.15` to existing configs
+and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.15`, `costs.ingestSinceDays: 30` and `costs.reportedPath` to existing configs
 without touching other keys.
 
 Pi forks and branches copy earlier turns into a new file with a new session id.
@@ -97,6 +117,13 @@ and a cumulative total counts once. Cached input is subtracted from `input_token
 this is from the spec's description, not a real sample, so Codex stays unverified.
 
 ## Claude Code Stop hook
+
+Transcript assumptions (US-0274): usage is deduped per API response by
+`message.id`, falling back to `requestId`, then `uuid`, keeping the entry with the
+greatest `output_tokens` (one response can span several transcript entries that
+repeat the same cumulative usage). Streaming partials without `output_tokens` are
+skipped. Ledger rows written before this rule are not restated, so earlier sessions
+may read higher than the same transcript re-read today.
 
 As configured in `.claude/settings.json`:
 
@@ -119,8 +146,21 @@ As configured in `.claude/settings.json`:
 }
 ```
 
+With `costs.adapters["claude-code"]` set to `"otlp"` the hook does nothing (see above).
+If the Stop hook and `cost:ingest` both read the same Claude Code transcripts (the
+default `native` setup) they share one session id, so a session lands once.
+
 The other harnesses do not have a hook integration yet; only `cost:record` works
 for harnesses without an adapter yet.
+
+## Known limits
+
+- Ledger formatting: after each append the writer runs `prettier --write` on the
+  ledger. `appendRows` itself is an `O_APPEND` write, but prettier rewrites the whole
+  file, so a row appended by another process (a second Stop hook, a concurrent
+  `cost:ingest`) in that brief window can be lost. The next hook or ingest run
+  re-appends the cumulative row, so a session self-heals; a one-off `cost:record` row
+  would need re-entering. `cost:record --no-format` skips the rewrite.
 
 ## Contributing an adapter
 

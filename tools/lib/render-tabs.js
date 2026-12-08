@@ -1654,6 +1654,13 @@ function costFlagBadges(flags) {
     .join('');
 }
 
+// US-0281 / AC-1119: shown only when computed and harness-reported cost disagree beyond tolerance.
+function driftBadge(drift) {
+  if (!drift || !drift.drifted) return '';
+  const tip = `Drift: computed $${drift.computedUsd.toFixed(2)} vs reported $${drift.reportedUsd.toFixed(2)} (${drift.sessions} session${drift.sessions === 1 ? '' : 's'} with a harness-reported cost)`;
+  return `<span class="chip warn" data-flag="drift" title="${esc(tip)}" style="margin-left:4px">drift</span>`;
+}
+
 // "unmeasured" replaces the figure only when nothing in the row was measured.
 function costCell(r) {
   const wholly = (r.flags || {}).unmeasured && !(r.costUsd > 0) && !(r.inputTokens > 0) && !(r.outputTokens > 0);
@@ -1703,7 +1710,7 @@ function renderCostByModelTable(rollups, multiplierBasis) {
   const body = rows
     .map((r) => {
       const flags = r.flags || {};
-      const badges = costFlagBadges(flags);
+      const badges = costFlagBadges(flags) + driftBadge(r.drift);
       const cost = costCell(r);
       const mult =
         r.key === basis.baseline

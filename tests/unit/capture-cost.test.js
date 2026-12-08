@@ -93,6 +93,60 @@ describe('captureSession (US-0276)', () => {
     expect(deduped[0]).toMatchObject({ costSource: 'computed', costUsd: 0.021, model: 'claude-sonnet-4-6' });
   });
 
+  it('a missing transcript then a real capture under a DIFFERENT model leaves one winner (AC-1075)', async () => {
+    const first = await captureSession({ ...base, transcriptPath: path.join(dir, 'nope.jsonl'), config: {}, logPath });
+    expect(first[0]).toMatchObject({ model: 'unknown', source: 'unmeasured' });
+    const t = writeTranscript('opus.jsonl', [msg('u1', 'claude-opus-4-7', OPUS)]);
+    await captureSession({ ...base, transcriptPath: t, config: {}, logPath });
+    const deduped = deduplicateSessions(parseCostLog(fs.readFileSync(logPath, 'utf8')));
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0]).toMatchObject({ model: 'claude-opus-4-7', costSource: 'computed' });
+  });
+
+  it('the hook appends an unmeasured row only when the session has no existing row', async () => {
+    const t = writeTranscript('real.jsonl', [msg('u1', 'claude-opus-4-7', OPUS)]);
+    await captureSession({ ...base, transcriptPath: t, config: {}, logPath });
+    const before = fs.readFileSync(logPath, 'utf8');
+    const rows = await captureSession({ ...base, transcriptPath: path.join(dir, 'gone.jsonl'), config: {}, logPath });
+    expect(rows).toEqual([]);
+    expect(fs.readFileSync(logPath, 'utf8')).toBe(before);
+    // a repeat unmeasured hook for a brand-new session still lands exactly once
+    const other = {
+      ...base,
+      sessionId: 'sess_other',
+      transcriptPath: path.join(dir, 'gone.jsonl'),
+      config: {},
+      logPath,
+    };
+    expect(await captureSession(other)).toHaveLength(1);
+    expect(await captureSession(other)).toEqual([]);
+    expect(parseCostLog(fs.readFileSync(logPath, 'utf8')).filter((r) => r.sessionId === 'sess_other')).toHaveLength(1);
+  });
+
+  it.each([['otlp'], [' OTLP ']])(
+    'costs.adapters["claude-code"] = %p turns the Stop hook capture off (one source per harness)',
+    async (mode) => {
+      const t = writeTranscript('otlp.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
+      const write = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      const config = { costs: { adapters: { 'claude-code': mode } } };
+      const rows = await captureSession({ ...base, transcriptPath: t, config, logPath });
+      expect(rows).toEqual([]);
+      expect(fs.existsSync(logPath)).toBe(false);
+      const notes = write.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('[capture-cost]'));
+      expect(notes).toHaveLength(1);
+      expect(notes[0]).toMatch(/otlp/i);
+    },
+  );
+
+  it.each([[{}], [{ costs: { adapters: { 'claude-code': 'native' } } }], [{ costs: { adapters: { pi: 'otlp' } } }]])(
+    'other adapter configs leave the hook capturing (%j)',
+    async (config) => {
+      const t = writeTranscript('n.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
+      const rows = await captureSession({ ...base, transcriptPath: t, config, logPath });
+      expect(rows).toHaveLength(1);
+    },
+  );
+
   it('reads exactly the one transcript file and never scans a directory', async () => {
     const t = writeTranscript('one.jsonl', [msg('u1', 'claude-sonnet-4-6', SONNET)]);
     const open = jest.spyOn(fs, 'createReadStream');

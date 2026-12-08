@@ -62,6 +62,20 @@ describe('parseArgs', () => {
     expect(parseArgs([...REQUIRED, '--session', 'warp:xyz', '--branch', 'b'], opts).sessionId).toBe('warp:xyz');
   });
 
+  test.each([['a b'], ['x\ty'], ['a\u2028b'], ['a|b'], ['bad\u0000id']])(
+    '--session %p (whitespace/control/pipe) -> UsageError naming --session',
+    (sid) => {
+      expect(() => parseArgs([...REQUIRED, '--session', sid, '--branch', 'b'], opts)).toThrow(UsageError);
+      expect(() => parseArgs([...REQUIRED, '--session', sid, '--branch', 'b'], opts)).toThrow(/--session/);
+    },
+  );
+
+  test('a harness with whitespace cannot smuggle a bad session id via the prefix', () => {
+    const argv = [...REQUIRED];
+    argv[argv.indexOf('--harness') + 1] = 'my harness';
+    expect(() => parseArgs([...argv, '--branch', 'b'], opts)).toThrow(UsageError);
+  });
+
   test.each(['--harness', '--provider', '--model', '--in', '--out', '--cache-read'])(
     'missing %s -> UsageError',
     (flag) => {
