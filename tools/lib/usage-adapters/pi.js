@@ -102,7 +102,9 @@ async function readSession(file, { sessionId, branch = null, date, seen } = {}) 
 
   const records = [];
   // `seen` is shared across files by read() so forked sessions that copy earlier turns count them once.
-  const { ids: seenIds, fps: seenFingerprints } = seen || { ids: new Set(), fps: new Set() };
+  // Entry ids dedupe within one file only (ids may be per-session); cross-file dedupe is by fingerprint.
+  const seenIds = new Set();
+  const seenFingerprints = (seen || { fps: new Set() }).fps;
   let lastModel = null;
   let lastProvider = 'unknown';
   try {

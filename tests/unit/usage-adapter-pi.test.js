@@ -256,6 +256,27 @@ describe('pi usage adapter', () => {
       }
     });
 
+    it('unrelated sessions sharing an entry id both keep their turns', async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
+      try {
+        fs.writeFileSync(
+          path.join(dir, 'a.jsonl'),
+          [header('one', '2026-05-06T10:00:00.000Z'), turn('t1', '2026-05-06T10:01:00.000Z', 1)].join('\n'),
+        );
+        fs.writeFileSync(
+          path.join(dir, 'b.jsonl'),
+          [header('two', '2026-05-07T10:00:00.000Z'), turn('t1', '2026-05-07T10:01:00.000Z', 5)].join('\n'),
+        );
+        const recs = await adapter.read({ repoRoot: '/example/repo', worktrees: [], sessionsDir: dir });
+        expect(recs.map((r) => [r.sessionId, r.tokens.input])).toEqual([
+          ['pi:one', 1],
+          ['pi:two', 5],
+        ]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
     it('same start time: file name breaks the tie deterministically', async () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fork-'));
       try {

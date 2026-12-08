@@ -77,7 +77,9 @@ Pi forks and branches copy earlier turns into a new file with a new session id.
 Within one `cost:ingest` run the Pi adapter processes sessions earliest-start first
 (file path as tiebreak) and dedupes turns across files by entry id and
 timestamp + token fingerprint, so a fork contributes only its new turns. Fork file
-semantics are unverified (no real sample).
+semantics are unverified (no real sample). Entry ids dedupe only within one file;
+across files turns match on the fingerprint alone, so two unrelated turns with the
+same millisecond timestamp and identical token counts would collide (accepted risk).
 
 ## Claude Code Stop hook
 
