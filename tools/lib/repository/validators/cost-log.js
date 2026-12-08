@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { parseCostLog } = require('../../parse-cost-log');
+const { parseCostLog, deduplicateSessions } = require('../../parse-cost-log');
 const { loadRates } = require('../../pricing');
 
 // Conflict markers on their own line (<<<<<<<, =======, >>>>>>>) and the
@@ -12,7 +12,8 @@ const CONFLICT_MARKER_RE = /^(<{7}|={7}|>{7})(\s.*)?$/;
 const CORRUPTED_PREFIX_RE = /^> > > > > > > /;
 
 // A ledger data row starts with a date cell. Legacy rows have 7 cells, current
-// rows 11; 8-10 means a partially written/hand-edited row.
+// rows 11; anything else is a partially written/hand-edited row. This 7/11 rule
+// must stay consistent with parse-cost-log.js (which marks other widths malformed).
 const DATA_ROW_RE = /^\|\s*\d{4}-\d{2}-\d{2}\s*\|/;
 
 function countCells(line) {
@@ -28,7 +29,7 @@ function lintCostLogContent(content) {
       warnings.push({ code: 'cost-log-corruption', line: idx + 1, content: line });
     } else if (DATA_ROW_RE.test(line)) {
       const n = countCells(line);
-      if (n > 7 && n < 11) warnings.push({ code: 'cost-log-malformed-width', line: idx + 1, content: line });
+      if (n !== 7 && n !== 11) warnings.push({ code: 'cost-log-malformed-width', line: idx + 1, content: line });
     }
   });
   return warnings;
@@ -42,10 +43,10 @@ function lintCostLog({ root = process.cwd(), file = 'docs/AI_COST_LOG.md' } = {}
 }
 
 /** Count rows needing attention: fallback / unmeasured cost source, or a model with no shipped rate. */
-function summarizeCostLog(content) {
-  const known = new Set(Object.keys(loadRates().models));
+function summarizeCostLog(content, config) {
+  const known = new Set(Object.keys(loadRates(config).models));
   const summary = { fallback: 0, unmeasured: 0, unknownModel: 0 };
-  for (const r of parseCostLog(content)) {
+  for (const r of deduplicateSessions(parseCostLog(content))) {
     if (r.costSource === 'fallback') summary.fallback++;
     if (r.costSource === 'unmeasured') summary.unmeasured++;
     if (r.model !== 'unknown (legacy)' && !known.has(r.model)) summary.unknownModel++;
@@ -53,10 +54,18 @@ function summarizeCostLog(content) {
   return summary;
 }
 
-function summarizeCostLogFile({ root = process.cwd(), file = 'docs/AI_COST_LOG.md' } = {}) {
+function readConfig(root) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, 'plan-visualizer.config.json'), 'utf8'));
+  } catch {
+    return undefined; // missing or invalid config: shipped defaults only
+  }
+}
+
+function summarizeCostLogFile({ root = process.cwd(), file = 'docs/AI_COST_LOG.md', config } = {}) {
   const filePath = path.join(root, file);
   if (!fs.existsSync(filePath)) return { fallback: 0, unmeasured: 0, unknownModel: 0 };
-  return summarizeCostLog(fs.readFileSync(filePath, 'utf8'));
+  return summarizeCostLog(fs.readFileSync(filePath, 'utf8'), config || readConfig(root));
 }
 
 module.exports = { lintCostLog, lintCostLogContent, summarizeCostLog, summarizeCostLogFile };

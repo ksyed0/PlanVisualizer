@@ -51,8 +51,8 @@ describe('lintCostLog (file-based)', () => {
 describe('cost-log width and summary (US-0275)', () => {
   const { summarizeCostLog } = require('../../tools/lib/repository/validators/cost-log');
   const legacy = '| 2026-03-09 | sess_0001-est | feature/a | 1 | 1 | 1 | 0.1 |';
-  const full = (model, src) =>
-    `| 2026-12-07 | sess_x | feature/a | 1 | 1 | 1 | 0.1 | ${model} | anthropic | claude-code | ${src} |`;
+  const full = (model, src, sid = 'sess_x') =>
+    `| 2026-12-07 | ${sid} | feature/a | 1 | 1 | 1 | 0.1 | ${model} | anthropic | claude-code | ${src} |`;
 
   it('warns on 8-10 cell rows, not on 7 or 11', () => {
     const nine = '| 2026-12-07 | s | b | 1 | 1 | 1 | 0.1 | m | p |';
@@ -67,6 +67,46 @@ describe('cost-log width and summary (US-0275)', () => {
     expect(w[0].content).toBe(eight);
   });
 
+  it('warns on rows wider than 11 cells', () => {
+    const twelve = full('claude-sonnet-4-6', 'computed') + ' extra |';
+    expect(lintCostLogContent(twelve).map((x) => x.code)).toEqual(['cost-log-malformed-width']);
+  });
+
+  it('summarizeCostLog counts deduped sessions, not snapshots', () => {
+    const f = full('claude-sonnet-4-6', 'fallback');
+    expect(summarizeCostLog([f, f, f].join('\n')).fallback).toBe(1);
+  });
+
+  it('config modelRates override makes a model known', () => {
+    const content = full('my-model', 'computed') + '\n' + full('other-model', 'computed');
+    const config = {
+      costs: {
+        modelRates: { 'my-model': { input: 1, output: 2, cacheRead: 0.1, cacheWrite5m: 1.2, cacheWrite1h: 2 } },
+      },
+    };
+    expect(summarizeCostLog(content, config).unknownModel).toBe(1);
+    expect(summarizeCostLog(content).unknownModel).toBe(2);
+  });
+
+  it('summarizeCostLogFile reads plan-visualizer.config.json overrides', () => {
+    const { summarizeCostLogFile } = require('../../tools/lib/repository/validators/cost-log');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clv2-'));
+    fs.mkdirSync(path.join(dir, 'docs'));
+    fs.writeFileSync(path.join(dir, 'docs/AI_COST_LOG.md'), full('my-model', 'computed') + '\n');
+    fs.writeFileSync(
+      path.join(dir, 'plan-visualizer.config.json'),
+      JSON.stringify({
+        costs: {
+          modelRates: { 'my-model': { input: 1, output: 2, cacheRead: 0.1, cacheWrite5m: 1.2, cacheWrite1h: 2 } },
+        },
+      }),
+    );
+    expect(summarizeCostLogFile({ root: dir }).unknownModel).toBe(0);
+    fs.writeFileSync(path.join(dir, 'plan-visualizer.config.json'), '{bad');
+    expect(summarizeCostLogFile({ root: dir }).unknownModel).toBe(1);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('mixed legacy + new table yields no width warning', () => {
     expect(lintCostLogContent([legacy, full('claude-sonnet-4-6', 'computed')].join('\n'))).toEqual([]);
   });
@@ -78,10 +118,10 @@ describe('cost-log width and summary (US-0275)', () => {
   it('summarizeCostLog counts fallback, unmeasured and unknown-model rows', () => {
     const content = [
       legacy,
-      full('claude-sonnet-4-6', 'computed'),
-      full('claude-sonnet-4-6', 'fallback'),
-      full('mystery-model', 'unmeasured'),
-      full('mystery-model', 'computed'),
+      full('claude-sonnet-4-6', 'computed', 'a'),
+      full('claude-sonnet-4-6', 'fallback', 'b'),
+      full('mystery-model', 'unmeasured', 'c'),
+      full('mystery-model', 'computed', 'd'),
     ].join('\n');
     expect(summarizeCostLog(content)).toEqual({ fallback: 1, unmeasured: 1, unknownModel: 2 });
   });

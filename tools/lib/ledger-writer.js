@@ -26,12 +26,18 @@ const HEADER =
   '|---|---|---|---|---|---|---|---|---|---|---|\n';
 
 /** Format one AggregatedRow as an 11-column ledger row. */
+const cell = (v) =>
+  String(v)
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\|/g, '/')
+    .trim();
+
 function formatRow(row) {
   const t = row.tokens;
   const input = t.input + t.cacheWrite5m + t.cacheWrite1h;
   return (
-    `| ${row.date} | ${row.sessionId} | ${row.branch} | ${input} | ${t.output} | ${t.cacheRead} | ` +
-    `${row.costUsd.toFixed(4)} | ${row.model} | ${row.provider} | ${row.harness} | ${row.source} |`
+    `| ${cell(row.date)} | ${cell(row.sessionId)} | ${cell(row.branch)} | ${input} | ${t.output} | ${t.cacheRead} | ` +
+    `${row.costUsd.toFixed(4)} | ${cell(row.model)} | ${cell(row.provider)} | ${cell(row.harness)} | ${cell(row.source)} |`
   );
 }
 
@@ -44,14 +50,17 @@ function appendRows(logPath, rows, { format = true } = {}) {
   const fd = fs.openSync(logPath, 'a');
   try {
     let text = rows.map(formatRow).join('\n') + '\n';
-    if (fs.fstatSync(fd).size === 0) text = HEADER + text;
-    fs.writeSync(fd, text);
+    const size = fs.fstatSync(fd).size;
+    if (size === 0 || fs.readFileSync(logPath, 'utf8').trim() === '') text = HEADER + text;
+    const buf = Buffer.from(text);
+    let off = 0;
+    while (off < buf.length) off += fs.writeSync(fd, buf, off);
   } finally {
     fs.closeSync(fd);
   }
   if (!format) return;
   try {
-    execFileSync('npx', ['prettier', '--write', logPath], { cwd: ROOT, stdio: 'ignore' });
+    execFileSync('npx', ['prettier', '--write', logPath], { cwd: ROOT, stdio: 'ignore', timeout: 15000 });
   } catch {
     /* prettier unavailable — CI will catch formatting; non-fatal */
   }

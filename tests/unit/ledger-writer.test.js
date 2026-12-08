@@ -29,6 +29,20 @@ describe('formatRow', () => {
   });
 });
 
+describe('formatRow sanitising', () => {
+  const cells = (l) => l.split('|').length - 2;
+  it('replaces pipes in cells', () => {
+    const l = formatRow(row({ model: 'a|b' }));
+    expect(l).toContain('| a/b |');
+    expect(cells(l)).toBe(11);
+  });
+  it('neutralises CR/LF row forgery', () => {
+    const l = formatRow(row({ sessionId: 'x\n| 2026-01-01 | x | b | 1 | 1 | 1 | 9 |\r\n' }));
+    expect(l.includes('\n') || l.includes('\r')).toBe(false);
+    expect(cells(l)).toBe(11);
+  });
+});
+
 describe('HEADER', () => {
   it('ends with the 11-column table header and separator', () => {
     expect(HEADER).toContain('Pricing basis');
@@ -70,6 +84,13 @@ describe('appendRows', () => {
     fs.writeFileSync(p, 'existing\n');
     appendRows(p, [row()], { format: false });
     expect(fs.readFileSync(p, 'utf8').startsWith('existing\n| 2026-12-07')).toBe(true);
+  });
+
+  it('writes the header into a whitespace-only file', () => {
+    const p = path.join(dir, 'ws.md');
+    fs.writeFileSync(p, '  \n\n');
+    appendRows(p, [row()], { format: false });
+    expect(fs.readFileSync(p, 'utf8')).toContain('# AI Cost Log');
   });
 
   it('is a no-op for an empty row list', () => {

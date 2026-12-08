@@ -27,7 +27,7 @@ function main() {
     const cs = summarizeCostLogFile({ root });
     if (cs.fallback > 0 || cs.unmeasured > 0 || cs.unknownModel > 0) {
       console.log(
-        `[plan:lint] cost-log: ${cs.fallback} fallback, ${cs.unmeasured} unmeasured, ${cs.unknownModel} unknown-model rows`,
+        `[plan:lint] cost-log: ${cs.fallback} fallback, ${cs.unmeasured} unmeasured, ${cs.unknownModel} unknown-model session/model rows`,
       );
     }
     if (tiered.error.length > 0) process.exitCode = 1;
