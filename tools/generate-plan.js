@@ -27,14 +27,11 @@ const {
   buildCostHistory,
   computeDeltaSpend,
   defaultModelTokenRates,
-  rollupCostByModel,
-  tokenMix,
-  resolveTokenizerFactors,
 } = require('./lib/compute-costs');
 const { detectAtRisk } = require('./lib/detect-at-risk');
 const { computeAllRisk } = require('./lib/compute-risk');
 const { saveSnapshot, loadSnapshots, dedupeSnapshots, extractTrends, velocityByWeek } = require('./lib/snapshot');
-const { loadRates } = require('./lib/pricing');
+const { buildModelCost } = require('./lib/model-cost');
 const { computeBudgetMetrics, generateBudgetCSV } = require('./lib/budget');
 const { renderHtml } = require('./lib/render-html');
 const { backfillHistory, calculateAvgTokensPerEstimate, estimateStoryCost } = require('./lib/historical-sim');
@@ -389,17 +386,7 @@ async function main() {
   // ENH-0005: cache-hit-ratio trend for the Costs tab tile.
   const cacheHit = computeCacheHitSeries(costRows);
 
-  // ENH-0007 / US-0278: cost-by-model rollups + mix-weighted multiplier basis.
-  const pricing = loadRates(config);
-  const modelCost = {
-    rollups: rollupCostByModel(costRows, pricing.models),
-    basis: {
-      baseline: pricing.defaultModel,
-      mix: tokenMix(costRows, { days: 30 }),
-      rates: pricing.models,
-      factors: resolveTokenizerFactors(config),
-    },
-  };
+  const modelCost = buildModelCost(costRows, config);
 
   const data = {
     epics,

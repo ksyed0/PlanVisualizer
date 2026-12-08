@@ -1644,6 +1644,53 @@ const COST_FLAG_TITLES = {
   legacy: 'Legacy ledger row without model information',
 };
 
+function costFlagBadges(flags) {
+  return Object.keys(COST_FLAG_TITLES)
+    .filter((f) => flags[f])
+    .map(
+      (f) =>
+        `<span class="chip ${f === 'unverified' || f === 'fallback' ? 'warn' : 'info'}" data-flag="${f}" title="${esc(COST_FLAG_TITLES[f])}" style="margin-left:4px">${f}</span>`,
+    )
+    .join('');
+}
+
+// "unmeasured" replaces the figure only when nothing in the row was measured.
+function costCell(r) {
+  const wholly = (r.flags || {}).unmeasured && !(r.costUsd > 0) && !(r.inputTokens > 0) && !(r.outputTokens > 0);
+  return wholly ? 'unmeasured' : usd(r.costUsd || 0);
+}
+
+function renderCostByHarnessTable(rollups) {
+  const rows = Array.isArray(rollups) ? rollups : [];
+  if (rows.length === 0) return '';
+  const body = rows
+    .map((r) => {
+      return `<tr class="border-t border-slate-100 dark:border-slate-700">
+        <td class="px-3 py-2 text-sm font-mono dark:text-slate-200" data-col="harness">${esc(r.key)}${costFlagBadges(r.flags || {})}</td>
+        <td class="px-3 py-2 text-sm dark:text-slate-200" data-col="provider">${esc(r.provider || 'unknown')}</td>
+        <td class="px-3 py-2 text-right text-sm text-teal-700 dark:text-teal-400" data-col="cost">${costCell(r)}</td>
+        <td class="px-3 py-2 text-right text-xs text-slate-500 tokens-col" data-col="tokens">${fmtNum(r.inputTokens || 0)} / ${fmtNum(r.outputTokens || 0)}</td>
+        <td class="px-3 py-2 text-right text-sm dark:text-slate-200" data-col="sessions">${fmtNum(r.sessions || 0)}</td>
+      </tr>`;
+    })
+    .join('');
+  return `<div id="cost-by-harness" class="card-elev rounded-lg p-4 mb-4">
+      <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Cost by Harness</h3>
+      <table class="w-full text-left text-sm">
+        <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-700">
+          <tr>
+            <th class="px-3 py-2">Harness</th>
+            <th class="px-3 py-2">Provider</th>
+            <th class="px-3 py-2 text-right">Cost</th>
+            <th class="px-3 py-2 text-right">Tokens (in / out)</th>
+            <th class="px-3 py-2 text-right">Sessions</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>`;
+}
+
 function renderCostByModelTable(rollups, multiplierBasis) {
   const basis = multiplierBasis || {};
   const rows = Array.isArray(rollups) ? rollups : [];
@@ -1656,14 +1703,8 @@ function renderCostByModelTable(rollups, multiplierBasis) {
   const body = rows
     .map((r) => {
       const flags = r.flags || {};
-      const badges = Object.keys(COST_FLAG_TITLES)
-        .filter((f) => flags[f])
-        .map(
-          (f) =>
-            `<span class="chip ${f === 'unverified' || f === 'fallback' ? 'warn' : 'info'}" data-flag="${f}" title="${esc(COST_FLAG_TITLES[f])}" style="margin-left:4px">${f}</span>`,
-        )
-        .join('');
-      const cost = flags.unmeasured ? 'unmeasured' : usd(r.costUsd || 0);
+      const badges = costFlagBadges(flags);
+      const cost = costCell(r);
       const mult =
         r.key === basis.baseline
           ? null
@@ -1683,7 +1724,7 @@ function renderCostByModelTable(rollups, multiplierBasis) {
     .join('');
   return `<div id="cost-by-model" class="card-elev rounded-lg p-4 mb-4">
       <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">Cost by Model</h3>
-      <p class="text-xs text-slate-500 mb-2">Multiplier vs ${esc(basis.baseline)}, weighted by your last-30-day token mix.</p>
+      <p class="text-xs text-slate-500 mb-2">Multiplier vs ${esc(basis.baseline)}, ${basis.mixSource === 'default' ? 'weighted by the default token mix (no usage in the last 30 days)' : 'weighted by your last-30-day token mix'}.</p>
       <table class="w-full text-left text-sm">
         <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-700">
           <tr>
@@ -1815,7 +1856,10 @@ function renderCostsTab(data, options = {}) {
     </div>`;
   }
 
-  const costByModelSection = data.modelCost ? renderCostByModelTable(data.modelCost.rollups, data.modelCost.basis) : '';
+  const costByModelSection = data.modelCost
+    ? renderCostByModelTable(data.modelCost.rollups, data.modelCost.basis) +
+      renderCostByHarnessTable(data.modelCost.byHarness)
+    : '';
 
   // ── Pre-compute bugs per epic (needed inside epicBlocks) ───────────────
   const _storyEpicMap = {};
@@ -3575,6 +3619,7 @@ module.exports = {
   renderChartsTab,
   renderCostsTab,
   renderCostByModelTable,
+  renderCostByHarnessTable,
   renderBugsTab,
   renderLessonsTab,
   renderRecentActivity,

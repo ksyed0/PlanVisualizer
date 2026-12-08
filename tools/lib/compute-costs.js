@@ -366,7 +366,12 @@ function resolveTokenizerFactors(config) {
  * inclusive at both ends: [now-days, now]. Shares sum to 1; DEFAULT_TOKEN_MIX when the
  * window holds no tokens. `now` may be a Date or ISO string.
  */
-function tokenMix(rows, { days = 30, now = new Date() } = {}) {
+function tokenMix(rows, opts) {
+  return tokenMixWithSource(rows, opts).mix;
+}
+
+/** As tokenMix, but returns { mix, source } where source is 'ledger' or 'default' (no usage in window). */
+function tokenMixWithSource(rows, { days = 30, now = new Date() } = {}) {
   const nowMs = new Date(now).getTime();
   const cutoff = new Date(nowMs - days * 86400000).toISOString().slice(0, 10);
   const t = { input: 0, cacheRead: 0, output: 0 };
@@ -378,8 +383,11 @@ function tokenMix(rows, { days = 30, now = new Date() } = {}) {
     t.output += row.outputTokens || 0;
   }
   const total = t.input + t.cacheRead + t.output;
-  if (!(total > 0)) return { ...DEFAULT_TOKEN_MIX };
-  return { input: t.input / total, cacheRead: t.cacheRead / total, output: t.output / total };
+  if (!(total > 0)) return { mix: { ...DEFAULT_TOKEN_MIX }, source: 'default' };
+  return {
+    mix: { input: t.input / total, cacheRead: t.cacheRead / total, output: t.output / total },
+    source: 'ledger',
+  };
 }
 
 // Rate valid today for a models[id] entry (Rate | Rate[]), else undated/first.
@@ -436,6 +444,7 @@ module.exports = {
   rollupCostByModel,
   rollupCostByHarness,
   tokenMix,
+  tokenMixWithSource,
   effectiveCostMultiplier,
   resolveTokenizerFactors,
   DEFAULT_TOKEN_MIX,

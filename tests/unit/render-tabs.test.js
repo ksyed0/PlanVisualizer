@@ -1049,7 +1049,6 @@ describe('renderHierarchyTab GitHub badges', () => {
 
 // ── ENH-0007 / US-0278: Costs tab cost-by-model table ───────────────────────
 describe('renderCostByModelTable (US-0278)', () => {
-   
   const { renderCostByModelTable } = require('../../tools/lib/render-tabs');
   const RATES = {
     'claude-sonnet-4-6': { input: 3, cacheRead: 0.3, output: 15, tokenizer: 'claude-4' },
@@ -1117,7 +1116,10 @@ describe('renderCostByModelTable (US-0278)', () => {
   });
 
   it('shows "unmeasured" in place of cost and never $0.00', () => {
-    const html = renderCostByModelTable([row({ costUsd: 0, flags: { unmeasured: true } })], basis);
+    const html = renderCostByModelTable(
+      [row({ costUsd: 0, inputTokens: 0, outputTokens: 0, flags: { unmeasured: true } })],
+      basis,
+    );
     expect(html).toContain('data-flag="unmeasured"');
     expect(html).toContain('data-col="cost">unmeasured<');
     expect(html).not.toContain('0.00');
@@ -1141,6 +1143,67 @@ describe('renderCostByModelTable (US-0278)', () => {
     expect(html).not.toContain('<img src=x>');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('"><b>');
+  });
+});
+
+describe('renderCostByModelTable — mixed/caption/harness (US-0278 fix)', () => {
+  const { renderCostByModelTable, renderCostByHarnessTable } = require('../../tools/lib/render-tabs');
+  const f = (o) => ({ unverified: false, fallback: false, unmeasured: false, approximate: false, legacy: false, ...o });
+  const mk = (o) => ({
+    key: 'm',
+    provider: 'anthropic',
+    costUsd: 4.2,
+    inputTokens: 10,
+    outputTokens: 20,
+    sessions: 1,
+    cacheHitRatio: null,
+    tokenizer: null,
+    ...o,
+    flags: f(o && o.flags),
+  });
+  const basis = { baseline: 'b', mix: { input: 1, cacheRead: 0, output: 0 }, rates: {} };
+
+  it('mixed measured + unmeasured shows the dollar figure and the badge', () => {
+    const html = renderCostByModelTable([mk({ flags: { unmeasured: true } })], basis);
+    expect(html).toContain('4.20');
+    expect(html).toContain('data-flag="unmeasured"');
+    expect(html).not.toContain('data-col="cost">unmeasured<');
+  });
+
+  it('caption states the default mix when mixSource is default, else last-30-day', () => {
+    const d = renderCostByModelTable([mk()], { ...basis, mixSource: 'default' });
+    expect(d).toContain('weighted by the default token mix (no usage in the last 30 days)');
+    expect(d).not.toContain('last-30-day token mix');
+    const l = renderCostByModelTable([mk()], { ...basis, mixSource: 'ledger' });
+    expect(l).toContain('weighted by your last-30-day token mix');
+  });
+
+  it('harness table: columns, badges, unmeasured rule, escaping, empty omitted', () => {
+    expect(renderCostByHarnessTable([])).toBe('');
+    expect(renderCostByHarnessTable(undefined)).toBe('');
+    const html = renderCostByHarnessTable([
+      mk({ key: 'claude-code', sessions: 3, flags: { legacy: true } }),
+      mk({ key: '<x>', costUsd: 0, inputTokens: 0, outputTokens: 0, flags: { unmeasured: true } }),
+    ]);
+    for (const h of ['Harness', 'Provider', 'Cost', 'Tokens (in / out)', 'Sessions']) expect(html).toContain(h);
+    expect(html).toContain('claude-code');
+    expect(html).toContain('data-flag="legacy"');
+    expect(html).toContain('data-col="cost">unmeasured<');
+    expect(html).not.toContain('<x>');
+    expect(html).not.toContain('0.00');
+  });
+
+  it('renderCostsTab renders the harness table under the model table', () => {
+    const { renderCostsTab } = require('../../tools/lib/render-tabs');
+    const html = renderCostsTab({
+      stories: [],
+      bugs: [],
+      epics: [],
+      costs: { _totals: {}, _bugs: {} },
+      costHistory: {},
+      modelCost: { rollups: [mk()], byHarness: [mk({ key: 'claude-code' })], basis },
+    });
+    expect(html.indexOf('id="cost-by-model"')).toBeLessThan(html.indexOf('id="cost-by-harness"'));
   });
 });
 
@@ -1179,11 +1242,11 @@ describe('renderCostsTab — US-0278 cost-by-model integration', () => {
     const html = renderCostsTab({ ...base, modelCost });
     expect(html.indexOf('Cache Hit %')).toBeLessThan(html.indexOf('id="cost-by-model"'));
     expect(html).toContain('data-flag="legacy"');
-    // The no-modelCost output is a strict prefix/suffix-equal subset: removing the section restores it.
-    const section = html.slice(
-      html.indexOf('<div id="cost-by-model"'),
-      html.indexOf('</table>') + '</table>\n    </div>'.length,
-    );
-    expect(html.replace(section, '').replace(/\n\s*\n/g, '\n')).toBe(renderCostsTab(base).replace(/\n\s*\n/g, '\n'));
+    // Removing the section (from its opening tag up to the next top-level block) restores the old output.
+    const start = html.indexOf('<div id="cost-by-model"');
+    const end = html.indexOf('<div class="flex items-center justify-between mb-4 flex-shrink-0">');
+    const stripped = html.slice(0, start) + html.slice(end);
+    const squash = (h) => h.replace(/\s+/g, '');
+    expect(squash(stripped)).toBe(squash(renderCostsTab(base)));
   });
 });
