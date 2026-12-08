@@ -38,7 +38,9 @@
  * in two files the larger total wins (ties: the lexicographically first
  * file). A resumed/forked session is ASSUMED to carry its parent's totals
  * (marker `parentSessionId`, unverified): the parent's own totals are
- * subtracted, never below zero per bucket. Every parsed file seeds that
+ * subtracted, never below zero per bucket. Caveat: it is the parent's FINAL
+ * totals, not its totals at fork time, so a parent that kept running after the
+ * fork undercounts the fork (floored at 0). Every parsed file seeds that
  * parent lookup, including sessions before `sinceDate`, in other repos or
  * without a branch, which are never emitted.
  */

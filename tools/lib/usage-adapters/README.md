@@ -143,7 +143,7 @@ credits, not USD: `reportedCostUsd` is always null and no credits field is read.
 settings file is a snapshot of cumulative totals, so the record is the totals themselves;
 the same session id in two files keeps the larger total (ties: first file by name). A fork
 is assumed to inherit its parent's totals (marker `parentSessionId`, unverified), which
-are subtracted per bucket, never below zero; every parsed file seeds that lookup even when
+are subtracted per bucket, never below zero (caveat: the parent's FINAL totals, not its totals at fork time, so a parent that kept running after the fork undercounts the fork, floored at 0); every parsed file seeds that lookup even when
 before `sinceDate`, in another repo or without a branch. Malformed files are skipped with
 a warning (`opts.warnings` / `stats.warnings`); `readSession` of a missing file returns one
 `measured: false` record. Opt in with `costs.adapters.factory = "native"`.
