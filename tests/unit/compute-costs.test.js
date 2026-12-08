@@ -392,6 +392,24 @@ describe('per-model rows per session (US-0276)', () => {
     expect(r.series[0].ratio).toBeCloseTo(0.5);
   });
 
+  it('computeCacheHitSeries keeps measured tokens when a later unmeasured $0 row follows (same session+model)', () => {
+    const r = computeCacheHitSeries([
+      row({ inputTokens: 100, cacheReadTokens: 300 }),
+      row({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, costUsd: 0, costSource: 'unmeasured' }),
+    ]);
+    expect(r.series).toHaveLength(1);
+    expect(r.series[0].ratio).toBeCloseTo(0.75);
+  });
+
+  it('aggregateBySession takes the first-listed branch and the latest date when a session switches branches', () => {
+    const { aggregateBySession } = require('../../tools/lib/compute-costs');
+    const out = aggregateBySession([
+      row({ branch: 'feature/first', date: '2026-12-01', costUsd: 1 }),
+      row({ model: 'm2', branch: 'feature/second', date: '2026-12-03', costUsd: 2 }),
+    ]);
+    expect(out).toEqual([{ date: '2026-12-03', branch: 'feature/first', costUsd: 3 }]);
+  });
+
   it('timeline/history/delta emit one entry per session with summed cost', () => {
     const rows = twoModel.concat([row({ sessionId: 's2', date: '2026-12-02', costUsd: 4 })]);
     const tl = buildSessionTimeline(rows);

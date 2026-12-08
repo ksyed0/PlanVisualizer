@@ -62,7 +62,10 @@ describe('captureSession (US-0276)', () => {
     const sonnet = parsed.find((r) => r.model === 'claude-sonnet-4-6');
     const opus = parsed.find((r) => r.model === 'claude-opus-4-7');
     expect(sonnet.costUsd).toBe(0.021);
-    expect(opus.costUsd).toBeGreaterThan(0);
+    // 100*5 + 50*25 = 1750 / 1e6 = 0.00175 (ledger rounds to 4 dp)
+    expect(rows.find((r) => r.model === 'claude-opus-4-7').costUsd).toBeCloseTo(0.00175, 9);
+    expect(Math.abs(opus.costUsd - 0.00175)).toBeLessThanOrEqual(0.00005 + 1e-12);
+    expect(opus.costSource).toBe('computed');
     expect(opus.inputTokens).toBe(100);
     expect(aggregateCostByBranch(parsed)['feature/x'].sessions).toBe(1);
   });

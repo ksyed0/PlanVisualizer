@@ -109,7 +109,7 @@ function backfillUnattributed(rows, gitLog, opts = {}) {
 const SNAPSHOT_SOURCES = new Set(['legacy', 'estimated']);
 
 function totalTokens(row) {
-  return row.inputTokens + row.outputTokens + row.cacheReadTokens;
+  return (row.inputTokens || 0) + (row.outputTokens || 0) + (row.cacheReadTokens || 0);
 }
 
 // Rows are cumulative snapshots keyed by (sessionId, model). The winner is the

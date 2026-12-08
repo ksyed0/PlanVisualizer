@@ -175,22 +175,9 @@ function attributeBugCosts(bugs, costByBranch) {
 // the last `windowSize` sessions (each session weighted equally).
 function computeCacheHitSeries(costRows, { windowSize = 14 } = {}) {
   // A mixed-model session has one ledger row per (session, model); sum the
-  // per-model winning (last) rows so the session still yields one data point.
-  const lastByKey = new Map();
-  for (const row of costRows || []) {
-    if (!row || !row.sessionId) continue;
-    lastByKey.set(`${row.sessionId}\u0000${row.model ?? ''}`, row);
-  }
-  const SNAPSHOT = new Set(['legacy', 'estimated']);
-  const hasNew = new Set();
-  for (const row of lastByKey.values()) {
-    if (row.costSource && !SNAPSHOT.has(row.costSource) && row.costSource !== 'unmeasured') {
-      hasNew.add(row.sessionId);
-    }
-  }
+  // deduplicated winners so the session still yields one data point.
   const lastBySession = new Map();
-  for (const row of lastByKey.values()) {
-    if (SNAPSHOT.has(row.costSource) && hasNew.has(row.sessionId)) continue;
+  for (const row of deduplicateSessions((costRows || []).filter((r) => r && r.sessionId))) {
     const cur = lastBySession.get(row.sessionId);
     if (!cur) {
       lastBySession.set(row.sessionId, { ...row });
