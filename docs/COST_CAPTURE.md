@@ -7,18 +7,18 @@ into the ledger from each harness.
 
 ## Harness matrix
 
-| Harness                           | Capture path                                 | Status                                                                                                                                                                                 |
-| --------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code                       | Stop hook (`capture-cost`) and `cost:ingest` | **Verified** (default `native`)                                                                                                                                                        |
-| Antigravity (desktop / IDE / CLI) | `cost:record` (stub adapter, no export)      | Stub: not implemented                                                                                                                                                                  |
-| Warp                              | `cost:record` (stub adapter, no export)      | Stub: not implemented                                                                                                                                                                  |
-| Codex (CLI, desktop)              | Planned adapter                              | Unverified / planned (no adapter shipped yet)                                                                                                                                          |
-| OpenCode                          | Planned adapter                              | Unverified / planned                                                                                                                                                                   |
-| Pi                                | `cost:ingest` (opt-in `pi: "native"`)        | Unverified (synthetic fixtures only; off by default). Branch comes from an assumed `gitBranch`/`branch` header field; sessions lacking it are skipped. Fork file semantics unverified. |
-| Grok Build                        | Planned adapter                              | Unverified / planned                                                                                                                                                                   |
-| Factory Droid                     | Planned adapter                              | Unverified / planned (session-level only)                                                                                                                                              |
-| Gemini CLI                        | Planned adapter                              | Unverified / planned                                                                                                                                                                   |
-| Any OTLP-file exporter            | Planned generic adapter                      | Unverified / planned                                                                                                                                                                   |
+| Harness                           | Capture path                                 | Status                                                                                                                                                                                                                                                       |
+| --------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude Code                       | Stop hook (`capture-cost`) and `cost:ingest` | **Verified** (default `native`)                                                                                                                                                                                                                              |
+| Antigravity (desktop / IDE / CLI) | `cost:record` (stub adapter, no export)      | Stub: not implemented                                                                                                                                                                                                                                        |
+| Warp                              | `cost:record` (stub adapter, no export)      | Stub: not implemented                                                                                                                                                                                                                                        |
+| Codex (CLI, desktop)              | `cost:ingest` (opt-in `codex: "native"`)     | Unverified (synthetic fixtures only; off by default). Assumed envelope: branch from `session_meta` `git.branch`, model from `turn_context.model`, cwd from either. Replayed events in forked rollouts are deduped by fingerprint; fork semantics unverified. |
+| OpenCode                          | Planned adapter                              | Unverified / planned                                                                                                                                                                                                                                         |
+| Pi                                | `cost:ingest` (opt-in `pi: "native"`)        | Unverified (synthetic fixtures only; off by default). Branch comes from an assumed `gitBranch`/`branch` header field; sessions lacking it are skipped. Fork file semantics unverified.                                                                       |
+| Grok Build                        | Planned adapter                              | Unverified / planned                                                                                                                                                                                                                                         |
+| Factory Droid                     | Planned adapter                              | Unverified / planned (session-level only)                                                                                                                                                                                                                    |
+| Gemini CLI                        | Planned adapter                              | Unverified / planned                                                                                                                                                                                                                                         |
+| Any OTLP-file exporter            | Planned generic adapter                      | Unverified / planned                                                                                                                                                                                                                                         |
 
 Unverified adapters write rows with Cost Source `computed-unverified`, which the
 dashboard badges. An adapter is never marked verified without a real sample.
@@ -80,6 +80,14 @@ timestamp + token fingerprint, so a fork contributes only its new turns. Fork fi
 semantics are unverified (no real sample). Entry ids dedupe only within one file;
 across files turns match on the fingerprint alone, so two unrelated turns with the
 same millisecond timestamp and identical token counts would collide (accepted risk).
+
+Codex forked rollouts replay earlier `token_count` events. The Codex adapter reads
+sessions the same way (earliest start first, path as tiebreak, one fingerprint set
+per run) and dedupes by event timestamp + token counts. Within a file it tracks the
+cumulative `total_token_usage` counter, so a turn reported as both `last_token_usage`
+and a cumulative total counts once. Cached input is subtracted from `input_tokens`;
+`output_tokens` is used as-is (reasoning is believed to be included in it). All of
+this is from the spec's description, not a real sample, so Codex stays unverified.
 
 ## Claude Code Stop hook
 
