@@ -3,6 +3,7 @@
 const { loadRates } = require('./pricing');
 const { deduplicateSessions } = require('./parse-cost-log');
 const { tshirtPoints } = require('./tshirt');
+const { isValidDateString, isoWeekFromDateString, quantile } = require('./iso-week');
 
 function computeProjectedCost(estimate, hoursMap, rate) {
   const hours = hoursMap[estimate];
@@ -474,15 +475,6 @@ function effectiveCostMultiplier(model, baseline, mix, rates, factors = DEFAULT_
   return Number.isFinite(out) ? out : null;
 }
 
-// True only for a real YYYY-MM-DD calendar date (rejects 2026-02-30, 2026-13-45).
-function isValidDateString(s) {
-  const m = typeof s === 'string' ? s.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
-  if (!m) return false;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const dt = new Date(Date.UTC(y, mo - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
-}
-
 // US-0290 (ENH-0008): $/story-point for Done stories with real, directly
 // attributed cost. `directCostByBranch` is aggregateDirectCostByBranch output
 // (never the spread cost from attributeAICosts). Exclusion precedence:
@@ -524,9 +516,36 @@ function computeCostPerPoint(stories, directCostByBranch, config) {
   return { perStory, excluded };
 }
 
+// US-0291: weekly median and interquartile band of costPerPoint, bucketed by
+// ISO week of doneDate. Weeks with n < 3 are lowSample (no band is drawn).
+function costPerPointByWeek(perStory) {
+  const byWeek = new Map();
+  for (const s of perStory) {
+    const week = isoWeekFromDateString(s.doneDate);
+    if (!week || !Number.isFinite(s.costPerPoint)) continue;
+    if (!byWeek.has(week)) byWeek.set(week, []);
+    byWeek.get(week).push(s.costPerPoint);
+  }
+  const weeks = Array.from(byWeek.keys())
+    .sort()
+    .map((week) => {
+      const v = byWeek.get(week).sort((a, b) => a - b);
+      return {
+        week,
+        n: v.length,
+        median: _r6(quantile(v, 0.5)),
+        p25: _r6(quantile(v, 0.25)),
+        p75: _r6(quantile(v, 0.75)),
+        lowSample: v.length < 3,
+      };
+    });
+  return { weeks, plottedWeeks: weeks.filter((w) => !w.lowSample).length };
+}
+
 module.exports = {
   isValidDateString,
   computeCostPerPoint,
+  costPerPointByWeek,
   aggregateBySession,
   buildSessionTimeline,
   buildCostHistory,

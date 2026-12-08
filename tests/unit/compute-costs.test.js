@@ -4,6 +4,7 @@ const {
   attributeAICosts,
   attributeBugCosts,
   computeCostPerPoint,
+  costPerPointByWeek,
   cacheHitRatio,
   computeCacheHitSeries,
   rollupCostByModel,
@@ -850,5 +851,47 @@ describe('computeCostPerPoint (US-0290)', () => {
     const o = computeCostPerPoint([st('US-1')], { 'feature/US-1': cost(12) }, { costs: { tshirtPoints: { M: 4 } } });
     expect(o.perStory[0].costPerPoint).toBe(3);
     expect(computeCostPerPoint([], {}, {})).toEqual({ perStory: [], excluded: [] });
+  });
+});
+
+describe('costPerPointByWeek (US-0291)', () => {
+  const ps = (doneDate, costPerPoint) => ({
+    storyId: 'x',
+    epicId: 'E',
+    doneDate,
+    points: 1,
+    costUsd: costPerPoint,
+    costPerPoint,
+  });
+
+  it('summarises one week of [1,2,3,4] as median 2.5, p25 1.75, p75 3.25', () => {
+    const out = costPerPointByWeek([1, 2, 3, 4].map((v) => ps('2026-12-02', v)));
+    expect(out.weeks).toEqual([{ week: '2026-W49', n: 4, median: 2.5, p25: 1.75, p75: 3.25, lowSample: false }]);
+    expect(out.plottedWeeks).toBe(1);
+  });
+
+  it('marks n < 3 as lowSample, sorts chronologically across year end, counts plotted weeks', () => {
+    const rows = [
+      ps('2027-01-04', 5),
+      ps('2027-01-04', 6),
+      ps('2027-01-04', 7),
+      ps('2026-12-28', 1),
+      ps('2027-01-01', 2),
+      ps('2026-12-29', 3),
+    ];
+    const out = costPerPointByWeek(rows);
+    expect(out.weeks.map((w) => [w.week, w.n, w.lowSample])).toEqual([
+      ['2026-W53', 3, false],
+      ['2027-W01', 3, false],
+    ]);
+    expect(out.plottedWeeks).toBe(2);
+    const thin = costPerPointByWeek([ps('2026-12-02', 1), ps('2026-12-03', 2)]);
+    expect(thin.weeks[0].lowSample).toBe(true);
+    expect(thin.plottedWeeks).toBe(0);
+  });
+
+  it('ignores malformed dates and returns empty for empty input', () => {
+    expect(costPerPointByWeek([ps('bogus', 1), ps(null, 2)])).toEqual({ weeks: [], plottedWeeks: 0 });
+    expect(costPerPointByWeek([])).toEqual({ weeks: [], plottedWeeks: 0 });
   });
 });
