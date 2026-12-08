@@ -1,0 +1,28 @@
+{
+  "_synthetic": true,
+  "id": "msg_002",
+  "sessionID": "ses_normal",
+  "role": "assistant",
+  "time": {
+    "created": 1778061660000,
+    "completed": 1778061661000
+  },
+  "modelID": "claude-sonnet-4-6",
+  "providerID": "anthropic",
+  "mode": "build",
+  "path": {
+    "cwd": "/example/repo",
+    "root": "/example/repo"
+  },
+  "branch": "feature/example",
+  "cost": 0.0123,
+  "tokens": {
+    "input": 1000,
+    "output": 200,
+    "reasoning": 0,
+    "cache": {
+      "read": 0,
+      "write": 500
+    }
+  }
+}
