@@ -332,6 +332,41 @@ describe('deduplicateSessions: (session, model) key (US-0275)', () => {
   });
 });
 
+describe('deduplicateSessions: unmeasured new rows vs legacy (US-0275 fix)', () => {
+  it('keeps a measured legacy row when the only new-format row is unmeasured', () => {
+    const md = [row7('s1', 500, 500, 500, 9.5), row11('s1', 'm', 0, 0, 0, 0, 'unmeasured')].join('\n');
+    const out = deduplicateSessions(parseCostLog(md));
+    expect(out.map((r) => r.costUsd)).toContain(9.5);
+    expect(aggregateCostByBranch(parseCostLog(md)).main.costUsd).toBeGreaterThanOrEqual(9.5);
+  });
+
+  it('with legacy + unmeasured + measured new rows only the measured new rows remain', () => {
+    const md = [
+      row7('s1', 500, 500, 500, 9.5),
+      row11('s1', 'm', 0, 0, 0, 0, 'unmeasured'),
+      row11('s1', 'm', 10, 5, 1, 0.5),
+    ].join('\n');
+    const out = deduplicateSessions(parseCostLog(md));
+    expect(out).toHaveLength(1);
+    expect(out[0].costUsd).toBe(0.5);
+  });
+});
+
+describe('parseCostLog: Cost Source validation (US-0275 fix)', () => {
+  it.each(['', 'bogus'])('flags an 11-column row with cost source %p as malformed', (src) => {
+    const [r] = parseCostLog(row11('s1', 'm', 1, 1, 1, 0.1, src));
+    expect(r.malformed).toBe(true);
+  });
+
+  it.each(['computed', 'computed-unverified', 'computed-approx', 'fallback', 'unmeasured', 'estimated', 'legacy'])(
+    'accepts known cost source %s',
+    (src) => {
+      const [r] = parseCostLog(row11('s1', 'm', 1, 1, 1, 0.1, src));
+      expect(r.malformed).toBe(false);
+    },
+  );
+});
+
 describe('deduplicateSessions: legacy rows keep last-row-wins (golden)', () => {
   it('a later, smaller legacy row still wins (non-monotonic real-ledger data)', () => {
     const md = [row7('s1', 500, 500, 500, 5, 'develop'), row7('s1', 400, 400, 400, 4, 'feature/x')].join('\n');

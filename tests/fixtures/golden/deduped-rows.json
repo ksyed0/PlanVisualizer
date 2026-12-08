@@ -1,0 +1,548 @@
+[
+  {
+    "sessionId": "sess_0001-est",
+    "branch": "feature/US-0001-parse-release-plan",
+    "date": "2026-03-09",
+    "costUsd": 0.6135
+  },
+  {
+    "sessionId": "sess_0002-est",
+    "branch": "feature/US-0002-parse-test-cases",
+    "date": "2026-03-09",
+    "costUsd": 0.4455
+  },
+  {
+    "sessionId": "sess_0003-est",
+    "branch": "feature/US-0003-parse-bugs",
+    "date": "2026-03-09",
+    "costUsd": 0.369
+  },
+  {
+    "sessionId": "sess_0004-est",
+    "branch": "feature/US-0004-parse-cost-log",
+    "date": "2026-03-09",
+    "costUsd": 0.4005
+  },
+  {
+    "sessionId": "sess_0005-est",
+    "branch": "feature/US-0005-parse-coverage",
+    "date": "2026-03-09",
+    "costUsd": 0.2925
+  },
+  {
+    "sessionId": "sess_0006-est",
+    "branch": "feature/US-0006-parse-progress",
+    "date": "2026-03-09",
+    "costUsd": 0.369
+  },
+  {
+    "sessionId": "sess_0007-est",
+    "branch": "feature/US-0007-compute-costs",
+    "date": "2026-03-09",
+    "costUsd": 0.3525
+  },
+  {
+    "sessionId": "sess_0008-est",
+    "branch": "feature/US-0008-detect-at-risk",
+    "date": "2026-03-09",
+    "costUsd": 0.3525
+  },
+  {
+    "sessionId": "sess_0009-est",
+    "branch": "feature/US-0009-render-html",
+    "date": "2026-03-09",
+    "costUsd": 0.966
+  },
+  {
+    "sessionId": "sess_0010-est",
+    "branch": "feature/US-0009-render-html",
+    "date": "2026-03-09",
+    "costUsd": 0.84
+  },
+  {
+    "sessionId": "sess_0011-est",
+    "branch": "feature/US-0009-render-html",
+    "date": "2026-03-09",
+    "costUsd": 0.753
+  },
+  {
+    "sessionId": "sess_0012-est",
+    "branch": "feature/US-0009-render-html",
+    "date": "2026-03-09",
+    "costUsd": 0.54
+  },
+  {
+    "sessionId": "sess_0013-est",
+    "branch": "feature/US-0011-install-script",
+    "date": "2026-03-09",
+    "costUsd": 0.447
+  },
+  {
+    "sessionId": "sess_0014-est",
+    "branch": "feature/US-0012-capture-cost",
+    "date": "2026-03-09",
+    "costUsd": 0.369
+  },
+  {
+    "sessionId": "sess_0015-est",
+    "branch": "feature/US-0013-config-system",
+    "date": "2026-03-09",
+    "costUsd": 0.3375
+  },
+  {
+    "sessionId": "sess_0016-est",
+    "branch": "main",
+    "date": "2026-03-10",
+    "costUsd": 0.798
+  },
+  {
+    "sessionId": "sess_0017-est",
+    "branch": "main",
+    "date": "2026-03-10",
+    "costUsd": 1.665
+  },
+  {
+    "sessionId": "sess_0018-est",
+    "branch": "develop",
+    "date": "2026-03-10",
+    "costUsd": 0.399
+  },
+  {
+    "sessionId": "sess_0019-est",
+    "branch": "develop",
+    "date": "2026-03-10",
+    "costUsd": 0.4305
+  },
+  {
+    "sessionId": "sess_0020-est",
+    "branch": "develop",
+    "date": "2026-03-10",
+    "costUsd": 0.492
+  },
+  {
+    "sessionId": "sess_0021-est",
+    "branch": "feature/US-0019-design-docs",
+    "date": "2026-03-10",
+    "costUsd": 0.537
+  },
+  {
+    "sessionId": "sess_0022-est",
+    "branch": "feature/US-0020-release-plan",
+    "date": "2026-03-10",
+    "costUsd": 0.5835
+  },
+  {
+    "sessionId": "sess_0023-est",
+    "branch": "feature/US-0021-test-cases",
+    "date": "2026-03-11",
+    "costUsd": 0.597
+  },
+  {
+    "sessionId": "sess_0024-est",
+    "branch": "feature/US-0022-project-files",
+    "date": "2026-03-11",
+    "costUsd": 0.537
+  },
+  {
+    "sessionId": "sess_0025-est",
+    "branch": "feature/US-0022-project-files",
+    "date": "2026-03-11",
+    "costUsd": 0.4305
+  },
+  {
+    "sessionId": "sess_0026-est",
+    "branch": "claude/fix-mobile-top-area-C7evU",
+    "date": "2026-03-16",
+    "costUsd": 1.074
+  },
+  {
+    "sessionId": "sess_0027-est",
+    "branch": "claude/fix-mobile-top-area-C7evU",
+    "date": "2026-03-16",
+    "costUsd": 0.903
+  },
+  {
+    "sessionId": "sess_0028-est",
+    "branch": "claude/improvements-C7evU",
+    "date": "2026-03-16",
+    "costUsd": 1.245
+  },
+  {
+    "sessionId": "sess_0029-est",
+    "branch": "claude/improvements-C7evU",
+    "date": "2026-03-16",
+    "costUsd": 1.137
+  },
+  {
+    "sessionId": "sess_0030-est",
+    "branch": "claude/improvements-C7evU",
+    "date": "2026-03-16",
+    "costUsd": 1.014
+  },
+  {
+    "sessionId": "sess_0031-est",
+    "branch": "feature/US-0023-about-dialog",
+    "date": "2026-03-17",
+    "costUsd": 0.888
+  },
+  {
+    "sessionId": "sess_0032-est",
+    "branch": "feature/US-0023-about-dialog",
+    "date": "2026-03-17",
+    "costUsd": 0.756
+  },
+  {
+    "sessionId": "sess_0033-est",
+    "branch": "feature/US-0023-about-dialog",
+    "date": "2026-03-17",
+    "costUsd": 0.6135
+  },
+  {
+    "sessionId": "sess_0034-est",
+    "branch": "feature/docs-update-readme-update-prompt",
+    "date": "2026-03-18",
+    "costUsd": 0.828
+  },
+  {
+    "sessionId": "sess_0035-est",
+    "branch": "feature/docs-update-readme-update-prompt",
+    "date": "2026-03-18",
+    "costUsd": 0.69
+  },
+  {
+    "sessionId": "sess_0036-est",
+    "branch": "feature/US-0030-bug-fix-costs-tab",
+    "date": "2026-03-18",
+    "costUsd": 0.7815
+  },
+  {
+    "sessionId": "sess_0037-est",
+    "branch": "feature/US-0030-bug-fix-costs-tab",
+    "date": "2026-03-18",
+    "costUsd": 0.6555
+  },
+  {
+    "sessionId": "sess_0038-est",
+    "branch": "feature/US-0031-dashboard-ux-fixes",
+    "date": "2026-03-18",
+    "costUsd": 1.104
+  },
+  {
+    "sessionId": "sess_0039-est",
+    "branch": "feature/US-0031-dashboard-ux-fixes",
+    "date": "2026-03-18",
+    "costUsd": 0.8985
+  },
+  {
+    "sessionId": "sess_bug0001-est",
+    "branch": "bugfix/BUG-0001-coverage-na",
+    "date": "2026-03-18",
+    "costUsd": 1
+  },
+  {
+    "sessionId": "sess_bug0003-est",
+    "branch": "bugfix/BUG-0003-tc-statuses",
+    "date": "2026-03-18",
+    "costUsd": 0.25
+  },
+  {
+    "sessionId": "sess_bug0004-est",
+    "branch": "bugfix/BUG-0004-sticky-header",
+    "date": "2026-03-18",
+    "costUsd": 0.25
+  },
+  {
+    "sessionId": "sess_bug0005-est",
+    "branch": "bugfix/BUG-0005-xss-escape-html",
+    "date": "2026-03-18",
+    "costUsd": 0.5
+  },
+  {
+    "sessionId": "sess_bug0006-est",
+    "branch": "bugfix/BUG-0006-0009-0010-render-html",
+    "date": "2026-03-18",
+    "costUsd": 0.95
+  },
+  {
+    "sessionId": "sess_bug0007-est",
+    "branch": "bugfix/BUG-0007-0011-parser-fixes",
+    "date": "2026-03-18",
+    "costUsd": 0.7
+  },
+  {
+    "sessionId": "sess_bug0008-est",
+    "branch": "bugfix/BUG-0008-0014-0015-0016-misc",
+    "date": "2026-03-18",
+    "costUsd": 1.05
+  },
+  {
+    "sessionId": "sess_bug0012-est",
+    "branch": "bugfix/BUG-0012-0013-0017-ci-config-fixes",
+    "date": "2026-03-18",
+    "costUsd": 0.9
+  },
+  {
+    "sessionId": "sess_bug0019-est",
+    "branch": "bugfix/BUG-0019-node24-actions",
+    "date": "2026-03-18",
+    "costUsd": 0.25
+  },
+  {
+    "sessionId": "sess_0040-est",
+    "branch": "feature/dark-mode-readability",
+    "date": "2026-03-18",
+    "costUsd": 1.242
+  },
+  {
+    "sessionId": "sess_0041-est",
+    "branch": "feature/dark-mode-readability",
+    "date": "2026-03-18",
+    "costUsd": 1.0425
+  },
+  {
+    "sessionId": "sess_0042-est",
+    "branch": "feature/dark-mode-readability",
+    "date": "2026-03-18",
+    "costUsd": 0.966
+  },
+  {
+    "sessionId": "sess_0043-est",
+    "branch": "feature/dark-mode-readability",
+    "date": "2026-03-18",
+    "costUsd": 0.69
+  },
+  {
+    "sessionId": "sess_0044-est",
+    "branch": "feature/US-0040-visual-design-overhaul",
+    "date": "2026-03-22",
+    "costUsd": 1.593
+  },
+  {
+    "sessionId": "sess_0045-est",
+    "branch": "feature/US-0040-visual-design-overhaul",
+    "date": "2026-03-22",
+    "costUsd": 1.302
+  },
+  {
+    "sessionId": "f655eb8e-96ab-4c4a-bdb6-ab0a6023ce09",
+    "branch": "feature/US-0048-ui-redesign-sidebar",
+    "date": "2026-03-30",
+    "costUsd": 58.4156
+  },
+  {
+    "sessionId": "f102be3a-dbfa-45ae-a702-d78e28c0cd41",
+    "branch": "develop",
+    "date": "2026-04-01",
+    "costUsd": 8.7788
+  },
+  {
+    "sessionId": "7ac52bfb-cbc3-43db-bf8c-7248628e3416",
+    "branch": "feature/session14-upstream-tooling-sync",
+    "date": "2026-04-09",
+    "costUsd": 55.8984
+  },
+  {
+    "sessionId": "e7bf5b24-d1e5-46e0-b4fa-8a000b5b2199",
+    "branch": "feature/US-0109-agentic-about-modal-parity",
+    "date": "2026-04-14",
+    "costUsd": 152.6469
+  },
+  {
+    "sessionId": "8c2335d7-cd69-4d2c-a850-ad99d415d16d",
+    "branch": "develop",
+    "date": "2026-04-16",
+    "costUsd": 153.3791
+  },
+  {
+    "sessionId": "c5d1ff2c-39a5-4937-9372-83e1839f9722",
+    "branch": "feature/US-0106-bugs-severity",
+    "date": "2026-04-17",
+    "costUsd": 0.8951
+  },
+  {
+    "sessionId": "e372471e-4d3a-4057-98c0-75d9540d5950",
+    "branch": "chore/session-19-close",
+    "date": "2026-04-18",
+    "costUsd": 23.782
+  },
+  {
+    "sessionId": "57633031-1e34-4417-9967-2f899e2bc9f8",
+    "branch": "feature/US-0053-split-render-html",
+    "date": "2026-04-17",
+    "costUsd": 0.3666
+  },
+  {
+    "sessionId": "c4838681-00d3-4114-a0b1-e0198d0577df",
+    "branch": "chore/session-20-close",
+    "date": "2026-04-18",
+    "costUsd": 15.3088
+  },
+  {
+    "sessionId": "453ac5c5-6036-402a-b3a6-b5ce0056b4d2",
+    "branch": "develop",
+    "date": "2026-04-18",
+    "costUsd": 17.1584
+  },
+  {
+    "sessionId": "a785ebf5-92e6-4f37-8680-09e3d5fde205",
+    "branch": "develop",
+    "date": "2026-04-19",
+    "costUsd": 26.7712
+  },
+  {
+    "sessionId": "6d3e534e-e525-4a74-8758-383af5d745e5",
+    "branch": "docs/session-23-close",
+    "date": "2026-04-20",
+    "costUsd": 33.5307
+  },
+  {
+    "sessionId": "c4e691c7-fde8-40de-814f-ffb2f4684f57",
+    "branch": "claude/modest-cohen-959f76",
+    "date": "2026-04-29",
+    "costUsd": 8.2163
+  },
+  {
+    "sessionId": "518bb36c-ebfe-4734-8418-2bceb97e1996",
+    "branch": "docs/session33-epic-closure",
+    "date": "2026-04-29",
+    "costUsd": 6.2468
+  },
+  {
+    "sessionId": "47924ede-2d1d-4ab1-957d-ed58a83b0f65",
+    "branch": "session-34-close",
+    "date": "2026-04-30",
+    "costUsd": 49.5375
+  },
+  {
+    "sessionId": "5a858255-9ccc-43f2-b2bb-5dadcb633ca2",
+    "branch": "docs/session-23-close",
+    "date": "2026-04-20",
+    "costUsd": 0.5176
+  },
+  {
+    "sessionId": "0a8ade4f-039f-4b15-bd16-aee9340b3b71",
+    "branch": "claude/admiring-ishizaka-29009a",
+    "date": "2026-04-22",
+    "costUsd": 15.9455
+  },
+  {
+    "sessionId": "08bfef3d-8d94-4397-a89b-e7b8613d1f90",
+    "branch": "develop",
+    "date": "2026-04-22",
+    "costUsd": 22.4545
+  },
+  {
+    "sessionId": "3a0808a5-c7ae-4f27-991f-21fac6f07866",
+    "branch": "claude/cranky-pasteur-75a78e",
+    "date": "2026-04-22",
+    "costUsd": 0.3729
+  },
+  {
+    "sessionId": "6e48e665-2d4e-4947-8b48-9104c2022988",
+    "branch": "fix/prettier-test-cases",
+    "date": "2026-04-27",
+    "costUsd": 157.9209
+  },
+  {
+    "sessionId": "ba86073c-7bdc-4e2d-8144-135b06fb29cf",
+    "branch": "feature/US-0156-tc-audit-epic-0019",
+    "date": "2026-04-28",
+    "costUsd": 38.4539
+  },
+  {
+    "sessionId": "a0d4baef-7877-46cc-a9d0-2f689797d4d3",
+    "branch": "claude/quizzical-cannon-606127",
+    "date": "2026-04-29",
+    "costUsd": 82.076
+  },
+  {
+    "sessionId": "bce3a31d-dfe1-405c-8136-9c2089653002",
+    "branch": "bugfix/BUG-0252-stash-recovery",
+    "date": "2026-05-02",
+    "costUsd": 81.6144
+  },
+  {
+    "sessionId": "6178dad9-68de-4011-ae02-a2f52f6bcedd",
+    "branch": "feature/US-0169-hierarchy-risk-ui",
+    "date": "2026-05-04",
+    "costUsd": 83.6254
+  },
+  {
+    "sessionId": "5f8d6cb4-0079-48dc-9dc3-e16774a12746",
+    "branch": "claude/eager-clarke-c29d17",
+    "date": "2026-05-05",
+    "costUsd": 53.6725
+  },
+  {
+    "sessionId": "333e3967-4484-4971-a3a7-3593d07a7006",
+    "branch": "feature/US-0180-agent-model-selection",
+    "date": "2026-05-14",
+    "costUsd": 563.0639
+  },
+  {
+    "sessionId": "5e05a326-91ca-46ed-86e4-8e1c8062ea54",
+    "branch": "chore/session-49-close",
+    "date": "2026-05-19",
+    "costUsd": 181.6048
+  },
+  {
+    "sessionId": "480dee78-db87-4555-a8e7-bd41f107392f",
+    "branch": "claude/trusting-ptolemy-a305f1",
+    "date": "2026-05-20",
+    "costUsd": 82.2141
+  },
+  {
+    "sessionId": "664716c3-6356-47a8-9379-bba14cc49b93",
+    "branch": "claude/loving-brattain-25f73d",
+    "date": "2026-05-20",
+    "costUsd": 26.972
+  },
+  {
+    "sessionId": "acf1e2a2-4d9b-4bd4-92fc-102fcc859816",
+    "branch": "claude/beautiful-bohr-10d3af",
+    "date": "2026-05-21",
+    "costUsd": 117.9265
+  },
+  {
+    "sessionId": "569c921c-5f01-426a-87f4-7c889ba48850",
+    "branch": "claude/vigilant-bhaskara-27b90c",
+    "date": "2026-05-22",
+    "costUsd": 34.9064
+  },
+  {
+    "sessionId": "17a4c577-4d61-4feb-ba51-20a332f26b05",
+    "branch": "hotfix/BUG-0258-claude-mem-worker-deps",
+    "date": "2026-06-08",
+    "costUsd": 45.6552
+  },
+  {
+    "sessionId": "5574ea00-3aa1-42fd-8788-836340bb7ece",
+    "branch": "hotfix/BUG-0258-claude-mem-worker-deps",
+    "date": "2026-06-10",
+    "costUsd": 1.6948
+  },
+  {
+    "sessionId": "114d6f58-fd68-4137-bec2-08709434cac3",
+    "branch": "hotfix/BUG-0258-claude-mem-worker-deps",
+    "date": "2026-06-22",
+    "costUsd": 18.6255
+  },
+  {
+    "sessionId": "bd3cc4bd-3c31-480e-b527-3b14d972ad86",
+    "branch": "develop",
+    "date": "2026-06-25",
+    "costUsd": 35.5409
+  },
+  {
+    "sessionId": "0c8fbf09-d88e-40fe-a8e4-723214bcdcb3",
+    "branch": "develop",
+    "date": "2026-06-26",
+    "costUsd": 11.1419
+  },
+  {
+    "sessionId": "e15699bd-b284-42b1-9b07-075c19149452",
+    "branch": "develop",
+    "date": "2026-06-30",
+    "costUsd": 17.0254
+  }
+]

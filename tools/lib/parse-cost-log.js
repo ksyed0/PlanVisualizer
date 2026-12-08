@@ -24,6 +24,15 @@ const COST_LOG_REGEX =
 // A row is valid with 7 (legacy) or 11 columns; anything else is malformed but
 // still parsed as legacy from its first 7 fields.
 const NEW_COLUMN_COUNT = 4;
+const KNOWN_COST_SOURCES = new Set([
+  'computed',
+  'computed-unverified',
+  'computed-approx',
+  'fallback',
+  'unmeasured',
+  'estimated',
+  'legacy',
+]);
 
 function trailingCells(rest) {
   // Only pipe-terminated cells count; text after the last pipe is not a cell.
@@ -53,7 +62,7 @@ function parseCostLog(markdown) {
       provider: isNew ? cells[1] : 'anthropic',
       harness: isNew ? cells[2] : 'claude-code',
       costSource: isNew ? cells[3] : sessionId.endsWith('-est') ? 'estimated' : 'legacy',
-      malformed: cells.length !== 0 && !isNew,
+      malformed: cells.length !== 0 && (!isNew || !KNOWN_COST_SOURCES.has(cells[3])),
     });
   }
   return rows;
@@ -106,15 +115,20 @@ function totalTokens(row) {
 // Rows are cumulative snapshots keyed by (sessionId, model). The winner is the
 // row with the greatest total tokens (ties: later in file order); an
 // 'unmeasured' row never displaces a measured one. For monotonic cumulative
-// data this equals last-row-wins. Legacy/estimated rows keep last-row-wins
-// outright: the real ledger has non-monotonic legacy sequences (branch
-// back-fill rewrites), and the golden snapshot pins that behaviour. Legacy/estimated rows are dropped for any
-// session that also has a new-format row: the new rows are cumulative over the
-// whole transcript and subsume the legacy snapshot.
+// data this equals last-row-wins.
+//
+// Legacy/estimated rows keep last-row-wins outright: the real ledger contains
+// non-monotonic legacy sequences (cause unknown), and the golden snapshot pins
+// that behaviour.
+//
+// Legacy/estimated rows are dropped for any session that also has a MEASURED
+// new-format row, because those rows are cumulative over the whole transcript
+// and subsume the legacy snapshot. Unmeasured new rows carry no usage, so they
+// never displace a legacy row.
 function deduplicateSessions(rows) {
   const hasNewRows = new Set();
   for (const row of rows) {
-    if (!SNAPSHOT_SOURCES.has(row.costSource)) hasNewRows.add(row.sessionId);
+    if (!SNAPSHOT_SOURCES.has(row.costSource) && row.costSource !== 'unmeasured') hasNewRows.add(row.sessionId);
   }
   const winners = new Map();
   for (const row of rows) {

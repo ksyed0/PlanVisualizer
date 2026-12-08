@@ -30,4 +30,15 @@ describe('golden snapshot of ledger totals (ENH-0007 P1)', () => {
       expect(Math.abs(agg[branch].costUsd - exp.costUsd)).toBeLessThan(1e-9);
     }
   });
+
+  it('keeps exactly the same deduped rows as the pre-ENH-0007 parser (a6b9791)', () => {
+    const expected = JSON.parse(fs.readFileSync(path.join(dir, 'deduped-rows.json'), 'utf8'));
+    const actual = deduplicateSessions(rows).map((r) => ({
+      sessionId: r.sessionId,
+      branch: r.branch,
+      date: r.date,
+      costUsd: r.costUsd,
+    }));
+    expect(actual).toEqual(expected);
+  });
 });
