@@ -5019,7 +5019,7 @@ Description: Delivers ENH-0007. Replaces hardcoded Sonnet 4.6 rates with a confi
 | 15 | TASK-0093 | US-0285 | P4+ |
 | 16 | TASK-0094 | US-0286 | P4+ |
 Release Target: v2.5.0
-Status: Planned
+Status: In Progress
 StartDate: 2026-12-07
 Dependencies: EPIC-0049
 
@@ -5204,6 +5204,7 @@ Description: Phase 4+ (Plan Task 11, build first). Source: ~/.pi/agent/sessions/
 Priority: Medium (P2)
 Estimate: M
 Status: Done
+DoneDate: 2026-12-07
 Dependencies: US-0280 (EPIC-0050)
 Acceptance Criteria:
 
@@ -5369,112 +5370,112 @@ Definition of Done:
 TASK-0079 (US-0274): Plan Task 1: Pricing module
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0274-multi-model-pricing-core
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 1. Phase P1.
 
 TASK-0080 (US-0275): Plan Task 2: Parser, dedupe and golden snapshot
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0274-multi-model-pricing-core
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 2. Phase P1.
 
 TASK-0081 (US-0275): Plan Task 3: Ledger writer, header migration and lint
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0274-multi-model-pricing-core
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 3. Phase P1.
 
 TASK-0082 (US-0276): Plan Task 4: Claude Code adapter
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0274-multi-model-pricing-core
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 4. Phase P1.
 
 TASK-0083 (US-0276): Plan Task 5: Refactor Stop hook, delete hardcoded rates
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0274-multi-model-pricing-core
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 5. Phase P1.
 
 TASK-0084 (US-0277): Plan Task 6: Rollups and tokenizer multiplier
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 6. Phase P2.
 
 TASK-0085 (US-0278): Plan Task 7: Costs tab table and badges
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 7. Phase P2.
 
 TASK-0086 (US-0279): Plan Task 8: Adapter registry, repo filter, stubs
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 8. Phase P3.
 
 TASK-0087 (US-0279): Plan Task 9: cost:record CLI
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 9. Phase P3.
 
 TASK-0088 (US-0280): Plan Task 10: cost:ingest, config, docs
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 10. Phase P3.
 
 TASK-0089 (US-0281): Plan Task 11: Pi adapter
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 11. Phase P4+.
 
 TASK-0090 (US-0282): Plan Task 12: Codex adapter
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 12. Phase P4+.
 
 TASK-0091 (US-0283): Plan Task 13: OpenCode adapter
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 13. Phase P4+.
 
 TASK-0092 (US-0284): Plan Task 14: Grok Build adapter
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 14. Phase P4+.
 
 TASK-0093 (US-0285): Plan Task 15: Factory Droid adapter
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 15. Phase P4+.
 
 TASK-0094 (US-0286): Plan Task 16: OTLP-file adapter and Gemini profile
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: TBD
 Notes: docs/superpowers/plans/2026-12-07-enh-0007-multi-harness-cost.md Task 16. Phase P4+.
 
@@ -5558,7 +5559,7 @@ Description: Delivers ENH-0008. Shows a weekly $/story-point trend (by completio
 | 9 | TASK-0104 | US-0291 | D3 |
 | 10 | TASK-0105 | US-0291 | D3 |
 Release Target: v2.5.0
-Status: Planned
+Status: In Progress
 StartDate: 2026-12-08
 Dependencies: EPIC-0050
 
@@ -5572,13 +5573,14 @@ US-0288 (EPIC-0051): As a project maintainer, I want one shared t-shirt to story
 Description: D1 (Plan Tasks 1-2). Creates tools/lib/tshirt.js, makes generate-plan.js importable, replaces the four inline points tables and passes costs.tshirtPoints through loadConfig and migrate-config. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
 Priority: High (P1)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-08
 Dependencies: None
 Acceptance Criteria:
 
-- [ ] AC-1120: `tshirt.js` is the only source of t-shirt points; no inline `{XS:0.5...}` copies remain in `tools/` (spec AC 1).
-- [ ] AC-1121: `costs.tshirtPoints` set in config changes `tshirtPoints()` results end to end through `loadConfig` and `computeCompletion`; unknown size keys and non-numeric or negative values are ignored per key (spec AC 2).
-- [ ] AC-1122: Unknown size gives 0 points and existing forecast-date output is unchanged on current data; other `costs.*` keys survive `loadConfig` intact (spec AC 3).
+- [x] AC-1120: `tshirt.js` is the only source of t-shirt points; no inline `{XS:0.5...}` copies remain in `tools/` (spec AC 1).
+- [x] AC-1121: `costs.tshirtPoints` set in config changes `tshirtPoints()` results end to end through `loadConfig` and `computeCompletion`; unknown size keys and non-numeric or negative values are ignored per key (spec AC 2).
+- [x] AC-1122: Unknown size gives 0 points and existing forecast-date output is unchanged on current data; other `costs.*` keys survive `loadConfig` intact (spec AC 3).
 
 Definition of Done:
 
@@ -5593,13 +5595,13 @@ US-0289 (EPIC-0051): As a project maintainer, I want every Done story to carry a
 Description: D2 (Plan Tasks 3-4). Adds plan:lint warnings for missing or malformed DoneDate on Done stories, documents the stamping step in the close checklist, and adds a dry-run-by-default gh-based backfill script. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
 Priority: High (P1)
 Estimate: M
-Status: Planned
+Status: In Progress
 Dependencies: None
 Acceptance Criteria:
 
-- [ ] AC-1123: A Done story with a missing or malformed `DoneDate:` produces a distinct `plan:lint` warning each (`story-done-missing-donedate`, `story-donedate-invalid`) (spec AC 4).
-- [ ] AC-1124: The Session Close Checklist in CLAUDE.md and the AGENTS.md story-closing step mention stamping `DoneDate:` (spec AC 5).
-- [ ] AC-1125: `backfill-donedate.js` dry-run lists proposed dates and unresolved stories; `--write` updates only stories with a resolved merged PR and never overwrites an existing `DoneDate:` (spec AC 6).
+- [x] AC-1123: A Done story with a missing or malformed `DoneDate:` produces a distinct `plan:lint` warning each (`story-done-missing-donedate`, `story-donedate-invalid`) (spec AC 4).
+- [x] AC-1124: The Session Close Checklist in CLAUDE.md and the AGENTS.md story-closing step mention stamping `DoneDate:` (spec AC 5).
+- [ ] AC-1125: `backfill-donedate.js` dry-run lists proposed dates and unresolved stories; `--write` updates only stories with a resolved merged PR and never overwrites an existing `DoneDate:` (spec AC 6). Script implemented and tested (dry-run on current data: 139 proposed, 77 unresolved); left open until `--write` is run on the real plan after user review, which is what clears the 216 `plan:lint` DoneDate warnings.
 
 Definition of Done:
 
@@ -5614,12 +5616,13 @@ US-0290 (EPIC-0051): As a project maintainer, I want a per-story cost per story-
 Description: D3 metric (Plan Tasks 5-6). Adds aggregateDirectCostByBranch and computeCostPerPoint with named exclusion reasons. Must start after ENH-0007 Task 2 (parse-cost-log dedupe) has merged. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
 Priority: High (P1)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-08
 Dependencies: US-0288, US-0289 (EPIC-0051); US-0275 (EPIC-0050)
 Acceptance Criteria:
 
-- [ ] AC-1126: Per-story `$/point` uses direct per-branch cost and excludes `-est`, shared-branch and no-branch stories, each with a named exclusion reason (`no-donedate`, `no-points`, `no-branch`, `shared-branch`, `no-real-cost`) (spec AC 7).
-- [ ] AC-1127: The metric is computed from the plan, the live cost ledger and config only, so the published CI-built dashboard does not depend on `.history` (spec AC 9).
+- [x] AC-1126: Per-story `$/point` uses direct per-branch cost and excludes `-est`, shared-branch and no-branch stories, each with a named exclusion reason (`no-donedate`, `no-points`, `no-branch`, `shared-branch`, `no-real-cost`) (spec AC 7).
+- [x] AC-1127: The metric is computed from the plan, the live cost ledger and config only, so the published CI-built dashboard does not depend on `.history` (spec AC 9).
 
 Definition of Done:
 
@@ -5634,14 +5637,15 @@ US-0291 (EPIC-0051): As a project maintainer, I want a weekly cost-per-point tre
 Description: D3 chart (Plan Tasks 7-10). Adds the ISO-week series with median and IQR, the epic column with trend arrow, dashboard data wiring and the Costs tab rendering with a thin-data state. Spec docs/superpowers/specs/2026-12-07-enh-0008-cost-per-point-trend-design.md; plan docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md.
 Priority: High (P1)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-08
 Dependencies: US-0290 (EPIC-0051)
 Acceptance Criteria:
 
-- [ ] AC-1128: A fixture with known values yields the exact median, p25, p75 and `n` per ISO week, including a 1-story week, an `n<3` week and an empty dataset (spec AC 8).
-- [ ] AC-1129: Epic column uses `sum(cost)/sum(points)`, ordered by latest completion, shows "-" below 3 qualifying stories, and the trend arrow is flat within +/-10% (spec AC 10).
-- [ ] AC-1130: The thin-data message and the plotted/excluded caption render as specified (spec AC 11).
-- [ ] AC-1131: Existing velocity, cost and ENH-0005 tests are unchanged and green (spec AC 12).
+- [x] AC-1128: A fixture with known values yields the exact median, p25, p75 and `n` per ISO week, including a 1-story week, an `n<3` week and an empty dataset (spec AC 8).
+- [x] AC-1129: Epic column uses `sum(cost)/sum(points)`, ordered by latest completion, shows "-" below 3 qualifying stories, and the trend arrow is flat within +/-10% (spec AC 10).
+- [x] AC-1130: The thin-data message and the plotted/excluded caption render as specified (spec AC 11).
+- [x] AC-1131: Existing velocity, cost and ENH-0005 tests are unchanged and green (spec AC 12).
 
 Definition of Done:
 
@@ -5657,77 +5661,77 @@ Definition of Done:
 TASK-0095 (US-0288): Plan Task 0: Register epic, stories and tasks
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 0. Deliverable D1.
 
 TASK-0096 (US-0288): Plan Task 1: tshirt.js, importable generate-plan.js, removal of inline copies
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 1. Deliverable D1.
 
 TASK-0097 (US-0288): Plan Task 2: Config passthrough for costs.*
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 2. Deliverable D1.
 
 TASK-0098 (US-0289): Plan Task 3: DoneDate lint rules and close-step docs
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 3. Deliverable D2.
 
 TASK-0099 (US-0289): Plan Task 4: backfill-donedate.js
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 4. Deliverable D2.
 
 TASK-0100 (US-0290): Plan Task 5: Direct, non-estimated branch cost
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 5. Deliverable D3.
 
 TASK-0101 (US-0290): Plan Task 6: computeCostPerPoint
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 6. Deliverable D3.
 
 TASK-0102 (US-0291): Plan Task 7: Weekly series
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 7. Deliverable D3.
 
 TASK-0103 (US-0291): Plan Task 8: Epic column
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 8. Deliverable D3.
 
 TASK-0104 (US-0291): Plan Task 9: Build the dashboard data and wire it in
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 9. Deliverable D3.
 
 TASK-0105 (US-0291): Plan Task 10: Render chart, epic column and thin-data state
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 10. Deliverable D3.
 
