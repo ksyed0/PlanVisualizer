@@ -4,7 +4,7 @@ Append-only ledger of AI session costs. Never edit or delete rows.
 Updated automatically by the Claude Code stop hook (`tools/capture-cost.js`).
 
 Rows marked `[est]` are manually estimated for sessions that predate the capture-cost hook.
-Pricing basis: Claude Sonnet 4.6 — Input $3/MTok · Cache Write $3.75/MTok · Output $15/MTok · Cache Read $0.30/MTok
+Pricing basis: config-driven per model via `tools/lib/pricing.js` — shipped default rates, overridable under `costs.modelRates` in `plan-visualizer.config.json`.
 Input Tokens column = direct input + cache-write tokens; cost computed with distinct rates internally.
 
 ---
@@ -18,14 +18,14 @@ Input Tokens column = direct input + cache-write tokens; cost computed with dist
 
 **To estimate and backfill costs**, ask your AI assistant:
 
-> "Look at `docs/AI_COST_LOG.md` and `docs/RELEASE_PLAN.md`. For any story whose branch has no matching cost log row, estimate the token usage based on the work described and the t-shirt size, then append new `[est]` rows. Use Claude Sonnet 4.6 pricing: Input $3/MTok · Output $15/MTok · Cache Read $0.30/MTok."
+> "Look at `docs/AI_COST_LOG.md` and `docs/RELEASE_PLAN.md`. For any story whose branch has no matching cost log row, estimate the token usage based on the work described and the t-shirt size, then append new `[est]` rows. Use the per-model rates from `tools/lib/pricing.js` (or `costs.modelRates` overrides)."
 
 **Human cost** is computed automatically from t-shirt size × hourly rate in `plan-visualizer.config.json`. To update the hourly rate, change `costs.hourlyRate` in the config.
 
 ---
 
-| Date       | Session ID                           | Branch                                             | Input Tokens | Output Tokens | Cache Read Tokens | Cost USD |
-| ---------- | ------------------------------------ | -------------------------------------------------- | ------------ | ------------- | ----------------- | -------- |
+| Date       | Session ID                           | Branch                                             | Input Tokens | Output Tokens | Cache Read Tokens | Cost USD | Model | Provider | Harness | Cost Source |
+| ---------- | ------------------------------------ | -------------------------------------------------- | ------------ | ------------- | ----------------- | -------- | ----- | -------- | ------- | ----------- |
 | 2026-03-09 | sess_0001-est                        | feature/US-0001-parse-release-plan                 | 90000        | 22000         | 45000             | 0.6135   |
 | 2026-03-09 | sess_0002-est                        | feature/US-0002-parse-test-cases                   | 65000        | 16000         | 35000             | 0.4455   |
 | 2026-03-09 | sess_0003-est                        | feature/US-0003-parse-bugs                         | 55000        | 13000         | 30000             | 0.3690   |
