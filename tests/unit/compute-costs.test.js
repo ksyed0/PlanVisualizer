@@ -673,6 +673,78 @@ describe('effectiveCostMultiplier', () => {
   });
 });
 
+describe('rollup tokenizer / determinism (review fixes)', () => {
+  const rates = {
+    'claude-opus-5': { provider: 'anthropic', tokenizer: 'claude-5' },
+    'gpt-5': { provider: 'openai', tokenizer: 'openai' },
+  };
+  it('adds tokenizer and flags non-Anthropic tokenizers approximate when rates are given', () => {
+    const out = rollupCostByModel(
+      [
+        mk({ sessionId: 'a', costUsd: 2 }),
+        mk({ sessionId: 'b', model: 'gpt-5', provider: 'openai', costUsd: 1 }),
+        mk({ sessionId: 'c', model: 'mystery', costUsd: 0.5 }),
+      ],
+      rates,
+    );
+    const by = Object.fromEntries(out.map((r) => [r.key, r]));
+    expect(by['claude-opus-5'].tokenizer).toBe('claude-5');
+    expect(by['claude-opus-5'].flags.approximate).toBe(false);
+    expect(by['gpt-5'].tokenizer).toBe('openai');
+    expect(by['gpt-5'].flags.approximate).toBe(true);
+    expect(by.mystery.tokenizer).toBeNull();
+    expect(by.mystery.flags.approximate).toBe(false);
+  });
+  it('omits tokenizer when no rates are passed (backward compatible)', () => {
+    expect(rollupCostByModel([mk()])[0]).not.toHaveProperty('tokenizer');
+  });
+  it('breaks cost ties by key ascending', () => {
+    const rows = [mk({ sessionId: 'a', model: 'zz', costUsd: 1 }), mk({ sessionId: 'b', model: 'aa', costUsd: 1 })];
+    expect(rollupCostByModel(rows).map((r) => r.key)).toEqual(['aa', 'zz']);
+    expect(rollupCostByModel(rows.reverse()).map((r) => r.key)).toEqual(['aa', 'zz']);
+  });
+  it('harness provider is alphabetically first; missing provider is unknown', () => {
+    const rows = [
+      mk({ sessionId: 'a', harness: 'h', provider: 'openai' }),
+      mk({ sessionId: 'b', harness: 'h', provider: 'anthropic', model: 'm2' }),
+      mk({ sessionId: 'c', harness: 'g', provider: undefined }),
+    ];
+    const by = Object.fromEntries(rollupCostByHarness(rows).map((r) => [r.key, r.provider]));
+    expect(by).toEqual({ h: 'anthropic', g: 'unknown' });
+  });
+  it('tokenMix window is inclusive at both ends (UTC dates)', () => {
+    const rows = [
+      mk({ sessionId: 'edge', date: '2026-11-07', inputTokens: 1, cacheReadTokens: 0, outputTokens: 0 }),
+      mk({ sessionId: 'out', date: '2026-11-06', inputTokens: 0, cacheReadTokens: 9, outputTokens: 0 }),
+      mk({ sessionId: 'today', date: '2026-12-07', inputTokens: 0, cacheReadTokens: 0, outputTokens: 1 }),
+    ];
+    expect(tokenMix(rows, { now: '2026-12-07', days: 30 })).toEqual({ input: 0.5, cacheRead: 0, output: 0.5 });
+  });
+});
+
+describe('effectiveCostMultiplier on shipped default-rates (DEFAULT_TOKEN_MIX)', () => {
+  const { loadRates } = require('../../tools/lib/pricing');
+  const { models } = loadRates({});
+  const hand = (id) => {
+    const r = [].concat(models[id]).slice(-1)[0];
+    return (
+      DEFAULT_TOKEN_MIX.input * r.input +
+      DEFAULT_TOKEN_MIX.cacheRead * r.cacheRead +
+      DEFAULT_TOKEN_MIX.output * r.output
+    );
+  };
+  it('sonnet-4-6 -> sonnet-5-5 is about 0.831', () => {
+    const v = effectiveCostMultiplier('claude-sonnet-5-5', 'claude-sonnet-4-6', DEFAULT_TOKEN_MIX, models);
+    expect(v).toBeCloseTo((hand('claude-sonnet-5-5') / hand('claude-sonnet-4-6')) * 1.3, 10);
+    expect(v.toFixed(3)).toBe('0.831');
+  });
+  it('sonnet-4-6 -> opus-4-8 is about 2.167', () => {
+    const v = effectiveCostMultiplier('claude-opus-4-8', 'claude-sonnet-4-6', DEFAULT_TOKEN_MIX, models);
+    expect(v).toBeCloseTo((hand('claude-opus-4-8') / hand('claude-sonnet-4-6')) * 1.3, 10);
+    expect(v.toFixed(3)).toBe('2.167');
+  });
+});
+
 describe('resolveTokenizerFactors', () => {
   it('returns defaults and merges valid costs.tokenizerFactors overrides', () => {
     expect(resolveTokenizerFactors({})).toEqual({ 'claude-4': 1, 'claude-5': 1.3 });

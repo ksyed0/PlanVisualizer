@@ -279,7 +279,7 @@ const FLAG_BY_SOURCE = {
   estimated: 'legacy',
 };
 
-function rollupBy(rows, field) {
+function rollupBy(rows, field, rates) {
   const usable = (rows || []).filter((r) => r && !r.malformed);
   const groups = new Map();
   for (const row of deduplicateSessions(usable)) {
@@ -288,7 +288,7 @@ function rollupBy(rows, field) {
     if (!g) {
       g = {
         key,
-        provider: row.provider,
+        providers: new Set(),
         costUsd: 0,
         inputTokens: 0,
         outputTokens: 0,
@@ -303,25 +303,42 @@ function rollupBy(rows, field) {
     g.outputTokens += row.outputTokens || 0;
     g.cacheReadTokens += row.cacheReadTokens || 0;
     g.sessionIds.add(row.sessionId);
+    g.providers.add(row.provider || 'unknown');
     const flag = FLAG_BY_SOURCE[row.costSource];
     if (flag) g.flags[flag] = true;
   }
+  const today = new Date().toISOString().slice(0, 10);
   return Array.from(groups.values())
-    .map(({ sessionIds, ...g }) => ({
-      ...g,
-      costUsd: _r6(g.costUsd),
-      sessions: sessionIds.size,
-      cacheHitRatio: cacheHitRatio(g.cacheReadTokens, g.inputTokens),
-    }))
-    .sort((a, b) => b.costUsd - a.costUsd);
+    .map(({ sessionIds, providers, ...g }) => {
+      const out = {
+        ...g,
+        // Several providers in one group: alphabetical first (deterministic).
+        provider: Array.from(providers).sort()[0],
+        costUsd: _r6(g.costUsd),
+        sessions: sessionIds.size,
+        cacheHitRatio: cacheHitRatio(g.cacheReadTokens, g.inputTokens),
+      };
+      if (rates) {
+        const rate = pickRate(rates[g.key], today);
+        out.tokenizer = (rate && rate.tokenizer) || null;
+        // Spec §5: non-Anthropic tokenizers (factor 1) cannot be compared exactly.
+        if (out.tokenizer && !out.tokenizer.startsWith('claude-')) out.flags.approximate = true;
+      }
+      return out;
+    })
+    .sort((a, b) => b.costUsd - a.costUsd || String(a.key).localeCompare(String(b.key)));
 }
 
-/** Per-model rollup of deduplicated, non-malformed rows, sorted by cost desc. */
-function rollupCostByModel(rows) {
-  return rollupBy(rows, 'model');
+/**
+ * Per-model rollup of deduplicated, non-malformed rows, sorted by cost desc then key asc.
+ * Optional `rates` (= loadRates(config).models) adds `tokenizer` (null when unknown) and
+ * sets flags.approximate for non-Anthropic (non `claude-*`) tokenizers.
+ */
+function rollupCostByModel(rows, rates) {
+  return rollupBy(rows, 'model', rates);
 }
 
-/** Per-harness rollup (same shape as rollupCostByModel; provider is the group's first row's). */
+/** Per-harness rollup (same shape as rollupCostByModel without tokenizer; provider = alphabetically first provider seen, 'unknown' if none). */
 function rollupCostByHarness(rows) {
   return rollupBy(rows, 'harness');
 }
@@ -344,7 +361,9 @@ function resolveTokenizerFactors(config) {
 /**
  * Share of tokens by kind over the last `days` days (rows dated within the
  * window, non-malformed, deduplicated). `input` = uncached input + cache writes
- * (the ledger's Input meaning). Shares sum to 1; DEFAULT_TOKEN_MIX when the
+ * (the ledger's Input meaning); cache writes are therefore priced at the input
+ * rate in the multiplier (an approximation). The window is a UTC date compare,
+ * inclusive at both ends: [now-days, now]. Shares sum to 1; DEFAULT_TOKEN_MIX when the
  * window holds no tokens. `now` may be a Date or ISO string.
  */
 function tokenMix(rows, { days = 30, now = new Date() } = {}) {
