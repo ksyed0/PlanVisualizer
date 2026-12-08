@@ -33,6 +33,35 @@ describe('pi usage adapter', () => {
     }
   });
 
+  it('rounds fractional token counts to integers', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-frac-'));
+    const f = path.join(dir, 's.jsonl');
+    fs.writeFileSync(
+      f,
+      [
+        { type: 'session', version: 3, id: 's', timestamp: '2026-05-06T10:00:00.000Z', cwd: '/x', gitBranch: 'b' },
+        {
+          type: 'message',
+          id: 'a1',
+          timestamp: '2026-05-06T10:00:05.000Z',
+          message: {
+            role: 'assistant',
+            model: 'claude-sonnet-4-6',
+            usage: { input: 10.6, output: 5.4, cacheRead: 2.5 },
+          },
+        },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join('\n') + '\n',
+    );
+    try {
+      const [r] = await adapter.readSession(f, OPTS);
+      expect(r.tokens).toMatchObject({ input: 11, output: 5, cacheRead: 3 });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   describe('normal session', () => {
     let recs;
     beforeAll(async () => {

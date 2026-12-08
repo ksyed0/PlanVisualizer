@@ -96,6 +96,7 @@ function migratePlanVisualizerConfig(filePath) {
   if (ensureKey(cfg.costs, 'modelRates', {})) additions.push('costs.modelRates');
   if (ensureKey(cfg.costs, 'autoIngest', false)) additions.push('costs.autoIngest');
   if (ensureKey(cfg.costs, 'driftTolerance', 0.15)) additions.push('costs.driftTolerance');
+  if (ensureKey(cfg.costs, 'ingestSinceDays', 30)) additions.push('costs.ingestSinceDays');
 
   // v2.1.0: github sync block — all sub-keys added individually so partial
   // configs aren't overwritten. Only adds keys that are absent.

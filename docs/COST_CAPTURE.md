@@ -86,7 +86,7 @@ table; otherwise the same usage could be priced under two differing ids, or miss
   are not read.
 
 `npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
-and `costs.modelRates` blocks, `costs.autoIngest: false` and `costs.driftTolerance: 0.15` to existing configs
+and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.15` and `costs.ingestSinceDays: 30` to existing configs
 without touching other keys.
 
 Pi forks and branches copy earlier turns into a new file with a new session id.
@@ -134,6 +134,15 @@ default `native` setup) they share one session id, so a session lands once.
 
 The other harnesses do not have a hook integration yet; only `cost:record` works
 for harnesses without an adapter yet.
+
+## Known limits
+
+- Ledger formatting: after each append the writer runs `prettier --write` on the
+  ledger. `appendRows` itself is an `O_APPEND` write, but prettier rewrites the whole
+  file, so a row appended by another process (a second Stop hook, a concurrent
+  `cost:ingest`) in that brief window can be lost. The next hook or ingest run
+  re-appends the cumulative row, so a session self-heals; a one-off `cost:record` row
+  would need re-entering. `cost:record --no-format` skips the rewrite.
 
 ## Contributing an adapter
 

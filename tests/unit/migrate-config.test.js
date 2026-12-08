@@ -65,6 +65,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           modelRates: {},
           autoIngest: false,
           driftTolerance: 0.15,
+          ingestSinceDays: 30,
         },
         github: {
           enabled: false,
@@ -102,6 +103,17 @@ describe('migrate-config: plan-visualizer.config.json', () => {
     expect(migrated.github.syncBugs).toBe(true);
     expect(migrated.github.syncStories).toBe(false);
     expect(migrated.costs.tshirtHours.XS).toBe(2);
+    expect(result.additions).toContain('costs.ingestSinceDays');
+    expect(migrated.costs.ingestSinceDays).toBe(30);
+  });
+
+  test('preserves a custom costs.ingestSinceDays', () => {
+    const dir = tmpDir();
+    const file = path.join(dir, 'plan-visualizer.config.json');
+    fs.writeFileSync(file, JSON.stringify({ costs: { ingestSinceDays: 7 } }));
+    const result = migratePlanVisualizerConfig(file);
+    expect(result.additions).not.toContain('costs.ingestSinceDays');
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).costs.ingestSinceDays).toBe(7);
   });
 
   test('preserves custom github config values', () => {
@@ -117,6 +129,7 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           modelRates: {},
           autoIngest: false,
           driftTolerance: 0.15,
+          ingestSinceDays: 30,
         },
         github: {
           enabled: true,
@@ -174,6 +187,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
           modelRates: {},
           autoIngest: false,
           driftTolerance: 0.15,
+          ingestSinceDays: 30,
         },
         github: {
           enabled: false,
@@ -210,6 +224,7 @@ describe('migrate-config: iterationCap.taskReview', () => {
           modelRates: {},
           autoIngest: false,
           driftTolerance: 0.15,
+          ingestSinceDays: 30,
         },
         github: {
           enabled: false,

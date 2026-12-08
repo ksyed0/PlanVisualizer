@@ -105,6 +105,7 @@ function loadConfig() {
         hourlyRate: raw.costs?.hourlyRate ?? DEFAULTS.costs.hourlyRate,
         defaultModel: raw.costs?.defaultModel,
         modelRates: raw.costs?.modelRates,
+        serviceTierMultipliers: raw.costs?.serviceTierMultipliers,
         adapters: raw.costs?.adapters,
         autoIngest: raw.costs?.autoIngest ?? false,
         driftTolerance: raw.costs?.driftTolerance ?? 0.15,

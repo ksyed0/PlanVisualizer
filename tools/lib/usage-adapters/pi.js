@@ -44,7 +44,7 @@ function todayUtc() {
 }
 
 function num(v) {
-  return Number.isFinite(v) && v > 0 ? v : 0;
+  return Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
 }
 
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s);

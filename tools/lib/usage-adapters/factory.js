@@ -64,9 +64,16 @@ function detect() {
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v) => (typeof v === 'string' && v ? v : null);
-const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+/** YYYY-MM-DD of an epoch-ms value; undefined when out of range (never throws). */
+const dayOf = (ms) => {
+  try {
+    return new Date(ms).toISOString().slice(0, 10);
+  } catch {
+    return undefined;
+  }
+};
 const pick = (o, ...keys) => {
-  for (const k of keys) if (Number.isFinite(o[k]) && o[k] > 0) return o[k];
+  for (const k of keys) if (Number.isFinite(o[k]) && o[k] > 0) return Math.round(o[k]);
   return 0;
 };
 
@@ -111,7 +118,7 @@ function readJson(file) {
 
 function startMs(doc) {
   for (const v of [doc.startedAt, doc.started_at, doc.createdAt, doc.created_at, doc.startTime]) {
-    if (Number.isFinite(v)) return v;
+    if (Number.isFinite(v)) return Math.abs(v) < 1e11 ? v * 1000 : v; // < 1e11: epoch seconds
     const t = typeof v === 'string' ? Date.parse(v) : NaN;
     if (Number.isFinite(t)) return t;
   }
@@ -228,7 +235,7 @@ async function read({ sinceDate, cwd, repoRoot, worktrees, sessionsDir, warnings
     let date;
     const start = startMs(doc);
     if (start !== null) date = dayOf(start);
-    else {
+    if (!date) {
       try {
         date = fs.statSync(file).mtime.toISOString().slice(0, 10);
       } catch {

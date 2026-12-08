@@ -313,6 +313,27 @@ describe('grok-build usage adapter', () => {
       expect(await run(dir, { sinceDate: '2026-05-01' })).toEqual([]);
     });
 
+    it('rounds fractional token counts to integers', async () => {
+      put(dir, 'frac', sig('frac', { usage: { input_tokens: 10.6, output_tokens: 5.4 } }));
+      const [r] = await run(dir);
+      expect(r.tokens).toMatchObject({ input: 11, output: 5 });
+    });
+
+    it.each([[1e20], [-1e20]])('an out-of-range started_at %p never throws and falls back to mtime', async (bad) => {
+      put(dir, 'bad', sig('bad', { started_at: bad }));
+      const f = path.join(dir, '-example-repo', 'bad', 'signals.json');
+      const mtime = new Date('2026-04-01T12:00:00Z');
+      fs.utimesSync(f, mtime, mtime);
+      const [r] = await run(dir);
+      expect(r.date).toBe('2026-04-01');
+    });
+
+    it('treats an epoch-seconds started_at (< 1e11) as seconds', async () => {
+      put(dir, 'sec', sig('sec', { started_at: Date.parse('2026-02-03T10:00:00Z') / 1000 }));
+      const [r] = await run(dir);
+      expect(r.date).toBe('2026-02-03');
+    });
+
     it('an unparseable signals.json is skipped with a warning (never throws)', async () => {
       stage(dir, 'grok_normal');
       put(dir, 'broken', '{not json');

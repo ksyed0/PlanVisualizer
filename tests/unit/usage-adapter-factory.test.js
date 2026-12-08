@@ -279,6 +279,29 @@ describe('factory usage adapter', () => {
       expect(r.date).toBe('2026-03-04');
     });
 
+    it('rounds fractional token counts to integers', async () => {
+      put(tmp, 'f', sess('f', { tokenUsage: { inputTokens: 10.6, outputTokens: 5.4, cacheReadTokens: 2.5 } }));
+      const [r] = await run(tmp);
+      expect(r.tokens).toMatchObject({ input: 11, output: 5, cacheRead: 3 });
+    });
+
+    it.each([[1e20], [-1e20], ['9999999999-99-99']])(
+      'an out-of-range startedAt %p never throws and falls back to the file mtime',
+      async (bad) => {
+        put(tmp, 'b', sess('b', { startedAt: bad }));
+        const t = new Date('2026-03-04T05:06:07Z');
+        fs.utimesSync(path.join(tmp, 'b.settings.json'), t, t);
+        const [r] = await run(tmp);
+        expect(r.date).toBe('2026-03-04');
+      },
+    );
+
+    it('treats an epoch-seconds startedAt (< 1e11) as seconds', async () => {
+      put(tmp, 's', sess('s', { startedAt: Date.parse('2026-02-03T10:00:00Z') / 1000 }));
+      const [r] = await run(tmp);
+      expect(r.date).toBe('2026-02-03');
+    });
+
     it('accepts an epoch-ms start time and startTime/created_at aliases', async () => {
       put(tmp, 'e', sess('e', { startedAt: Date.parse('2026-02-03T10:00:00Z') }));
       put(tmp, 'c', sess('c', { startedAt: undefined, created_at: '2026-02-04T10:00:00Z' }));

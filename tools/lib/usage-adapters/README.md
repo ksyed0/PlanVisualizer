@@ -40,7 +40,7 @@ it using the `cwd` recorded in each transcript.
 Scans `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/<project>/*.jsonl`
 (top-level only; `subagents/` excluded, as in the Stop hook). Options:
 `sinceDate`, `cwd` (repo root), `repoRoot`, `worktrees`, `projectsDir`, `stats`.
-The repo filter is mandatory: with neither `repoRoot` nor `cwd`, the root defaults to the git toplevel of `process.cwd()` (or `process.cwd()` if git fails), so other projects' sessions are never ingested. Worktrees that were pruned or live outside the tree no longer appear in `git worktree list`, so their sessions are excluded.
+The repo filter is mandatory: with neither `repoRoot` nor `cwd`, the root defaults to the git toplevel of `process.cwd()` (or `process.cwd()` if git fails), so other projects' sessions are never ingested. Worktrees that were pruned or live outside the tree no longer appear in `git worktree list`, so their sessions are excluded. Outside a git repository the root falls back to `process.cwd()`, so run `cost:ingest` from the repository root.
 
 Session date is the first entry's UTC timestamp, falling back to file mtime; a session that started before `sinceDate` is skipped even if it continued after it.
 Branch and cwd come from the first transcript lines carrying them. Sessions

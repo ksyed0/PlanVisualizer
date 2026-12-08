@@ -248,6 +248,7 @@ describe('maybeAutoIngest', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../tools/generate-plan.js'), 'utf8');
     expect(src).toMatch(/maybeAutoIngest\(config\)/);
     expect(src).toMatch(/autoIngest: raw\.costs\?\.autoIngest/);
+    expect(src).toMatch(/serviceTierMultipliers: raw\.costs\?\.serviceTierMultipliers/);
     expect(src).toMatch(/driftTolerance: raw\.costs\?\.driftTolerance \?\? 0\.15/);
   });
 });
