@@ -6,6 +6,7 @@ const RULES = {
   'invalid-status': TIER.ERROR,
   'malformed-block': TIER.ERROR,
   'cost-log-corruption': TIER.ERROR,
+  'cost-log-malformed-width': TIER.WARNING,
   'orphan-ac': TIER.WARNING,
   'dangling-dependency': TIER.WARNING,
   'check-rejected': TIER.WARNING,
