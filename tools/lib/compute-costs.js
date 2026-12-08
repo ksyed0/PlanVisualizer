@@ -266,6 +266,170 @@ function defaultModelTokenRates(config, today = new Date().toISOString().slice(0
   return { input: rate.input, output: rate.output };
 }
 
+// ---------------------------------------------------------------------------
+// ENH-0007 / US-0277: model + harness rollups, token mix, tokenizer multiplier
+// ---------------------------------------------------------------------------
+
+const FLAG_BY_SOURCE = {
+  'computed-unverified': 'unverified',
+  fallback: 'fallback',
+  unmeasured: 'unmeasured',
+  'computed-approx': 'approximate',
+  legacy: 'legacy',
+  estimated: 'legacy',
+};
+
+function rollupBy(rows, field, rates) {
+  const usable = (rows || []).filter((r) => r && !r.malformed);
+  const groups = new Map();
+  for (const row of deduplicateSessions(usable)) {
+    const key = row[field];
+    let g = groups.get(key);
+    if (!g) {
+      g = {
+        key,
+        providers: new Set(),
+        costUsd: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        sessionIds: new Set(),
+        flags: { unverified: false, fallback: false, unmeasured: false, approximate: false, legacy: false },
+      };
+      groups.set(key, g);
+    }
+    g.costUsd += row.costUsd || 0;
+    g.inputTokens += row.inputTokens || 0;
+    g.outputTokens += row.outputTokens || 0;
+    g.cacheReadTokens += row.cacheReadTokens || 0;
+    g.sessionIds.add(row.sessionId);
+    g.providers.add(row.provider || 'unknown');
+    const flag = FLAG_BY_SOURCE[row.costSource];
+    if (flag) g.flags[flag] = true;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  return Array.from(groups.values())
+    .map(({ sessionIds, providers, ...g }) => {
+      const out = {
+        ...g,
+        // Several providers in one group: alphabetical first (deterministic).
+        provider: Array.from(providers).sort()[0],
+        costUsd: _r6(g.costUsd),
+        sessions: sessionIds.size,
+        cacheHitRatio: cacheHitRatio(g.cacheReadTokens, g.inputTokens),
+      };
+      if (rates) {
+        const rate = pickRate(rates[g.key], today);
+        out.tokenizer = (rate && rate.tokenizer) || null;
+        // Spec §5: non-Anthropic tokenizers (factor 1) cannot be compared exactly.
+        if (out.tokenizer && !out.tokenizer.startsWith('claude-')) out.flags.approximate = true;
+      }
+      return out;
+    })
+    .sort((a, b) => b.costUsd - a.costUsd || String(a.key).localeCompare(String(b.key)));
+}
+
+/**
+ * Per-model rollup of deduplicated, non-malformed rows, sorted by cost desc then key asc.
+ * Optional `rates` (= loadRates(config).models) adds `tokenizer` (null when unknown) and
+ * sets flags.approximate for non-Anthropic (non `claude-*`) tokenizers.
+ */
+function rollupCostByModel(rows, rates) {
+  return rollupBy(rows, 'model', rates);
+}
+
+/** Per-harness rollup (same shape as rollupCostByModel without tokenizer; provider = alphabetically first provider seen, 'unknown' if none). */
+function rollupCostByHarness(rows) {
+  return rollupBy(rows, 'harness');
+}
+
+// Used when there is no measured token activity in the window.
+const DEFAULT_TOKEN_MIX = Object.freeze({ input: 0.03, cacheRead: 0.8, output: 0.17 });
+// Relative tokens-per-text of each tokenizer family (claude-4 is the reference).
+const DEFAULT_TOKENIZER_FACTORS = Object.freeze({ 'claude-4': 1, 'claude-5': 1.3 });
+
+/** Defaults merged with config.costs.tokenizerFactors (finite positive numbers only). */
+function resolveTokenizerFactors(config) {
+  const over = config && config.costs && config.costs.tokenizerFactors;
+  const out = { ...DEFAULT_TOKENIZER_FACTORS };
+  if (over && typeof over === 'object' && !Array.isArray(over)) {
+    for (const [k, v] of Object.entries(over)) if (Number.isFinite(v) && v > 0) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Share of tokens by kind over the last `days` days (rows dated within the
+ * window, non-malformed, deduplicated). `input` = uncached input + cache writes
+ * (the ledger's Input meaning); cache writes are therefore priced at the input
+ * rate in the multiplier (an approximation). The window is a UTC date compare,
+ * inclusive at both ends: [now-days, now]. Shares sum to 1; DEFAULT_TOKEN_MIX when the
+ * window holds no tokens. `now` may be a Date or ISO string.
+ */
+function tokenMix(rows, opts) {
+  return tokenMixWithSource(rows, opts).mix;
+}
+
+/** As tokenMix, but returns { mix, source } where source is 'ledger' or 'default' (no usage in window). */
+function tokenMixWithSource(rows, { days = 30, now = new Date() } = {}) {
+  const nowMs = new Date(now).getTime();
+  const cutoff = new Date(nowMs - days * 86400000).toISOString().slice(0, 10);
+  const t = { input: 0, cacheRead: 0, output: 0 };
+  for (const row of deduplicateSessions((rows || []).filter((r) => r && !r.malformed))) {
+    const d = String(row.date).slice(0, 10);
+    if (d < cutoff || d > new Date(nowMs).toISOString().slice(0, 10)) continue;
+    t.input += row.inputTokens || 0;
+    t.cacheRead += row.cacheReadTokens || 0;
+    t.output += row.outputTokens || 0;
+  }
+  const total = t.input + t.cacheRead + t.output;
+  if (!(total > 0)) return { mix: { ...DEFAULT_TOKEN_MIX }, source: 'default' };
+  return {
+    mix: { input: t.input / total, cacheRead: t.cacheRead / total, output: t.output / total },
+    source: 'ledger',
+  };
+}
+
+// Rate valid today for a models[id] entry (Rate | Rate[]), else undated/first.
+function pickRate(entry, today) {
+  if (!entry) return null;
+  const list = [].concat(entry);
+  return (
+    list.find((r) => (!r.validFrom || today >= r.validFrom) && (!r.validUntil || today <= r.validUntil)) ||
+    list.find((r) => !r.validUntil) ||
+    list[0] ||
+    null
+  );
+}
+
+/**
+ * Mix-weighted cost of `model` relative to `baseline`:
+ *   (sum w*rate(model) / sum w*rate(baseline)) * (factor(model) / factor(baseline))
+ * over the input / cacheRead / output rates (using only the input rate would
+ * misstate cache-heavy workloads). `rates` is a modelId -> Rate | Rate[] map,
+ * i.e. `loadRates(config).models`; `factors` defaults to DEFAULT_TOKENIZER_FACTORS
+ * (use resolveTokenizerFactors(config) to honour costs.tokenizerFactors); a
+ * model's `tokenizer` key selects its factor (unknown/absent = 1). Returns null
+ * when a rate is missing or the baseline weighted cost is not positive.
+ */
+function effectiveCostMultiplier(model, baseline, mix, rates, factors = DEFAULT_TOKENIZER_FACTORS) {
+  if (!rates || !mix) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const m = pickRate(rates[model], today);
+  const b = pickRate(rates[baseline], today);
+  if (!m || !b) return null;
+  const weighted = (r) =>
+    (mix.input || 0) * r.input + (mix.cacheRead || 0) * r.cacheRead + (mix.output || 0) * r.output;
+  const wm = weighted(m);
+  const wb = weighted(b);
+  const factor = (r) => {
+    const f = factors && r.tokenizer !== undefined ? factors[r.tokenizer] : undefined;
+    return Number.isFinite(f) && f > 0 ? f : 1;
+  };
+  const out = (wm / wb) * (factor(m) / factor(b));
+  return Number.isFinite(out) ? out : null;
+}
+
 module.exports = {
   aggregateBySession,
   buildSessionTimeline,
@@ -277,4 +441,12 @@ module.exports = {
   attributeBugCosts,
   cacheHitRatio,
   computeCacheHitSeries,
+  rollupCostByModel,
+  rollupCostByHarness,
+  tokenMix,
+  tokenMixWithSource,
+  effectiveCostMultiplier,
+  resolveTokenizerFactors,
+  DEFAULT_TOKEN_MIX,
+  DEFAULT_TOKENIZER_FACTORS,
 };

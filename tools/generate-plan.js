@@ -31,6 +31,7 @@ const {
 const { detectAtRisk } = require('./lib/detect-at-risk');
 const { computeAllRisk } = require('./lib/compute-risk');
 const { saveSnapshot, loadSnapshots, dedupeSnapshots, extractTrends, velocityByWeek } = require('./lib/snapshot');
+const { buildModelCost } = require('./lib/model-cost');
 const { computeBudgetMetrics, generateBudgetCSV } = require('./lib/budget');
 const { renderHtml } = require('./lib/render-html');
 const { backfillHistory, calculateAvgTokensPerEstimate, estimateStoryCost } = require('./lib/historical-sim');
@@ -385,6 +386,8 @@ async function main() {
   // ENH-0005: cache-hit-ratio trend for the Costs tab tile.
   const cacheHit = computeCacheHitSeries(costRows);
 
+  const modelCost = buildModelCost(costRows, config);
+
   const data = {
     epics,
     stories,
@@ -405,6 +408,7 @@ async function main() {
     costHistory,
     deltaSpend,
     cacheHit,
+    modelCost,
     projectName: config.project.name,
     tagline: config.project.tagline,
     version: pkg.version,

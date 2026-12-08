@@ -420,7 +420,7 @@ rows into a user's ledger by default.
 - `ingest-usage`: idempotent re-run appends nothing; adapter exception is
   isolated; dedupe by `sessionId`.
 - `compute-costs` / `render-tabs`: model + harness rollups, badges, effective-cost
-  multiplier math (Sonnet 4.6 → Sonnet 5.5 ≈ 0.87×, → Opus 4.8 ≈ 2.17×).
+  multiplier math, mix-weighted with the default mix 0.03/0.80/0.17 (Sonnet 4.6 → Sonnet 5.5 ≈ 0.83×, → Opus 4.8 ≈ 2.17×; the input-only 0.87× is wrong, see §5).
 - **Golden test (P1):** dashboard cost totals, per-branch and per-story
   attribution on the current ledger (836 rows) are byte-identical before and after.
 - Mixed-model session (Opus then Haiku, plus a Haiku subagent) prices each
