@@ -2,6 +2,7 @@
 
 const { loadRates } = require('./pricing');
 const { deduplicateSessions } = require('./parse-cost-log');
+const { tshirtPoints } = require('./tshirt');
 
 function computeProjectedCost(estimate, hoursMap, rate) {
   const hours = hoursMap[estimate];
@@ -473,7 +474,59 @@ function effectiveCostMultiplier(model, baseline, mix, rates, factors = DEFAULT_
   return Number.isFinite(out) ? out : null;
 }
 
+// True only for a real YYYY-MM-DD calendar date (rejects 2026-02-30, 2026-13-45).
+function isValidDateString(s) {
+  const m = typeof s === 'string' ? s.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+// US-0290 (ENH-0008): $/story-point for Done stories with real, directly
+// attributed cost. `directCostByBranch` is aggregateDirectCostByBranch output
+// (never the spread cost from attributeAICosts). Exclusion precedence:
+// no-donedate -> no-points -> no-branch -> shared-branch -> no-real-cost.
+function computeCostPerPoint(stories, directCostByBranch, config) {
+  // Same claim counting as attributeAICosts (BUG-0217): over ALL stories, any status.
+  const claims = {};
+  for (const s of stories) {
+    if (s.branch) claims[s.branch] = (claims[s.branch] || 0) + 1;
+  }
+  const perStory = [];
+  const excluded = [];
+  for (const s of stories) {
+    if (s.status !== 'Done') continue;
+    const reason = (() => {
+      if (!isValidDateString(s.doneDate)) return 'no-donedate';
+      if (!(tshirtPoints(s.estimate, config) > 0)) return 'no-points';
+      if (!s.branch) return 'no-branch';
+      if (claims[s.branch] > 1) return 'shared-branch';
+      const cost = directCostByBranch && directCostByBranch[s.branch];
+      if (!cost || !(cost.costUsd > 0)) return 'no-real-cost';
+      return null;
+    })();
+    if (reason) {
+      excluded.push({ storyId: s.id, reason });
+      continue;
+    }
+    const points = tshirtPoints(s.estimate, config);
+    const costUsd = directCostByBranch[s.branch].costUsd;
+    perStory.push({
+      storyId: s.id,
+      epicId: s.epicId,
+      doneDate: s.doneDate,
+      points,
+      costUsd,
+      costPerPoint: _r6(costUsd / points),
+    });
+  }
+  return { perStory, excluded };
+}
+
 module.exports = {
+  isValidDateString,
+  computeCostPerPoint,
   aggregateBySession,
   buildSessionTimeline,
   buildCostHistory,

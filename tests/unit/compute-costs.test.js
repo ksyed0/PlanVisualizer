@@ -3,6 +3,7 @@ const {
   computeProjectedCost,
   attributeAICosts,
   attributeBugCosts,
+  computeCostPerPoint,
   cacheHitRatio,
   computeCacheHitSeries,
   rollupCostByModel,
@@ -777,5 +778,77 @@ describe('resolveTokenizerFactors', () => {
       'claude-5': 1.2,
       other: 2,
     });
+  });
+});
+
+describe('computeCostPerPoint (US-0290)', () => {
+  const st = (id, o = {}) => ({
+    id,
+    epicId: 'EPIC-1',
+    status: 'Done',
+    estimate: 'M',
+    branch: `feature/${id}`,
+    doneDate: '2026-12-01',
+    ...o,
+  });
+  const cost = (usd) => ({ costUsd: usd, sessions: 1 });
+
+  it('qualifies one story and reports each exclusion reason exactly once', () => {
+    const stories = [
+      st('US-1'),
+      st('US-2', { doneDate: null }),
+      st('US-3', { estimate: 'XXL' }),
+      st('US-4', { branch: '' }),
+      st('US-5', { branch: 'feature/shared' }),
+      st('US-6', { branch: 'feature/shared' }),
+      st('US-7'),
+      st('US-8', { status: 'In Progress' }),
+    ];
+    const direct = { 'feature/US-1': cost(12), 'feature/shared': cost(50), 'feature/other': cost(9) };
+    const out = computeCostPerPoint(stories, direct, {});
+    expect(out.perStory).toEqual([
+      { storyId: 'US-1', epicId: 'EPIC-1', doneDate: '2026-12-01', points: 3, costUsd: 12, costPerPoint: 4 },
+    ]);
+    expect(out.excluded).toEqual([
+      { storyId: 'US-2', reason: 'no-donedate' },
+      { storyId: 'US-3', reason: 'no-points' },
+      { storyId: 'US-4', reason: 'no-branch' },
+      { storyId: 'US-5', reason: 'shared-branch' },
+      { storyId: 'US-6', reason: 'shared-branch' },
+      { storyId: 'US-7', reason: 'no-real-cost' },
+    ]);
+  });
+
+  it('a Done story sharing a branch with a Retired/Superseded story is still shared-branch; the other is not listed', () => {
+    const stories = [
+      st('US-1', { branch: 'feature/x' }),
+      st('US-2', { branch: 'feature/x', status: 'Retired' }),
+      st('US-3', { branch: 'feature/y' }),
+      st('US-4', { branch: 'feature/y', status: 'Superseded' }),
+    ];
+    const out = computeCostPerPoint(stories, { 'feature/x': cost(5), 'feature/y': cost(5) }, {});
+    expect(out.perStory).toEqual([]);
+    expect(out.excluded).toEqual([
+      { storyId: 'US-1', reason: 'shared-branch' },
+      { storyId: 'US-3', reason: 'shared-branch' },
+    ]);
+  });
+
+  it('treats malformed or impossible doneDate as no-donedate (checked first)', () => {
+    const stories = [
+      st('US-1', { doneDate: '2026-02-30' }),
+      st('US-2', { doneDate: '12/01/2026', estimate: '' }),
+      st('US-3', { doneDate: '2026-12-01T10:00' }),
+    ];
+    const out = computeCostPerPoint(stories, {}, {});
+    expect(out.excluded.map((e) => e.reason)).toEqual(['no-donedate', 'no-donedate', 'no-donedate']);
+  });
+
+  it('zero-cost branch is no-real-cost; override points apply; empty input is safe', () => {
+    const zero = computeCostPerPoint([st('US-1')], { 'feature/US-1': cost(0) }, {});
+    expect(zero.excluded).toEqual([{ storyId: 'US-1', reason: 'no-real-cost' }]);
+    const o = computeCostPerPoint([st('US-1')], { 'feature/US-1': cost(12) }, { costs: { tshirtPoints: { M: 4 } } });
+    expect(o.perStory[0].costPerPoint).toBe(3);
+    expect(computeCostPerPoint([], {}, {})).toEqual({ perStory: [], excluded: [] });
   });
 });
