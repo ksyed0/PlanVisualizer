@@ -134,8 +134,18 @@ describe('claude-code usage adapter', () => {
     expect(out[0].tokens).toEqual(tok(2, 0, 0, 0, 5));
   });
 
-  it('read() returns no records until the registry task completes it', async () => {
-    expect(await adapter.read({ sinceDate: '2026-01-01', cwd: '/x' })).toEqual([]);
+  // Hermetic on purpose: without `projectsDir`, read() walks the developer's real
+  // <CLAUDE_CONFIG_DIR>/projects, which is slow (times out under full-suite load)
+  // and machine-dependent. Point it at an empty temp dir and a missing one.
+  it('read() returns no records for an empty or missing projects dir', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-read-empty-'));
+    try {
+      const base = { sinceDate: '2026-01-01', cwd: '/x', worktrees: [] };
+      expect(await adapter.read({ ...base, projectsDir: dir })).toEqual([]);
+      expect(await adapter.read({ ...base, projectsDir: path.join(dir, 'no-such-dir') })).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   describe('detect', () => {
