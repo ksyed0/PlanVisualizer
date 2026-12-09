@@ -91,7 +91,7 @@ function staleModels(rates, now, opts) {
     }
 
     let verifiedAt = isIsoDate(entry.verifiedAt) ? entry.verifiedAt : null;
-    if (!verifiedAt && isOverride && isIsoDate(verified[id])) verifiedAt = verified[id];
+    if (!verifiedAt && isOverride && has(verified, id) && isIsoDate(verified[id])) verifiedAt = verified[id];
 
     if (!verifiedAt) {
       result.stale.push({ id, verifiedAt: null, ageDays: null });
