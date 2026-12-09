@@ -60,7 +60,9 @@ table; otherwise the same usage could be priced under two differing ids, or miss
     "autoIngest": false,
     "driftTolerance": 0.1,
     "ingestSinceDays": 30,
-    "reportedPath": "docs/.cost-reported.json"
+    "reportedPath": "docs/.cost-reported.json",
+    "ratesMaxAgeDays": 30,
+    "ratesVerified": {}
   }
 }
 ```
@@ -93,11 +95,17 @@ table; otherwise the same usage could be priced under two differing ids, or miss
   > = 0 are stored. A missing, corrupt or wrong-shaped sidecar means no badges (one
   > warning, never an error); `cost:ingest` will not overwrite a corrupt sidecar (it
   > warns), so delete it to start again.
+- `ratesMaxAgeDays` (default `30`): rate-table currency threshold in days; a model
+  whose rates were last verified longer ago than this is reported as stale. A
+  non-numeric or non-positive value falls back to `30`.
+- `ratesVerified` (default `{}`): map of model id to a `YYYY-MM-DD` date recording
+  when you last checked that model's rates yourself. Entries whose value is not a
+  real date are ignored; a non-object value is treated as `{}`.
 - `ingestSinceDays` (default `30`): sessions that started earlier than this (UTC)
   are not read.
 
 `npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
-and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.1`, `costs.ingestSinceDays: 30` and `costs.reportedPath` to existing configs
+and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.1`, `costs.ingestSinceDays: 30` and `costs.reportedPath`, `costs.ratesMaxAgeDays: 30` and `costs.ratesVerified: {}` to existing configs
 without touching other keys.
 
 Pi forks and branches copy earlier turns into a new file with a new session id.

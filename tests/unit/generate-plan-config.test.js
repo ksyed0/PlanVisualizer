@@ -105,6 +105,27 @@ describe('loadConfig', () => {
     expect(loadConfig(mk({ costs: { tshirtPoints: [1] } })).costs.tshirtPoints).toEqual({});
   });
 
+  test('rate currency defaults (US-0295)', () => {
+    for (const c of [loadConfig(mk(null)), loadConfig(mk({}))]) {
+      expect(c.costs.ratesMaxAgeDays).toBe(30);
+      expect(c.costs.ratesVerified).toEqual({});
+    }
+  });
+
+  test('ratesMaxAgeDays: valid kept; non-finite or <=0 falls back to 30', () => {
+    expect(loadConfig(mk({ costs: { ratesMaxAgeDays: 14 } })).costs.ratesMaxAgeDays).toBe(14);
+    for (const v of ['x', 0, -5, null, Infinity, [], {}]) {
+      expect(loadConfig(mk({ costs: { ratesMaxAgeDays: v } })).costs.ratesMaxAgeDays).toBe(30);
+    }
+  });
+
+  test('ratesVerified: non-date entries dropped; non-object becomes {}', () => {
+    const c = loadConfig(mk({ costs: { ratesVerified: { a: '2026-12-01', b: 'nope', c: '2026-02-30', d: 5 } } }));
+    expect(c.costs.ratesVerified).toEqual({ a: '2026-12-01' });
+    expect(loadConfig(mk({ costs: { ratesVerified: 'x' } })).costs.ratesVerified).toEqual({});
+    expect(loadConfig(mk({ costs: { ratesVerified: ['2026-12-01'] } })).costs.ratesVerified).toEqual({});
+  });
+
   test('unknown costs keys pass through', () => {
     expect(loadConfig(mk({ costs: { futureKey: 7 } })).costs.futureKey).toBe(7);
   });

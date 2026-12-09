@@ -32,6 +32,7 @@ const {
 const { detectAtRisk } = require('./lib/detect-at-risk');
 const { computeAllRisk } = require('./lib/compute-risk');
 const { tshirtPoints } = require('./lib/tshirt');
+const { isIsoDate } = require('./lib/pricing');
 const { saveSnapshot, loadSnapshots, dedupeSnapshots, extractTrends, velocityByWeek } = require('./lib/snapshot');
 const { buildModelCost } = require('./lib/model-cost');
 const { loadReported, DEFAULT_REPORTED_PATH } = require('./lib/reported-cost');
@@ -76,7 +77,13 @@ const DEFAULTS = {
   },
   coverage: { summaryPath: 'docs/coverage/coverage-summary.json' },
   progress: { path: 'progress.md' },
-  costs: { hourlyRate: 100, tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 }, tshirtPoints: {} },
+  costs: {
+    hourlyRate: 100,
+    tshirtHours: { XS: 2, S: 4, M: 8, L: 16, XL: 32 },
+    tshirtPoints: {},
+    ratesMaxAgeDays: 30,
+    ratesVerified: {},
+  },
   budget: { totalUsd: null, byEpic: {}, thresholds: [50, 75, 90, 100] },
 };
 
@@ -125,6 +132,16 @@ function loadConfig(root = ROOT) {
           ...raw.costs?.tshirtHours,
         },
         tshirtPoints: isPlainObject(raw.costs?.tshirtPoints) ? { ...raw.costs.tshirtPoints } : {},
+        // ENH-0016: rate-table currency check. Overridden explicitly because ...raw.costs spreads first.
+        ratesMaxAgeDays:
+          typeof raw.costs?.ratesMaxAgeDays === 'number' &&
+          Number.isFinite(raw.costs.ratesMaxAgeDays) &&
+          raw.costs.ratesMaxAgeDays > 0
+            ? raw.costs.ratesMaxAgeDays
+            : DEFAULTS.costs.ratesMaxAgeDays,
+        ratesVerified: isPlainObject(raw.costs?.ratesVerified)
+          ? Object.fromEntries(Object.entries(raw.costs.ratesVerified).filter(([, v]) => isIsoDate(v)))
+          : {},
       },
       budget: {
         totalUsd: raw.budget?.totalUsd ?? DEFAULTS.budget.totalUsd,
