@@ -112,7 +112,7 @@ describe('loadConfig', () => {
   test('ENH-0007 defaults are retained when keys are absent', () => {
     const c = loadConfig(mk({ costs: {} }));
     expect(c.costs.autoIngest).toBe(false);
-    expect(c.costs.driftTolerance).toBe(0.15);
+    expect(c.costs.driftTolerance).toBe(0.1);
     expect(c.costs.hourlyRate).toBe(100);
   });
 });

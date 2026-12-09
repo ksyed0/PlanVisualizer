@@ -345,7 +345,7 @@ function rollupCostByHarness(rows) {
   return rollupBy(rows, 'harness');
 }
 
-const DEFAULT_DRIFT_TOLERANCE = 0.15;
+const DEFAULT_DRIFT_TOLERANCE = 0.1;
 const DRIFT_MIN_ABS_USD = 0.05;
 
 /**
@@ -354,10 +354,15 @@ const DRIFT_MIN_ABS_USD = 0.05;
  * `reported`, the sum of computed cost with the sum of reported cost. `drifted` requires
  * BOTH |computed - reported| / reported > tolerance (Infinity when reported is 0 and
  * computed > 0) AND an absolute difference > minAbsUsd. Models with no reported
- * session get no entry.
+ * session get no entry. `groupBy` is 'model' (default) or 'harness'; the sidecar
+ * key stays "<sessionId>|<model>" either way.
  * @returns {Map<string,{computedUsd:number,reportedUsd:number,sessions:number,relDiff:number|null,drifted:boolean}>}
  */
-function computeDrift(rows, reported, { tolerance = DEFAULT_DRIFT_TOLERANCE, minAbsUsd = DRIFT_MIN_ABS_USD } = {}) {
+function computeDrift(
+  rows,
+  reported,
+  { tolerance = DEFAULT_DRIFT_TOLERANCE, minAbsUsd = DRIFT_MIN_ABS_USD, groupBy = 'model' } = {},
+) {
   const out = new Map();
   if (!reported || typeof reported !== 'object') return out;
   const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : DEFAULT_DRIFT_TOLERANCE;
@@ -365,11 +370,12 @@ function computeDrift(rows, reported, { tolerance = DEFAULT_DRIFT_TOLERANCE, min
   for (const row of deduplicateSessions(usable)) {
     const entry = reported[`${row.sessionId}|${row.model}`];
     if (!entry || !Number.isFinite(entry.reportedCostUsd)) continue;
-    const cur = out.get(row.model) || { computedUsd: 0, reportedUsd: 0, sessions: 0 };
+    const group = groupBy === 'harness' ? row.harness : row.model;
+    const cur = out.get(group) || { computedUsd: 0, reportedUsd: 0, sessions: 0 };
     cur.computedUsd += row.costUsd || 0;
     cur.reportedUsd += entry.reportedCostUsd;
     cur.sessions += 1;
-    out.set(row.model, cur);
+    out.set(group, cur);
   }
   for (const [model, d] of out) {
     const computedUsd = _r6(d.computedUsd);

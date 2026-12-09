@@ -2806,3 +2806,10 @@ Full suite in this worktree (jest with `/.claude/` ignore patterns overridden, s
 ### Blockers / Notes
 
 - Duplicate story IDs US-0056/0057/0058 in `docs/RELEASE_PLAN.md` are a pre-existing data defect; renumbering is left to the maintainer.
+
+### Follow-up 2 — 2026-12-08 (duplicate IDs, estimated DoneDates, ENH-0008 minors)
+
+- **Duplicate story IDs fixed:** older US-0056 (cost trend chart) is now US-0294; the Planned duplicates of US-0057/US-0058 are US-0292/US-0293. The earlier backfill had also stamped `DoneDate` on those Planned copies and given the date-range US-0056 the wrong date; both corrected (US-0056 = 2026-05-03). Root cause and prevention in L-0102.
+- **76 remaining DoneDates estimated** with `node tools/backfill-donedate.js --estimate --write` (rule in `tools/lib/estimate-donedate.js`: last commit naming the story that is not later than the first plan commit marking it Done; else that plan commit date). All 243 Done stories now carry a DoneDate; `plan:lint` reports 0 warnings. Least precise: US-0001..US-0022 are dated to the first plan commit (2026-03-10). Estimated dates are not labelled in the plan file.
+- **ENH-0008 minors fixed:** backfill reports `gh` failures as `gh-error` (was `no-merged-pr`) and preserves CRLF; the median line now bridges low-sample weeks (`spanGaps`); the cost-per-point chart repaints on theme toggle (`updateCostPerPointChartTheme`, called from `pvSetTheme`); drift is also computed and badged per harness on the Cost by Harness table; `costs.driftTolerance` default is now 0.1 (10%), as originally specified.
+- **ENH-0016 brainstorm** started with the user (no code yet).

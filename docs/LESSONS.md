@@ -1428,3 +1428,15 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** Do not edit the repo's ignore patterns to work around this (it would re-open BUG-0265). Keep the throwaway config in the scratchpad.
 
 **Date:** 2026-12-08
+
+---
+
+## L-0102: A bulk edit keyed only on an ID stamps every block that shares it @agent:Conductor
+
+**Context:** Session 67, 2026-12-08. `tools/backfill-donedate.js --write` planned updates only for Done stories, but `applyUpdates` located blocks by story ID alone. `docs/RELEASE_PLAN.md` had three IDs (US-0056, US-0057, US-0058) used by two different stories each, so the tool also stamped `DoneDate:` onto two Planned stories and gave the date-range US-0056 the wrong date (2026-03-30 instead of its real merge date 2026-05-03). The 142 inserted lines vs 139 reported updates was the visible clue.
+
+**Fix:** Renumbered the duplicates (US-0292, US-0293, US-0294), removed the stray dates, corrected US-0056, and hardened the tool: it now stamps only `Status: Done` blocks, skips an ID that appears more than once (`duplicate-id`), reports `gh` failures as `gh-error`, and preserves CRLF.
+
+**Prevention:** When a script rewrites a document in place, compare the number of lines it wrote with the number of updates it reported, and make the writer re-check the same precondition as the planner (here, `Status: Done`) instead of trusting an ID. Run a duplicate-ID check before any ID-keyed bulk edit.
+
+**Date:** 2026-12-08

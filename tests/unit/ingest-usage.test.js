@@ -249,7 +249,7 @@ describe('maybeAutoIngest', () => {
     expect(src).toMatch(/maybeAutoIngest\(config\)/);
     expect(src).toMatch(/autoIngest: raw\.costs\?\.autoIngest/);
     expect(src).toMatch(/serviceTierMultipliers: raw\.costs\?\.serviceTierMultipliers/);
-    expect(src).toMatch(/driftTolerance: raw\.costs\?\.driftTolerance \?\? 0\.15/);
+    expect(src).toMatch(/driftTolerance: raw\.costs\?\.driftTolerance \?\? 0\.1\b/);
   });
 });
 

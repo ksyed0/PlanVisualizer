@@ -1,5 +1,5 @@
 'use strict';
-const { planBackfill, applyUpdates } = require('../../tools/backfill-donedate');
+const { planBackfill, planEstimates, applyUpdates } = require('../../tools/backfill-donedate');
 
 const story = (o) => ({ id: 'US-0001', status: 'Done', branch: 'feature/a', doneDate: null, ...o });
 
@@ -110,5 +110,96 @@ describe('applyUpdates', () => {
 
   test('no updates returns the input unchanged', () => {
     expect(applyUpdates(md, [])).toBe(md);
+  });
+});
+
+describe('planBackfill: gh errors and duplicate IDs', () => {
+  test('a throwing lookup is reported as gh-error, not no-merged-pr', () => {
+    const r = planBackfill({
+      stories: [story()],
+      ghLookup: () => {
+        throw new Error('gh not installed');
+      },
+    });
+    expect(r.unresolved).toEqual([{ storyId: 'US-0001', reason: 'gh-error' }]);
+    expect(r.updates).toEqual([]);
+  });
+
+  test('the error is cached per branch (one lookup, every sharing story reports gh-error)', () => {
+    const ghLookup = jest.fn(() => {
+      throw new Error('boom');
+    });
+    const r = planBackfill({ stories: [story(), story({ id: 'US-0002' })], ghLookup });
+    expect(r.unresolved.map((u) => u.reason)).toEqual(['gh-error', 'gh-error']);
+    expect(ghLookup).toHaveBeenCalledTimes(1);
+  });
+
+  test('an ID that appears twice is skipped as duplicate-id', () => {
+    const ghLookup = jest.fn(() => '2026-11-03');
+    const r = planBackfill({ stories: [story(), story({ branch: 'feature/b' })], ghLookup });
+    expect(r.updates).toEqual([]);
+    expect(r.unresolved).toEqual([
+      { storyId: 'US-0001', reason: 'duplicate-id' },
+      { storyId: 'US-0001', reason: 'duplicate-id' },
+    ]);
+    expect(ghLookup).not.toHaveBeenCalled();
+  });
+});
+
+describe('applyUpdates: Done-only and line endings', () => {
+  test('does not stamp a non-Done block that shares the ID', () => {
+    const md = [
+      'US-0001 (EPIC-0001): Done one',
+      'Status: Done',
+      '',
+      'US-0001 (EPIC-0002): Planned twin',
+      'Status: Planned',
+      '',
+    ].join('\n');
+    const out = applyUpdates(md, [{ storyId: 'US-0001', doneDate: '2026-11-03' }]);
+    expect(out.match(/DoneDate:/g)).toHaveLength(1);
+    expect(out).toContain('Status: Done\nDoneDate: 2026-11-03');
+    expect(out).toContain('Status: Planned\n');
+  });
+
+  test('preserves CRLF line endings on inserted lines', () => {
+    const md = ['US-0001 (EPIC-0001): One', 'Status: Done', 'Dependencies: None', ''].join('\r\n');
+    const out = applyUpdates(md, [{ storyId: 'US-0001', doneDate: '2026-11-03' }]);
+    expect(out).toBe(
+      ['US-0001 (EPIC-0001): One', 'Status: Done', 'DoneDate: 2026-11-03', 'Dependencies: None', ''].join('\r\n'),
+    );
+    expect(out.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe('planEstimates', () => {
+  const signals = {
+    firstDone: { 'US-0001': '2026-04-14', 'US-0002': '2026-03-10' },
+    mentions: { 'US-0001': ['2026-04-08'], 'US-0002': [], 'US-0003': [] },
+  };
+
+  test('estimates only the estimatable reasons and keeps the rest unresolved', () => {
+    const unresolved = [
+      { storyId: 'US-0001', reason: 'no-merged-pr' },
+      { storyId: 'US-0002', reason: 'no-branch' },
+      { storyId: 'US-0003', reason: 'no-branch' }, // no signal at all
+      { storyId: 'US-0004', reason: 'duplicate-id' },
+    ];
+    const r = planEstimates(unresolved, () => signals);
+    expect(r.estimates).toEqual([
+      { storyId: 'US-0001', doneDate: '2026-04-08', method: 'last-commit-mention' },
+      { storyId: 'US-0002', doneDate: '2026-03-10', method: 'plan-marked-done' },
+    ]);
+    expect(r.stillUnresolved).toEqual([
+      { storyId: 'US-0003', reason: 'no-branch' },
+      { storyId: 'US-0004', reason: 'duplicate-id' },
+    ]);
+  });
+
+  test('does not touch git when nothing is estimatable', () => {
+    const signalsFor = jest.fn();
+    const unresolved = [{ storyId: 'US-0004', reason: 'duplicate-id' }];
+    expect(planEstimates(unresolved, signalsFor)).toEqual({ estimates: [], stillUnresolved: unresolved });
+    expect(signalsFor).not.toHaveBeenCalled();
   });
 });

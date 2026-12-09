@@ -58,7 +58,7 @@ table; otherwise the same usage could be priced under two differing ids, or miss
       "my-model": { "provider": "openai", "input": 2.5, "cacheRead": 0.25, "output": 10 }
     },
     "autoIngest": false,
-    "driftTolerance": 0.15,
+    "driftTolerance": 0.1,
     "ingestSinceDays": 30,
     "reportedPath": "docs/.cost-reported.json"
   }
@@ -80,7 +80,7 @@ table; otherwise the same usage could be priced under two differing ids, or miss
   `tools/lib/default-rates.json`.
 - `autoIngest` (default `false`): when `true`, `node tools/generate-plan.js` runs
   `cost:ingest` once before reading the ledger. Failures are warnings, never fatal.
-- `driftTolerance` (default `0.15`): relative difference between a harness-reported
+- `driftTolerance` (default `0.1`): relative difference between a harness-reported
   cost and the computed cost above which a **drift** badge shows on the Costs tab
   (Cost by Model table). The badge also requires an absolute difference above
   $0.05, and compares only sessions that have a reported value (see `reportedPath`).
@@ -97,7 +97,7 @@ table; otherwise the same usage could be priced under two differing ids, or miss
   are not read.
 
 `npm run pv:upgrade` (via `tools/migrate-config.js`) adds empty `costs.adapters`
-and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.15`, `costs.ingestSinceDays: 30` and `costs.reportedPath` to existing configs
+and `costs.modelRates` blocks, `costs.autoIngest: false`, `costs.driftTolerance: 0.1`, `costs.ingestSinceDays: 30` and `costs.reportedPath` to existing configs
 without touching other keys.
 
 Pi forks and branches copy earlier turns into a new file with a new session id.

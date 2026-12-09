@@ -242,10 +242,41 @@ describe('computeDrift', () => {
     expect(computeDrift([lrow()], undefined, T).size).toBe(0);
   });
 
-  it('defaults to the configured tolerance of 0.15', () => {
-    const d = computeDrift([lrow({ costUsd: 1.12 })], rep({ 's1|gpt-5': 1 }));
+  it('defaults to a tolerance of 0.10', () => {
+    const d = computeDrift([lrow({ costUsd: 1.08 })], rep({ 's1|gpt-5': 1 }));
     expect(d.get('gpt-5').drifted).toBe(false);
-    expect(computeDrift([lrow({ costUsd: 1.2 })], rep({ 's1|gpt-5': 1 })).get('gpt-5').drifted).toBe(true);
+    expect(computeDrift([lrow({ costUsd: 1.12 })], rep({ 's1|gpt-5': 1 })).get('gpt-5').drifted).toBe(true);
+  });
+});
+
+describe('computeDrift grouped by harness', () => {
+  const row = (o = {}) => ({
+    date: '2026-12-01',
+    sessionId: 's1',
+    model: 'gpt-5',
+    provider: 'openai',
+    harness: 'pi',
+    costSource: 'computed-unverified',
+    costUsd: 2,
+    inputTokens: 10,
+    cacheReadTokens: 0,
+    outputTokens: 10,
+    ...o,
+  });
+  const rep = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { reportedCostUsd: v }]));
+  const T = { tolerance: 0.1, minAbsUsd: 0.05, groupBy: 'harness' };
+
+  it('sums computed vs reported across a harness models and keys the result by harness', () => {
+    const rows = [row({ sessionId: 's1', model: 'a', costUsd: 2 }), row({ sessionId: 's2', model: 'b', costUsd: 1 })];
+    const d = computeDrift(rows, rep({ 's1|a': 1, 's2|b': 1 }), T);
+    expect([...d.keys()]).toEqual(['pi']);
+    expect(d.get('pi')).toMatchObject({ computedUsd: 3, reportedUsd: 2, sessions: 2, drifted: true });
+  });
+
+  it('keeps different harnesses apart and ignores harnesses with no reported session', () => {
+    const rows = [row({ harness: 'pi', costUsd: 2 }), row({ sessionId: 's2', harness: 'codex', model: 'c' })];
+    const d = computeDrift(rows, rep({ 's1|gpt-5': 1 }), T);
+    expect([...d.keys()]).toEqual(['pi']);
   });
 });
 
@@ -274,5 +305,13 @@ describe('buildModelCost drift wiring', () => {
     const none = buildModelCost(rows, {}, new Date('2026-12-07'));
     expect(none.rollups.every((r) => r.drift === undefined)).toBe(true);
     expect(rollupCostByModel(rows)[0].drift).toBeUndefined();
+  });
+
+  it('also attaches drift to the matching harness rollup', () => {
+    const rows = [lrow(), lrow({ sessionId: 's9', model: 'm2', harness: 'codex' })];
+    const m = buildModelCost(rows, { costs: { driftTolerance: 0.1 } }, new Date('2026-12-07'), reported);
+    const byKey = Object.fromEntries(m.byHarness.map((r) => [r.key, r]));
+    expect(byKey.pi.drift).toMatchObject({ drifted: true, computedUsd: 2, reportedUsd: 1 });
+    expect(byKey.codex.drift).toBeUndefined();
   });
 });

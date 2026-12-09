@@ -1082,6 +1082,25 @@ describe('renderCostByModelTable (US-0278)', () => {
     expect(html).toMatch(/title="[^"]*computed \$1\.50[^"]*reported \$1\.00/);
   });
 
+  it('renders the drift badge on the harness table too, only when drifted', () => {
+    const { renderCostByHarnessTable } = require('../../tools/lib/render-tabs');
+    const hrow = (o) => ({
+      key: 'pi',
+      provider: 'openai',
+      costUsd: 2,
+      inputTokens: 1,
+      outputTokens: 1,
+      sessions: 1,
+      flags: noFlags,
+      ...o,
+    });
+    const drifted = { computedUsd: 2, reportedUsd: 1, drifted: true, sessions: 1, relDiff: 1 };
+    const html = renderCostByHarnessTable([hrow({ drift: drifted })]);
+    expect(html).toContain('data-flag="drift"');
+    expect(renderCostByHarnessTable([hrow({ drift: { ...drifted, drifted: false } })])).not.toContain('drift');
+    expect(renderCostByHarnessTable([hrow()])).not.toContain('drift');
+  });
+
   it('renders no drift badge when within tolerance, absent, or for rows without reported values', () => {
     const ok = { computedUsd: 1, reportedUsd: 1, drifted: false, sessions: 1, relDiff: 0 };
     expect(renderCostByModelTable([row({ drift: ok })], basis)).not.toContain('data-flag="drift"');
@@ -1294,6 +1313,75 @@ describe('renderCostsTab — US-0291 cost-per-point section (TASK-0105)', () => 
     totals: { done: 20, plotted: 8, excludedByReason: { ...zeroReasons, 'no-donedate': 12 } },
   };
 
+  describe('emitted chart script (behavioural, stubbed Chart + DOM)', () => {
+    const vm = require('vm');
+    function run(html, theme) {
+      const script = html.match(/<script>\s*var _cppData[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
+      const charts = [];
+      const vars = {
+        dark: { '--plan-accent': 'DARK-ACCENT', '--text-mute': 'DARK-MUTE', '--text-dim': 'DARK-TEXT' },
+        light: { '--plan-accent': 'LIGHT-ACCENT', '--text-mute': 'LIGHT-MUTE', '--text-dim': 'LIGHT-TEXT' },
+      };
+      const state = { theme };
+      class FakeChart {
+        constructor(el, cfg) {
+          this.el = el;
+          this.data = cfg.data;
+          this.options = cfg.options;
+          this.updates = 0;
+          charts.push(this);
+        }
+        update() {
+          this.updates += 1;
+        }
+      }
+      const ctx = {
+        Chart: FakeChart,
+        document: {
+          getElementById: () => ({}),
+          documentElement: { getAttribute: () => state.theme },
+        },
+        getComputedStyle: () => ({ getPropertyValue: (v) => vars[state.theme][v] || '' }),
+      };
+      vm.createContext(ctx);
+      vm.runInContext(
+        script + '\n;this.init = initCostPerPointChart; this.retheme = updateCostPerPointChartTheme;',
+        ctx,
+      );
+      return { ctx, state, charts };
+    }
+
+    it('bridges the median across low-sample weeks but not the band', () => {
+      const { ctx, charts } = run(renderCostsTab({ ...base, costPerPoint: rich }), 'light');
+      ctx.init();
+      const [, band, median, low] = charts[0].data.datasets;
+      expect(median.spanGaps).toBe(true);
+      expect(band.spanGaps).toBe(false);
+      expect(low.showLine).toBe(false);
+    });
+
+    it('re-resolves colours and repaints when the theme changes', () => {
+      const { ctx, state, charts } = run(renderCostsTab({ ...base, costPerPoint: rich }), 'light');
+      ctx.init();
+      const c = charts[0];
+      expect(c.data.datasets[2].borderColor).toBe('LIGHT-ACCENT');
+      state.theme = 'dark';
+      ctx.retheme();
+      expect(c.data.datasets[2].borderColor).toBe('DARK-ACCENT');
+      expect(c.data.datasets[1].backgroundColor).toBe('DARK-ACCENT');
+      expect(c.data.datasets[3].borderColor).toBe('DARK-MUTE');
+      expect(c.options.scales.x.ticks.color).toBe('DARK-TEXT');
+      expect(c.options.scales.y.title.color).toBe('DARK-TEXT');
+      expect(c.options.scales.y.grid.color).toContain('0.07'); // dark grid
+      expect(c.updates).toBe(1);
+    });
+
+    it('retheme before the chart exists is a no-op', () => {
+      const { ctx } = run(renderCostsTab({ ...base, costPerPoint: rich }), 'light');
+      expect(() => ctx.retheme()).not.toThrow();
+    });
+  });
+
   it('is omitted entirely without data.costPerPoint', () => {
     expect(renderCostsTab(base)).not.toContain('cost-per-point');
     expect(renderCostPerPointSection(undefined)).toBe('');
@@ -1368,5 +1456,6 @@ describe('renderCostsTab — US-0291 cost-per-point section (TASK-0105)', () => 
   it('switchTab initialises the chart when the costs tab opens', () => {
     const js = renderScripts({ epics: [], stories: [] });
     expect(js).toContain("name === 'costs' && typeof initCostPerPointChart === 'function'");
+    expect(js).toContain("typeof updateCostPerPointChartTheme === 'function'"); // pvSetTheme repaints the chart
   });
 });

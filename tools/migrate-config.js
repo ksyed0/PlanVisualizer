@@ -98,7 +98,7 @@ function migratePlanVisualizerConfig(filePath) {
   // ENH-0008 / US-0288: per-size story-points override (empty = built-in defaults).
   if (ensureKey(cfg.costs, 'tshirtPoints', {})) additions.push('costs.tshirtPoints');
   if (ensureKey(cfg.costs, 'autoIngest', false)) additions.push('costs.autoIngest');
-  if (ensureKey(cfg.costs, 'driftTolerance', 0.15)) additions.push('costs.driftTolerance');
+  if (ensureKey(cfg.costs, 'driftTolerance', 0.1)) additions.push('costs.driftTolerance');
   if (ensureKey(cfg.costs, 'ingestSinceDays', 30)) additions.push('costs.ingestSinceDays');
   if (ensureKey(cfg.costs, 'reportedPath', 'docs/.cost-reported.json')) additions.push('costs.reportedPath');
 

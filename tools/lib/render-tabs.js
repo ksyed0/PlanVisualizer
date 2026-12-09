@@ -1673,7 +1673,7 @@ function renderCostByHarnessTable(rollups) {
   const body = rows
     .map((r) => {
       return `<tr class="border-t border-slate-100 dark:border-slate-700">
-        <td class="px-3 py-2 text-sm font-mono dark:text-slate-200" data-col="harness">${esc(r.key)}${costFlagBadges(r.flags || {})}</td>
+        <td class="px-3 py-2 text-sm font-mono dark:text-slate-200" data-col="harness">${esc(r.key)}${costFlagBadges(r.flags || {})}${driftBadge(r.drift)}</td>
         <td class="px-3 py-2 text-sm dark:text-slate-200" data-col="provider">${esc(r.provider || 'unknown')}</td>
         <td class="px-3 py-2 text-right text-sm text-teal-700 dark:text-teal-400" data-col="cost">${costCell(r)}</td>
         <td class="px-3 py-2 text-right text-xs text-slate-500 tokens-col" data-col="tokens">${fmtNum(r.inputTokens || 0)} / ${fmtNum(r.outputTokens || 0)}</td>
@@ -1788,29 +1788,54 @@ function renderCostPerPointScript(weeks) {
   };
   return `<script>
   var _cppData = ${cppJson(d)};
+  var _cppChart = null;
+  function cppPalette() {
+    var cs = getComputedStyle(document.documentElement);
+    function tok(v, fb) { var r = cs.getPropertyValue(v).trim(); return r || fb; }
+    return {
+      tc: tok('--clr-chart-text', '') || tok('--text-dim', 'oklch(78% 0.012 95)'),
+      gc: document.documentElement.getAttribute('data-theme') === 'dark' ? 'oklch(100% 0 0 / 0.07)' : 'oklch(88% 0.010 95)',
+      accent: tok('--plan-accent', 'oklch(62% 0.19 268)'),
+      mute: tok('--text-mute', 'oklch(78% 0.012 95)'),
+      fontSans: tok('--font-sans', "'Inter Tight',sans-serif")
+    };
+  }
   function initCostPerPointChart() {
     var el = document.getElementById('chart-cost-per-point');
     if (!el || typeof Chart === 'undefined') return;
-    var cs = getComputedStyle(document.documentElement);
-    function tok(v, fb) { var r = cs.getPropertyValue(v).trim(); return r || fb; }
-    var tc = tok('--clr-chart-text', '') || tok('--text-dim', 'oklch(78% 0.012 95)');
-    var gc = document.documentElement.getAttribute('data-theme') === 'dark' ? 'oklch(100% 0 0 / 0.07)' : 'oklch(88% 0.010 95)';
-    var accent = tok('--plan-accent', 'oklch(62% 0.19 268)');
-    var mute = tok('--text-mute', 'oklch(78% 0.012 95)');
-    var fontSans = tok('--font-sans', "'Inter Tight',sans-serif");
+    var p = cppPalette();
     var d = _cppData;
-    new Chart(el, {
+    _cppChart = new Chart(el, {
       type: 'line',
       data: { labels: d.labels, datasets: [
         { label: 'p25', data: d.p25, borderColor: 'transparent', backgroundColor: 'transparent', pointRadius: 0, fill: false },
-        { label: 'p25-p75 band', data: d.p75, borderColor: 'transparent', backgroundColor: accent, pointRadius: 0, fill: '-1', spanGaps: false },
-        { label: 'Median $/point', data: d.median, borderColor: accent, backgroundColor: accent, borderWidth: 2, pointRadius: 3, tension: 0.3, fill: false, spanGaps: false },
-        { label: 'Low-sample weeks (n<3)', data: d.low, borderColor: mute, backgroundColor: mute, showLine: false, pointRadius: 3, fill: false }
+        { label: 'p25-p75 band', data: d.p75, borderColor: 'transparent', backgroundColor: p.accent, pointRadius: 0, fill: '-1', spanGaps: false },
+        { label: 'Median $/point', data: d.median, borderColor: p.accent, backgroundColor: p.accent, borderWidth: 2, pointRadius: 3, tension: 0.3, fill: false, spanGaps: true },
+        { label: 'Low-sample weeks (n<3)', data: d.low, borderColor: p.mute, backgroundColor: p.mute, showLine: false, pointRadius: 3, fill: false }
       ]},
       options: { responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: tc, font: { family: fontSans, size: 12 }, pointStyle: 'circle', usePointStyle: true, filter: function(i) { return i.text !== 'p25'; } } } },
-        scales: { x: { ticks: { color: tc }, grid: { color: gc } }, y: { beginAtZero: true, ticks: { color: tc }, grid: { color: gc }, title: { display: true, text: '$ per story point', color: tc } } } }
+        plugins: { legend: { labels: { color: p.tc, font: { family: p.fontSans, size: 12 }, pointStyle: 'circle', usePointStyle: true, filter: function(i) { return i.text !== 'p25'; } } } },
+        scales: { x: { ticks: { color: p.tc }, grid: { color: p.gc } }, y: { beginAtZero: true, ticks: { color: p.tc }, grid: { color: p.gc }, title: { display: true, text: '$ per story point', color: p.tc } } } }
     });
+  }
+  // Called by pvSetTheme: the canvas cannot follow CSS variables, so re-resolve and repaint.
+  function updateCostPerPointChartTheme() {
+    if (!_cppChart) return;
+    var p = cppPalette();
+    var ds = _cppChart.data.datasets;
+    ds[1].backgroundColor = p.accent;
+    ds[2].borderColor = p.accent;
+    ds[2].backgroundColor = p.accent;
+    ds[3].borderColor = p.mute;
+    ds[3].backgroundColor = p.mute;
+    var o = _cppChart.options;
+    o.plugins.legend.labels.color = p.tc;
+    o.scales.x.ticks.color = p.tc;
+    o.scales.x.grid.color = p.gc;
+    o.scales.y.ticks.color = p.tc;
+    o.scales.y.grid.color = p.gc;
+    o.scales.y.title.color = p.tc;
+    _cppChart.update();
   }
   </script>`;
 }
