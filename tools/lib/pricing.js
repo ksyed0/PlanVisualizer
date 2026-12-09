@@ -39,10 +39,19 @@ function isRate(r) {
   return TOKEN_KEYS.every((k) => Number.isFinite(r[k]) && r[k] >= 0);
 }
 
+/** True only for a real calendar date written exactly as YYYY-MM-DD (UTC). */
+function isIsoDate(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
 /** Normalise one Rate entry; returns null when it is not a usable full Rate. */
 function normalizeEntry(entry) {
   if (!isPlainObject(entry)) return null;
   const rate = { ...entry };
+  // An invalid verifiedAt is treated as absent; it never drops the entry (ENH-0016).
+  if (rate.verifiedAt !== undefined && !isIsoDate(rate.verifiedAt)) delete rate.verifiedAt;
   if (rate.provider !== 'anthropic') {
     if (rate.cacheWrite5m === undefined) rate.cacheWrite5m = 0;
     if (rate.cacheWrite1h === undefined) rate.cacheWrite1h = 0;
@@ -224,4 +233,4 @@ function priceRecords(records, config, opts) {
   }));
 }
 
-module.exports = { loadRates, priceRecord, priceRecords };
+module.exports = { loadRates, priceRecord, priceRecords, resolveRate, normalizeDate, isIsoDate, isPlainObject };
