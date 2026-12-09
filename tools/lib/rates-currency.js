@@ -76,7 +76,7 @@ function effectiveVerifiedAt(entry, id, isOverride, verified) {
 function staleModels(rates, now, opts) {
   const { maxAgeDays, usedIds, shipped = {}, verified = {} } = opts;
   const today = toDay(now);
-  const result = { stale: [], unverifiable: [], missing: [], superseded: [] };
+  const result = { stale: [], unverifiable: [], missing: [], superseded: [], verifiedAtById: {} };
   const has = (obj, id) => Object.prototype.hasOwnProperty.call(obj, id);
 
   for (const id of usedIds) {
@@ -98,6 +98,7 @@ function staleModels(rates, now, opts) {
     }
 
     const verifiedAt = effectiveVerifiedAt(entry, id, isOverride, verified);
+    result.verifiedAtById[id] = verifiedAt;
 
     if (!verifiedAt) {
       result.stale.push({ id, verifiedAt: null, ageDays: null });

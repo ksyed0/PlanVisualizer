@@ -7,8 +7,8 @@ const {
   resolveTokenizerFactors,
   computeDrift,
 } = require('./compute-costs');
-const { loadRates, resolveRate, isPlainObject } = require('./pricing');
-const { staleModels, effectiveVerifiedAt } = require('./rates-currency');
+const { loadRates, isPlainObject } = require('./pricing');
+const { staleModels } = require('./rates-currency');
 const { usedModelIdsFromRows } = require('./repository/validators/rates');
 
 /** US-0295: rate currency over in-use models, or null when none are in use. Pure (clock injected). */
@@ -21,15 +21,8 @@ function buildCurrency(costRows, config, now, effectiveRates) {
   const shipped = loadRates({}).models;
   const verified = isPlainObject(costs.ratesVerified) ? costs.ratesVerified : {};
   const r = staleModels(effectiveRates, now, { maxAgeDays, usedIds, shipped, verified });
-  const today = now.toISOString().slice(0, 10);
-  const has = (o, id) => Object.prototype.hasOwnProperty.call(o, id);
   let oldest = null;
-  for (const id of usedIds) {
-    if (!has(effectiveRates, id)) continue;
-    const entry = resolveRate(effectiveRates, id, today);
-    if (!entry || (entry.deprecatesOn && entry.deprecatesOn < today)) continue;
-    const isOverride = !has(shipped, id) || JSON.stringify(effectiveRates[id]) !== JSON.stringify(shipped[id]);
-    const v = effectiveVerifiedAt(entry, id, isOverride, verified);
+  for (const v of Object.values(r.verifiedAtById)) {
     if (v && (oldest === null || v < oldest)) oldest = v;
   }
   return { oldestVerifiedAt: oldest, staleCount: r.stale.length, superseded: r.superseded };
