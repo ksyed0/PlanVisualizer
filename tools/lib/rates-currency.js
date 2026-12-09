@@ -60,6 +60,13 @@ function wrap(v) {
   return Array.isArray(v) ? v.map(sortKeys) : sortKeys(v);
 }
 
+/** verifiedAt of a resolved entry, falling back to the config-side stamp for overrides. */
+function effectiveVerifiedAt(entry, id, isOverride, verified) {
+  if (isIsoDate(entry.verifiedAt)) return entry.verifiedAt;
+  const v = verified && Object.prototype.hasOwnProperty.call(verified, id) ? verified[id] : null;
+  return isOverride && isIsoDate(v) ? v : null;
+}
+
 /**
  * Classify the models in use by how current their rate data is.
  * @param {Record<string, object|object[]>} rates effective table (loadRates(config).models)
@@ -90,8 +97,7 @@ function staleModels(rates, now, opts) {
       continue;
     }
 
-    let verifiedAt = isIsoDate(entry.verifiedAt) ? entry.verifiedAt : null;
-    if (!verifiedAt && isOverride && has(verified, id) && isIsoDate(verified[id])) verifiedAt = verified[id];
+    const verifiedAt = effectiveVerifiedAt(entry, id, isOverride, verified);
 
     if (!verifiedAt) {
       result.stale.push({ id, verifiedAt: null, ageDays: null });
@@ -142,4 +148,4 @@ function validateHistory(raw) {
   return problems;
 }
 
-module.exports = { staleModels, validateHistory, addDays };
+module.exports = { staleModels, effectiveVerifiedAt, validateHistory, addDays };

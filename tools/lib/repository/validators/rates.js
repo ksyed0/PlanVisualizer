@@ -14,16 +14,22 @@ function actionLine(ids) {
   return `${ACTION_PREFIX} ${ids.join(', ')}; ask the user whether to refresh now (see docs/RATE_REFRESH.md)`;
 }
 
-/** Distinct models of ledger rows dated within the last `maxAgeDays` days of `now`. Absent ledger -> empty set. */
-function usedModelIds({ root, now, maxAgeDays, file = 'docs/AI_COST_LOG.md' }) {
+/** Distinct models of parsed ledger rows dated within the last `maxAgeDays` days of `now`. */
+function usedModelIdsFromRows(rows, now, maxAgeDays) {
   const used = new Set();
-  const filePath = path.join(root, file);
-  if (!fs.existsSync(filePath)) return used;
   const cutoff = addDays(now.toISOString().slice(0, 10), -maxAgeDays);
-  for (const row of deduplicateSessions(parseCostLog(fs.readFileSync(filePath, 'utf8')))) {
+  for (const row of rows) {
     if (row.model && row.model !== LEGACY_MODEL && row.date >= cutoff) used.add(row.model);
   }
   return used;
+}
+
+/** Same, reading the ledger file at `root`. Absent ledger -> empty set. */
+function usedModelIds({ root, now, maxAgeDays, file = 'docs/AI_COST_LOG.md' }) {
+  const filePath = path.join(root, file);
+  if (!fs.existsSync(filePath)) return new Set();
+  const rows = deduplicateSessions(parseCostLog(fs.readFileSync(filePath, 'utf8')));
+  return usedModelIdsFromRows(rows, now, maxAgeDays);
 }
 
 function resolveConfig(root, config) {
@@ -79,4 +85,4 @@ function lintRates(opts = {}) {
   return checkRates(opts).violations;
 }
 
-module.exports = { lintRates, checkRates, actionLine, ACTION_PREFIX, usedModelIds };
+module.exports = { lintRates, checkRates, actionLine, ACTION_PREFIX, usedModelIds, usedModelIdsFromRows };

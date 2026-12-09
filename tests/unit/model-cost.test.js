@@ -62,4 +62,27 @@ describe('tokenMixWithSource', () => {
     expect(tokenMixWithSource([], { now: NOW }).source).toBe('default');
     expect(tokenMix([], { now: NOW })).toEqual(DEFAULT_TOKEN_MIX);
   });
+
+  describe('currency (US-0295)', () => {
+    const cfg = {
+      costs: {
+        modelRates: { 'claude-sonnet-4-6': { input: 3, cacheRead: 0.3, output: 15, verifiedAt: '2026-11-20' } },
+      },
+    };
+    it('null when no in-use models (only legacy / outside window)', () => {
+      expect(buildModelCost([], {}, NOW).currency).toBeNull();
+      expect(buildModelCost([row({ date: '2026-01-01' })], {}, NOW).currency).toBeNull();
+      expect(buildModelCost([row({ model: 'unknown (legacy)' })], {}, NOW).currency).toBeNull();
+    });
+    it('shape over in-use models; unverified -> null oldest', () => {
+      const m = buildModelCost([row()], {}, NOW);
+      expect(m.currency).toEqual({ oldestVerifiedAt: null, staleCount: 1, superseded: [] });
+    });
+    it('oldest verifiedAt among in-use models; no config.costs tolerated', () => {
+      const m = buildModelCost([row()], cfg, NOW);
+      expect(m.currency.oldestVerifiedAt).toBe('2026-11-20');
+      expect(m.currency.staleCount).toBe(0);
+      expect(m.currency.superseded).toEqual(expect.any(Array));
+    });
+  });
 });
