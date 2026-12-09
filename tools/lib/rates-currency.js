@@ -120,11 +120,14 @@ function validateHistory(raw) {
       continue;
     }
     const dateOk = (d) => d === undefined || isIsoDate(d);
-    const sorted = [...value].sort((a, b) => (a.validFrom || '').localeCompare(b.validFrom || ''));
-    let bad = sorted.some((e) => !dateOk(e.validFrom) || !dateOk(e.validUntil));
-    for (let i = 0; i < sorted.length - 1 && !bad; i++) {
-      if (!isIsoDate(sorted[i].validUntil) || !isIsoDate(sorted[i + 1].validFrom)) bad = true;
+    if (value.some((e) => !dateOk(e.validFrom) || !dateOk(e.validUntil))) {
+      add('bad-entry');
+      continue;
     }
+    const sorted = [...value].sort((a, b) => (a.validFrom || '').localeCompare(b.validFrom || ''));
+    const bad = sorted.some(
+      (e, i) => i < sorted.length - 1 && (!isIsoDate(e.validUntil) || !isIsoDate(sorted[i + 1].validFrom)),
+    );
     if (bad) {
       add('bad-entry');
       continue;

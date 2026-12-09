@@ -145,6 +145,17 @@ describe('staleModels', () => {
     expect(r.stale[0].ageDays).toBe(31);
   });
 
+  test('invalid verified[id] is ignored: override reported stale with null verifiedAt', () => {
+    const shipped = { m: rate() };
+    const r = staleModels({ m: rate({ output: 3 }) }, NOW, opts({ shipped, verified: { m: '2026-13-45' } }));
+    expect(r.stale).toEqual([{ id: 'm', verifiedAt: null, ageDays: null }]);
+  });
+
+  test('future-dated verifiedAt gives negative ageDays and is not stale', () => {
+    const r = staleModels({ m: rate({ verifiedAt: '2026-12-20' }) }, NOW, opts());
+    expect(r.stale).toEqual([]);
+  });
+
   test('does not mutate inputs and runs against the shipped table', () => {
     const { models } = loadRates({});
     const ids = new Set(Object.keys(models));
@@ -196,6 +207,17 @@ describe('validateHistory', () => {
   test('non-object array element is bad-entry', () => {
     expect(validateHistory({ m: [null, rate()] })).toEqual([{ id: 'm', problem: 'bad-entry' }]);
     expect(validateHistory({ m: ['x'] })).toEqual([{ id: 'm', problem: 'bad-entry' }]);
+  });
+
+  test.each([
+    ['numeric validFrom', [{ ...rate(), validFrom: 20260101, validUntil: '2026-06-30' }, e('2026-07-01')]],
+    ['object validFrom', [{ ...rate(), validFrom: {} }, e('2026-07-01')]],
+    ['numeric validUntil', [e('2026-01-01', 5), e('2026-07-01')]],
+    ['null element', [null, e('2026-07-01')]],
+    ['nested array element', [[], e('2026-07-01')]],
+  ])('never throws; reports bad-entry for %s', (_n, arr) => {
+    expect(() => validateHistory({ m: arr })).not.toThrow();
+    expect(validateHistory({ m: arr })).toEqual([{ id: 'm', problem: 'bad-entry' }]);
   });
 
   test('non-object, non-array values are ignored; null/garbage input is safe', () => {
