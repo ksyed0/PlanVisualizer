@@ -1440,3 +1440,13 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** When a script rewrites a document in place, compare the number of lines it wrote with the number of updates it reported, and make the writer re-check the same precondition as the planner (here, `Status: Done`) instead of trusting an ID. Run a duplicate-ID check before any ID-keyed bulk edit.
 
 **Date:** 2026-12-08
+
+## L-0103: A validator that exists to report bad config must never throw on it @agent:Conductor
+
+**Context:** US-0295 (ENH-0016), 2026-12-09. `validateHistory` in `tools/lib/rates-currency.js` checks raw `costs.modelRates` history for gaps and overlaps. It first crashed on malformed raw entries (non-object array elements, missing dates), which is exactly the input it is meant to report.
+
+**Fix:** It now classifies every bad shape (`bad-entry`, `gap`, `overlap`) and returns violations; null and garbage input is ignored. `plan:lint` surfaces them as `rates-history-invalid` WARNINGs.
+
+**Prevention:** Write the malformed-input tests first for any lint or validation helper that reads user-edited files, and assert it never throws. Check raw JSON, not data already normalised by the loader (which silently drops invalid entries).
+
+**Date:** 2026-12-09

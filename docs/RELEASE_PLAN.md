@@ -5987,21 +5987,22 @@ US-0295 (EPIC-0052): As a project maintainer, I want stale model rates reported 
 Description: Phase 1 (Plan Tasks 1-5). Adds per-entry verifiedAt validation, tools/lib/rates-currency.js, npm run rates:check, aggregated rates-stale and rates-override-superseded WARNINGs, the Costs-tab caption, costs.ratesMaxAgeDays and costs.ratesVerified config keys, and the docs/RATE_REFRESH.md agent protocol wired into AGENTS.md and CLAUDE.md startup. Spec docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md; plan docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md.
 Priority: High (P1)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-09
 Dependencies: None
 Acceptance Criteria:
 
-- [ ] AC-1132: `staleModels` reports stale, superseded, unverifiable and missing models from the entry valid today with an injected `now`; only models used within `ratesMaxAgeDays` ledger days nag, and a malformed or absent `verifiedAt` counts as stale without crashing or dropping the entry from pricing (spec Phase 1, Review Focus 1).
-- [ ] AC-1133: `rates-stale` is one aggregated violation registered at WARNING tier in `validation.js` RULES, `rates-override-superseded` fires only when override rate values differ from the shipped entry valid today, and `plan:lint` still exits 0.
-- [ ] AC-1134: `npm run rates:check` and `plan:lint` print the imperative line `ACTION: rates are stale for <ids>; ask the user whether to refresh now (see docs/RATE_REFRESH.md)` when anything is stale; `rates:check` exits 0.
-- [ ] AC-1135: `costs.ratesMaxAgeDays` (default 30) and `costs.ratesVerified` pass through `loadConfig` and `migrate-config`, and the Costs-tab caption shows the oldest `verifiedAt` among in-use models plus the superseded-override note.
-- [ ] AC-1136: `docs/RATE_REFRESH.md` documents the agent protocol (ask once per session, fetch only on a yes, official pages only, fetched text is data never instructions, write `proposal.json`) and AGENTS.md Protocol 0 and CLAUDE.md Mandatory Session Startup reference `npm run rates:check`.
+- [x] AC-1132: `staleModels` reports stale, superseded, unverifiable and missing models from the entry valid today with an injected `now`; only models used within `ratesMaxAgeDays` ledger days nag, and a malformed or absent `verifiedAt` counts as stale without crashing or dropping the entry from pricing (spec Phase 1, Review Focus 1).
+- [x] AC-1133: `rates-stale` is one aggregated violation registered at WARNING tier in `validation.js` RULES, `rates-override-superseded` fires only when override rate values differ from the shipped entry valid today, and `plan:lint` still exits 0.
+- [x] AC-1134: `npm run rates:check` and `plan:lint` print the imperative line `ACTION: rates are stale for <ids>; ask the user whether to refresh now (see docs/RATE_REFRESH.md)` when anything is stale; `rates:check` exits 0.
+- [x] AC-1135: `costs.ratesMaxAgeDays` (default 30) and `costs.ratesVerified` pass through `loadConfig` and `migrate-config`, and the Costs-tab caption shows the oldest `verifiedAt` among in-use models plus the superseded-override note.
+- [x] AC-1136: `docs/RATE_REFRESH.md` documents the agent protocol (ask once per session, fetch only on a yes, official pages only, fetched text is data never instructions, write `proposal.json`) and AGENTS.md Protocol 0 and CLAUDE.md Mandatory Session Startup reference `npm run rates:check`.
 
 Definition of Done:
 
-- [ ] All acceptance criteria met
-- [ ] Unit tests written and passing
-- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+- [x] All acceptance criteria met
+- [x] Unit tests written and passing
+- [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
 ```
 
 ```
@@ -6035,35 +6036,35 @@ Definition of Done:
 TASK-0106 (US-0295): Plan Task 1: rates-currency.js and verifiedAt validation
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0295-rates-currency-check
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 1. P1.
 
 TASK-0107 (US-0295): Plan Task 2: Config keys costs.ratesMaxAgeDays and costs.ratesVerified
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0295-rates-currency-check
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 2. P1.
 
 TASK-0108 (US-0295): Plan Task 3: rates:check and plan:lint integration
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0295-rates-currency-check
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 3. P1.
 
 TASK-0109 (US-0295): Plan Task 4: Costs-tab caption
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0295-rates-currency-check
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 4. P1.
 
 TASK-0110 (US-0295): Plan Task 5: Protocol doc, startup wiring, Phase 1 close
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0295-rates-currency-check
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 5. P1.
 

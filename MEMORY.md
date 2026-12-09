@@ -23,6 +23,7 @@ Persistent semantic knowledge base. Topic files in `docs/memory/`. Updated autom
 
 ## Sessions
 
+- ◐ [Session 67 (follow-up 3) — ENH-0016 Rate-Currency Design + Phase 1 (US-0295)](docs/memory/sessions/2026-12-09-session-67-rate-currency-phase-1.md) · 2026-12-09
 - ◐ [Session 67 (continued) — ENH-0007 Multi-Model/Harness Cost Capture Shipped + ENH-0008 Cost-per-Point Implemented](docs/memory/sessions/2026-12-08-session-67-multi-harness-cost-and-cost-per-point.md) · 2026-12-08
 - ◐ [Session 66 — EPIC-0047/0048 E2E Test Automation Complete (PR #1163)](docs/memory/sessions/2026-06-25-session-66-e2e-test-automation.md) · 2026-06-25
 - ◐ [Session 65 — Merge Conflict Resolution + PR #1159 Merge](docs/memory/sessions/2026-06-24-session-65-merge-conflicts-pr1159.md) · 2026-06-24

@@ -12,7 +12,8 @@ Before any code is written or tools are built:
 
 1. **Verify all project files exist** — Create any that are missing. The full file list and purpose of each is defined in the 📂 File & Deliverable Structure table at the end of this document.
 2. **Initialize `PROJECT.md`** — Ensure the Project Constitution is populated with data schemas, behavioral rules, architectural invariants, user profile (§5), and design system (§6).
-3. **Halt Execution** — No code or scripts may be written until:
+3. **Check rate currency** — Run `npm run rates:check`. If it prints an `ACTION:` line, ask the user once per session whether to refresh the model rates now; never fetch without a yes (see `docs/RATE_REFRESH.md`).
+4. **Halt Execution** — No code or scripts may be written until:
 
 - All Discovery Questions in `PROJECT.md` are answered (see Phase 1)
 - The Data Schema in `PROJECT.md` is confirmed
