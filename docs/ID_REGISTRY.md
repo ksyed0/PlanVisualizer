@@ -5,10 +5,10 @@ Single source of truth for the next available ID in every artefact sequence.
 
 | **Sequence** | **Next Available ID** | **Last Assigned** |
 | ------------ | --------------------- | ----------------- |
-| EPIC         | EPIC-0052             | EPIC-0051         |
-| US           | US-0295               | US-0294           |
-| TASK         | TASK-0106             | TASK-0105         |
-| AC           | AC-1132               | AC-1131           |
+| EPIC         | EPIC-0053             | EPIC-0052         |
+| US           | US-0297               | US-0296           |
+| TASK         | TASK-0115             | TASK-0114         |
+| AC           | AC-1143               | AC-1142           |
 | TC           | TC-0555               | TC-0554           |
 | BUG          | BUG-0270              | BUG-0269          |
 | Lesson       | L-0103                | L-0102            |

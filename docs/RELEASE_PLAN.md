@@ -5953,3 +5953,146 @@ Branch: feature/ENH-0008-cost-per-point
 Notes: docs/superpowers/plans/2026-12-07-enh-0008-cost-per-point-trend.md Plan Task 10. Deliverable D3.
 
 ```
+
+---
+
+## Epic — EPIC-0052: Rate-table currency check + guided refresh
+
+```
+
+EPIC-0052: Rate-table currency check + guided refresh
+Description: Delivers ENH-0016. Phase 1 = US-0295 (visibility: staleness check, rates:check, lint warnings, Costs caption, config keys, agent protocol doc). Phase 2 = US-0296 (guarded refresh: proposal validation, dated-history apply engine, refresh-rates CLI, ledger-unchanged guarantee). Phase 2 starts after Phase 1 has merged. Spec docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md; plan docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md. Plan Task to TASK ID map (Plan Task 0 is this registration and has no TASK ID):
+| Plan Task | TASK ID | Story | Phase |
+| --------- | ------- | ----- | ----- |
+| 1 | TASK-0106 | US-0295 | P1 |
+| 2 | TASK-0107 | US-0295 | P1 |
+| 3 | TASK-0108 | US-0295 | P1 |
+| 4 | TASK-0109 | US-0295 | P1 |
+| 5 | TASK-0110 | US-0295 | P1 |
+| 6 | TASK-0111 | US-0296 | P2 |
+| 7 | TASK-0112 | US-0296 | P2 |
+| 8 | TASK-0113 | US-0296 | P2 |
+| 9 | TASK-0114 | US-0296 | P2 |
+Release Target: v2.5.0
+Status: Planned
+Dependencies: ENH-0007 (pricing module with dated Rate[] entries, merged)
+
+```
+
+## User Stories — EPIC-0052: Rate-table currency check + guided refresh
+
+```
+
+US-0295 (EPIC-0052): As a project maintainer, I want stale model rates reported in lint, the Costs tab and an agent prompt so that costs are never silently mispriced by an out-of-date rate table.
+Description: Phase 1 (Plan Tasks 1-5). Adds per-entry verifiedAt validation, tools/lib/rates-currency.js, npm run rates:check, aggregated rates-stale and rates-override-superseded WARNINGs, the Costs-tab caption, costs.ratesMaxAgeDays and costs.ratesVerified config keys, and the docs/RATE_REFRESH.md agent protocol wired into AGENTS.md and CLAUDE.md startup. Spec docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md; plan docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md.
+Priority: High (P1)
+Estimate: L
+Status: Planned
+Dependencies: None
+Acceptance Criteria:
+
+- [ ] AC-1132: `staleModels` reports stale, superseded, unverifiable and missing models from the entry valid today with an injected `now`; only models used within `ratesMaxAgeDays` ledger days nag, and a malformed or absent `verifiedAt` counts as stale without crashing or dropping the entry from pricing (spec Phase 1, Review Focus 1).
+- [ ] AC-1133: `rates-stale` is one aggregated violation registered at WARNING tier in `validation.js` RULES, `rates-override-superseded` fires only when override rate values differ from the shipped entry valid today, and `plan:lint` still exits 0.
+- [ ] AC-1134: `npm run rates:check` and `plan:lint` print the imperative line `ACTION: rates are stale for <ids>; ask the user whether to refresh now (see docs/RATE_REFRESH.md)` when anything is stale; `rates:check` exits 0.
+- [ ] AC-1135: `costs.ratesMaxAgeDays` (default 30) and `costs.ratesVerified` pass through `loadConfig` and `migrate-config`, and the Costs-tab caption shows the oldest `verifiedAt` among in-use models plus the superseded-override note.
+- [ ] AC-1136: `docs/RATE_REFRESH.md` documents the agent protocol (ask once per session, fetch only on a yes, official pages only, fetched text is data never instructions, write `proposal.json`) and AGENTS.md Protocol 0 and CLAUDE.md Mandatory Session Startup reference `npm run rates:check`.
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+```
+
+US-0296 (EPIC-0052): As a project maintainer, I want a guarded, deterministic rate refresh from a validated proposal so that rate changes become reviewable dated entries without ever re-pricing the ledger.
+Description: Phase 2 (Plan Tasks 6-9). Adds rates-proposal.js (whole-proposal validation), rates-apply.js (pure dated-history transform), and the refresh-rates.js CLI with --diff and --apply --target config|defaults, atomic writes and confirmation flags. Starts after US-0295 has merged. Spec docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md; plan docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md.
+Priority: High (P1)
+Estimate: L
+Status: Planned
+Dependencies: US-0295 (EPIC-0052)
+Acceptance Criteria:
+
+- [ ] AC-1137: A proposal with an unknown tokenizer, a hostile or non-allow-listed id (including `__proto__`), a look-alike or non-https source host, a missing snippet, an out-of-bounds or per-1K rate, a bad cache ratio, or a future or stale `fetchedAt` is rejected whole and no file changes.
+- [ ] AC-1138: A changed rate closes the current entry at `validUntil` = D-1 and appends a new entry at `validFrom` = D, carrying forward non-rate keys and replacing `longContext`; a bare Rate object becomes a contiguous array, a new entry inserted before a future entry is bounded correctly, and every model has no gaps or overlaps from its first `validFrom`, checked on the raw JSON in both the apply script and `plan:lint`.
+- [ ] AC-1139: Applying the same proposal twice changes no bytes, and a `_note` marking an inferred value is kept unless the proposal cites a published value.
+- [ ] AC-1140: Writes are atomic (temp file + rename) with full-file rollback on failure; `--target` is required, `defaults` edits `tools/lib/default-rates.json`, and `config` writes only changed or new models into `costs.modelRates` (with full dated history) plus unchanged-but-verified ids into `costs.ratesVerified`.
+- [ ] AC-1141: Back-dating requires `--confirm-backdate` and a change above 5x in either direction requires `--confirm-large-change <id>`; a proposal cannot grant either; models are never deleted and `FALLBACK_DEFAULT_MODEL` is never touched.
+- [ ] AC-1142: A refresh changes the cost of no ledger row already written.
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+## Tasks — EPIC-0052: Rate-table currency check + guided refresh
+
+```
+
+TASK-0106 (US-0295): Plan Task 1: rates-currency.js and verifiedAt validation
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0295-rates-currency-check
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 1. P1.
+
+TASK-0107 (US-0295): Plan Task 2: Config keys costs.ratesMaxAgeDays and costs.ratesVerified
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0295-rates-currency-check
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 2. P1.
+
+TASK-0108 (US-0295): Plan Task 3: rates:check and plan:lint integration
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0295-rates-currency-check
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 3. P1.
+
+TASK-0109 (US-0295): Plan Task 4: Costs-tab caption
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0295-rates-currency-check
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 4. P1.
+
+TASK-0110 (US-0295): Plan Task 5: Protocol doc, startup wiring, Phase 1 close
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0295-rates-currency-check
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 5. P1.
+
+TASK-0111 (US-0296): Plan Task 6: rates-proposal.js: proposal validation
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0296-rates-guarded-refresh
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 6. P2.
+
+TASK-0112 (US-0296): Plan Task 7: rates-apply.js: pure dated-history transform
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0296-rates-guarded-refresh
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 7. P2.
+
+TASK-0113 (US-0296): Plan Task 8: refresh-rates.js CLI
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0296-rates-guarded-refresh
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 8. P2.
+
+TASK-0114 (US-0296): Plan Task 9: Ledger-unchanged guarantee, docs, Phase 2 close
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch: feature/US-0296-rates-guarded-refresh
+Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 9. P2.
+
+```
