@@ -118,6 +118,32 @@ describe('lintRates', () => {
   });
 });
 
+describe('lint / caption parity and window', () => {
+  const { buildModelCost } = require('../../tools/lib/model-cost');
+  const { parseCostLog } = require('../../tools/lib/parse-cost-log');
+  test('unmeasured placeholder under another model counts identically in lint and caption', () => {
+    const rows = [
+      row('2026-12-08', 's1', 'real'),
+      '| 2026-12-08 | s1 | feature/x | 0 | 0 | 0 | 0 | placeholder | openai | codex | unmeasured |',
+    ];
+    const modelRates = { real: r({ verifiedAt: '2026-01-01' }), placeholder: r({ verifiedAt: '2026-01-01' }) };
+    const root = makeProject({ modelRates, rows });
+    const stale = lintRates({ root, now: NOW }).find((v) => v.code === 'rates-stale');
+    const cur = buildModelCost(parseCostLog(rows.join('\n')), { costs: { modelRates } }, NOW).currency;
+    expect(stale.models.map((m) => m.id)).toEqual(['real']);
+    expect(cur.staleCount).toBe(1);
+  });
+  test('ledger window boundary: maxAgeDays old counts, maxAgeDays+1 does not, future counts', () => {
+    const modelRates = Object.fromEntries(['edge', 'out', 'future'].map((m) => [m, r({ verifiedAt: '2026-01-01' })]));
+    const root = makeProject({
+      modelRates,
+      rows: [row('2026-11-09', 's1', 'edge'), row('2026-11-08', 's2', 'out'), row('2027-01-01', 's3', 'future')],
+    });
+    const stale = lintRates({ root, now: NOW }).find((v) => v.code === 'rates-stale');
+    expect(stale.models.map((m) => m.id).sort()).toEqual(['edge', 'future']);
+  });
+});
+
 describe('classification and action line', () => {
   test('all three codes are WARNING tier', () => {
     for (const code of ['rates-stale', 'rates-override-superseded', 'rates-history-invalid']) {

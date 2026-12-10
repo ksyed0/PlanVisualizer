@@ -80,14 +80,19 @@ describe('tokenMixWithSource', () => {
     });
     const SHIPPED = require('../../tools/lib/default-rates.json').models['claude-sonnet-4-6'];
     const one = (cfg) => buildModelCost([row()], cfg, NOW).currency;
-    it('same values, different key order is not an override: ratesVerified stamp ignored', () => {
+    it('same values, different key order is not an override: not superseded; ratesVerified stamp honoured', () => {
       const reordered = Object.fromEntries(Object.entries(SHIPPED).reverse());
       const c = one({
         costs: { modelRates: { 'claude-sonnet-4-6': reordered }, ratesVerified: { 'claude-sonnet-4-6': '2026-12-01' } },
       });
-      expect(c.oldestVerifiedAt).toBeNull();
-      expect(c.staleCount).toBe(1);
+      expect(c.oldestVerifiedAt).toBe('2026-12-01');
+      expect(c.staleCount).toBe(0);
       expect(c.superseded).toEqual([]);
+    });
+    it('ratesVerified alone marks an unchanged shipped model current', () => {
+      const c = one({ costs: { ratesVerified: { 'claude-sonnet-4-6': '2026-12-05' } } });
+      expect(c.staleCount).toBe(0);
+      expect(c.oldestVerifiedAt).toBe('2026-12-05');
     });
     it('real superseded override shows in superseded', () => {
       const c = one({ costs: { modelRates: { 'claude-sonnet-4-6': { ...SHIPPED, input: SHIPPED.input + 1 } } } });

@@ -1,34 +1,23 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { parseCostLog, deduplicateSessions } = require('../../parse-cost-log');
+const { parseCostLog } = require('../../parse-cost-log');
 const { loadRates, isPlainObject } = require('../../pricing');
 const DEFAULT_RATES = require('../../default-rates.json');
-const { staleModels, validateHistory, addDays } = require('../../rates-currency');
+const { staleModels, validateHistory, formatIds, usedModelIdsFromRows } = require('../../rates-currency');
 
 const ACTION_PREFIX = 'ACTION: rates are stale for';
-const LEGACY_MODEL = 'unknown (legacy)';
 
 /** The imperative line the agent acts on; printed only when something is stale. */
 function actionLine(ids) {
-  return `${ACTION_PREFIX} ${ids.join(', ')}; ask the user whether to refresh now (see docs/RATE_REFRESH.md)`;
-}
-
-/** Distinct models of parsed ledger rows dated within the last `maxAgeDays` days of `now`. */
-function usedModelIdsFromRows(rows, now, maxAgeDays) {
-  const used = new Set();
-  const cutoff = addDays(now.toISOString().slice(0, 10), -maxAgeDays);
-  for (const row of rows) {
-    if (row.model && row.model !== LEGACY_MODEL && row.date >= cutoff) used.add(row.model);
-  }
-  return used;
+  return `${ACTION_PREFIX} ${formatIds(ids)}; ask the user whether to refresh now (see docs/RATE_REFRESH.md)`;
 }
 
 /** Same, reading the ledger file at `root`. Absent ledger -> empty set. */
 function usedModelIds({ root, now, maxAgeDays, file = 'docs/AI_COST_LOG.md' }) {
   const filePath = path.join(root, file);
   if (!fs.existsSync(filePath)) return new Set();
-  const rows = deduplicateSessions(parseCostLog(fs.readFileSync(filePath, 'utf8')));
+  const rows = parseCostLog(fs.readFileSync(filePath, 'utf8'));
   return usedModelIdsFromRows(rows, now, maxAgeDays);
 }
 
@@ -85,4 +74,4 @@ function lintRates(opts = {}) {
   return checkRates(opts).violations;
 }
 
-module.exports = { lintRates, checkRates, actionLine, ACTION_PREFIX, usedModelIds, usedModelIdsFromRows };
+module.exports = { lintRates, checkRates, actionLine, ACTION_PREFIX, usedModelIds };

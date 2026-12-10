@@ -5974,7 +5974,7 @@ Description: Delivers ENH-0016. Phase 1 = US-0295 (visibility: staleness check, 
 | 8 | TASK-0113 | US-0296 | P2 |
 | 9 | TASK-0114 | US-0296 | P2 |
 Release Target: v2.5.0
-Status: Planned
+Status: In Progress
 Dependencies: ENH-0007 (pricing module with dated Rate[] entries, merged)
 
 ```

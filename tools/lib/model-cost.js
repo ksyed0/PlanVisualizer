@@ -8,8 +8,7 @@ const {
   computeDrift,
 } = require('./compute-costs');
 const { loadRates, isPlainObject } = require('./pricing');
-const { staleModels } = require('./rates-currency');
-const { usedModelIdsFromRows } = require('./repository/validators/rates');
+const { staleModels, usedModelIdsFromRows } = require('./rates-currency');
 
 /** US-0295: rate currency over in-use models, or null when none are in use. Pure (clock injected). */
 function buildCurrency(costRows, config, now, effectiveRates) {
