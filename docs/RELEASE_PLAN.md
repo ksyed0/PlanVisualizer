@@ -6016,7 +6016,7 @@ DoneDate: 2026-12-11
 Dependencies: US-0295 (EPIC-0052)
 Acceptance Criteria:
 
-- [x] AC-1137: A proposal with an unknown tokenizer, a hostile or non-allow-listed id (including `__proto__`), a look-alike or non-https source host, a missing snippet, an out-of-bounds or per-1K rate, a bad cache ratio, or a future or stale `fetchedAt` is rejected whole and no file changes.
+- [x] AC-1137: A proposal with an unknown tokenizer, a hostile or non-allow-listed id (including `__proto__`), a look-alike or non-https source host, a missing snippet, an out-of-bounds rate, a bad cache or output/input ratio, or a future or stale `fetchedAt` is rejected whole and no file changes. Per-1K detection is floor-based for new models (input below the derived floor is rejected) and via `--confirm-large-change` for existing models (a >5x move needs confirmation).
 - [x] AC-1138: A changed rate closes the current entry at `validUntil` = D-1 and appends a new entry at `validFrom` = D, carrying forward non-rate keys and replacing `longContext`; a bare Rate object becomes a contiguous array, a new entry inserted before a future entry is bounded correctly, and every model has no gaps or overlaps from its first `validFrom`, checked on the raw JSON in both the apply script and `plan:lint`.
 - [x] AC-1139: Applying the same proposal twice changes no bytes, and a `_note` marking an inferred value is kept unless the proposal cites a published value.
 - [x] AC-1140: Writes are atomic (temp file + rename) with full-file rollback on failure; `--target` is required, `defaults` edits `tools/lib/default-rates.json`, and `config` writes only changed or new models into `costs.modelRates` (with full dated history) plus unchanged-but-verified ids into `costs.ratesVerified`.
@@ -6028,6 +6028,27 @@ Definition of Done:
 - [x] All acceptance criteria met
 - [x] Unit tests written and passing
 - [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+```
+
+US-0297 (EPIC-0052): As an installer of PlanVisualizer, I want the rate-refresh tooling propagated by the install and update scripts so that my project can check and refresh model rates the same way this repo does.
+Description: Follow-up to US-0296 (final-review finding I3). scripts/install.sh and scripts/update.sh should add the `rates:check`, `rates:refresh` and `plan:lint` npm scripts to the installer's package.json (only when absent; never overwrite user scripts) and copy docs/RATE_REFRESH.md into the installer's docs. Optional follow-ups noted from the final review, not in scope unless pulled in: M6 (write `_sources` provenance, the cited URL and snippet, into default-rates.json entries on apply) and M8 (as listed in the US-0296 final review).
+Priority: Medium (P2)
+Estimate: M
+Status: Planned
+Dependencies: US-0296 (EPIC-0052)
+Acceptance Criteria:
+
+- [ ] AC-1143: After `scripts/install.sh` on a fresh project, the installer's package.json has `rates:check`, `rates:refresh` and `plan:lint` scripts pointing at the copied tools, and existing user scripts with the same names are left unchanged.
+- [ ] AC-1144: `scripts/update.sh` on an existing install adds any missing rate scripts and refreshes docs/RATE_REFRESH.md, and is idempotent (a second run changes nothing).
+- [ ] AC-1145: `npm run rates:check` and `npm run rates:refresh -- --diff <proposal> --target config` run successfully in an installed fixture project, covered by an installer test.
+
+Definition of Done:
+
+- [ ] All acceptance criteria met
+- [ ] Unit tests written and passing
+- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
 ```
 
 ## Tasks — EPIC-0052: Rate-table currency check + guided refresh
@@ -6096,5 +6117,19 @@ Assignee: Agent
 Status: Done
 Branch: feature/US-0296-rates-guarded-refresh
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 9. P2.
+
+TASK-0115 (US-0297): Add rate scripts to installer package.json in install.sh and update.sh
+Type: Dev
+Assignee: Agent
+Status: Planned
+Branch:
+Notes: Add rates:check, rates:refresh and plan:lint only when absent; idempotent; installer test (AC-1143, AC-1144, AC-1145).
+
+TASK-0116 (US-0297): Copy docs/RATE_REFRESH.md to installers and document the update path
+Type: Docs
+Assignee: Agent
+Status: Planned
+Branch:
+Notes: install.sh and update.sh copy docs/RATE_REFRESH.md; mention in the installer docs (AC-1144).
 
 ```
