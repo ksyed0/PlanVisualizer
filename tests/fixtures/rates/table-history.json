@@ -1,0 +1,25 @@
+{
+  "claude-haiku-4-5-20251001": [
+    {
+      "provider": "anthropic",
+      "input": 0.8,
+      "cacheWrite5m": 1,
+      "cacheWrite1h": 1.6,
+      "cacheRead": 0.08,
+      "output": 4,
+      "tokenizer": "claude-4",
+      "validUntil": "2026-10-31"
+    },
+    {
+      "provider": "anthropic",
+      "input": 1,
+      "cacheWrite5m": 1.25,
+      "cacheWrite1h": 2,
+      "cacheRead": 0.1,
+      "output": 5,
+      "tokenizer": "claude-4",
+      "validFrom": "2026-11-01",
+      "verifiedAt": "2026-11-15"
+    }
+  ]
+}

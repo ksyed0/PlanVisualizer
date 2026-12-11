@@ -105,6 +105,14 @@ function usedModelIdsFromRows(rows, now, maxAgeDays) {
   return used;
 }
 
+const ID_UNVERIFIED_RE = /id unverified/i;
+
+/** True when the entry's top-level or longContext `_note` says "id unverified". */
+function idUnverified(entry) {
+  const notes = [entry._note, isPlainObject(entry.longContext) ? entry.longContext._note : undefined];
+  return notes.some((n) => typeof n === 'string' && ID_UNVERIFIED_RE.test(n));
+}
+
 /**
  * Classify the models in use by how current their rate data is.
  * @param {Record<string, object|object[]>} rates effective table (loadRates(config).models)
@@ -125,12 +133,19 @@ function staleModels(rates, now, opts) {
     const entry = resolveRate(rates, id, today);
     const isOverride = !has(shipped, id) || !sameModel(rates[id], shipped[id]);
 
+    // Superseded: values differ AND the override is unverified or the shipped entry was verified later.
     if (isOverride && has(shipped, id) && entry) {
       const shippedEntry = resolveRate(shipped, id, today);
-      if (shippedEntry && !sameValues(entry, shippedEntry)) result.superseded.push(id);
+      if (shippedEntry && !sameValues(entry, shippedEntry)) {
+        const own = effectiveVerifiedAt(entry, id, verified);
+        const shippedAt = isIsoDate(shippedEntry.verifiedAt) ? shippedEntry.verifiedAt : null;
+        if (!own || (shippedAt && shippedAt > own)) result.superseded.push(id);
+      }
     }
 
-    if (!entry || (entry.deprecatesOn && entry.deprecatesOn < today)) {
+    // Deprecated, no current rate, or an "id unverified" note (only a person can clear it; a refresh
+    // never stamps such an entry): listed once as unverifiable, never stale, so it never nags.
+    if (!entry || (entry.deprecatesOn && entry.deprecatesOn < today) || idUnverified(entry)) {
       result.unverifiable.push(id);
       continue;
     }

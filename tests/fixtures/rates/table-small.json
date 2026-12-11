@@ -1,0 +1,70 @@
+{
+  "claude-sonnet-4-6": {
+    "provider": "anthropic",
+    "input": 3,
+    "cacheWrite5m": 3.75,
+    "cacheWrite1h": 6,
+    "cacheRead": 0.3,
+    "output": 15,
+    "tokenizer": "claude-4"
+  },
+  "claude-opus-5-5": {
+    "provider": "anthropic",
+    "input": 4,
+    "cacheWrite5m": 5,
+    "cacheWrite1h": 8,
+    "cacheRead": 0.2,
+    "output": 20,
+    "tokenizer": "claude-5",
+    "deprecatesOn": "2027-06-30",
+    "_note": "kept note"
+  },
+  "gpt-5.5": {
+    "provider": "openai",
+    "input": 5,
+    "cacheWrite5m": 0,
+    "cacheWrite1h": 0,
+    "cacheRead": 0.5,
+    "output": 30,
+    "tokenizer": "openai",
+    "longContext": {
+      "overTokens": 272000,
+      "input": 10,
+      "cacheRead": 1,
+      "output": 45,
+      "_note": "cacheRead inferred: 2x base cached rate (published table gives no long-context cached rate); equals long-context input where no cached rate is published"
+    }
+  },
+  "gemini-3.8-flash": [
+    {
+      "provider": "google",
+      "input": 0.75,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 0,
+      "cacheRead": 0.075,
+      "output": 3.75,
+      "tokenizer": "gemini",
+      "validUntil": "2026-12-31"
+    },
+    {
+      "provider": "google",
+      "input": 1.5,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 0,
+      "cacheRead": 0.15,
+      "output": 7.5,
+      "tokenizer": "gemini",
+      "validFrom": "2027-01-01"
+    }
+  ],
+  "gemini-3.1-flash-lite": {
+    "provider": "google",
+    "input": 0.25,
+    "cacheWrite5m": 0,
+    "cacheWrite1h": 0,
+    "cacheRead": 0.025,
+    "output": 1.5,
+    "tokenizer": "gemini",
+    "_note": "id unverified"
+  }
+}
