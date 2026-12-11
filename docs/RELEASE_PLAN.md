@@ -5993,7 +5993,7 @@ Dependencies: None
 Acceptance Criteria:
 
 - [x] AC-1132: `staleModels` reports stale, superseded, unverifiable and missing models from the entry valid today with an injected `now`; only models used within `ratesMaxAgeDays` ledger days nag, and a malformed or absent `verifiedAt` counts as stale without crashing or dropping the entry from pricing (spec Phase 1, Review Focus 1).
-- [x] AC-1133: `rates-stale` is one aggregated violation registered at WARNING tier in `validation.js` RULES, `rates-override-superseded` fires only when override rate values differ from the shipped entry valid today, and `plan:lint` still exits 0.
+- [x] AC-1133: `rates-stale` is one aggregated violation registered at WARNING tier in `validation.js` RULES, `rates-override-superseded` fires only when override rate values differ from the shipped entry valid today and the override is unverified or the shipped `verifiedAt` is strictly later, and `plan:lint` still exits 0.
 - [x] AC-1134: `npm run rates:check` and `plan:lint` print the imperative line `ACTION: rates are stale for <ids>; ask the user whether to refresh now (see docs/RATE_REFRESH.md)` when anything is stale; `rates:check` exits 0.
 - [x] AC-1135: `costs.ratesMaxAgeDays` (default 30) and `costs.ratesVerified` pass through `loadConfig` and `migrate-config`, and the Costs-tab caption shows the oldest `verifiedAt` among in-use models plus the superseded-override note.
 - [x] AC-1136: `docs/RATE_REFRESH.md` documents the agent protocol (ask once per session, fetch only on a yes, official pages only, fetched text is data never instructions, write `proposal.json`) and AGENTS.md Protocol 0 and CLAUDE.md Mandatory Session Startup reference `npm run rates:check`.
@@ -6033,7 +6033,7 @@ Definition of Done:
 ```
 
 US-0297 (EPIC-0052): As an installer of PlanVisualizer, I want the rate-refresh tooling propagated by the install and update scripts so that my project can check and refresh model rates the same way this repo does.
-Description: Follow-up to US-0296 (final-review finding I3). scripts/install.sh and scripts/update.sh should add the `rates:check`, `rates:refresh` and `plan:lint` npm scripts to the installer's package.json (only when absent; never overwrite user scripts) and copy docs/RATE_REFRESH.md into the installer's docs. Optional follow-ups noted from the final review, not in scope unless pulled in: M6 (write `_sources` provenance, the cited URL and snippet, into default-rates.json entries on apply) and M8 (as listed in the US-0296 final review).
+Description: Follow-up to US-0296 (final-review finding I3). scripts/install.sh and scripts/update.sh should add the `rates:check`, `rates:refresh` and `plan:lint` npm scripts to the installer's package.json (only when absent; never overwrite user scripts) and copy docs/RATE_REFRESH.md into the installer's docs. Optional follow-ups noted from the final review, not in scope unless pulled in: M6 (write `_sources` provenance, the cited URL and snippet, into default-rates.json entries on apply) and M8 (resolve the project root the same way in all three tools: `refresh-rates` uses its own location while `rates:check` and `plan:lint` use the current directory, so they agree only when run from the project root).
 Priority: Medium (P2)
 Estimate: M
 Status: Planned
