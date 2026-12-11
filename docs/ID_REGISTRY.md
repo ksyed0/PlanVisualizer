@@ -5,7 +5,7 @@ Single source of truth for the next available ID in every artefact sequence.
 
 | **Sequence** | **Next Available ID** | **Last Assigned** |
 | ------------ | --------------------- | ----------------- |
-| EPIC         | EPIC-0053             | EPIC-0052         |
+| EPIC         | EPIC-0054             | EPIC-0053         |
 | US           | US-0298               | US-0297           |
 | TASK         | TASK-0117             | TASK-0116         |
 | AC           | AC-1146               | AC-1145           |
