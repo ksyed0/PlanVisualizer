@@ -1,8 +1,21 @@
 # EPIC-0053 — Agent Office: Multi-Session 3D Pipeline View
 
-**Status:** Design v2 (Fable review folded in; awaiting user approval)
+**Status:** Approved 2026-12-11. **Current scope: visualization POC spike only** (see the box below).
 **Date:** 2026-12-11
 **Branch:** `feature/EPIC-0053-agent-office` (from `develop`)
+
+> **POC spike scope (user direction, 2026-12-11).** The first build is a **visualization
+> and behaviour spike**, not backend integration. It runs on **simulated session data**:
+> a scripted scenario replayed in the browser, following the handoff's `replay(tick)`
+> pattern. That lets the office, avatars, raised hands, sleeping, stalled and your-turn
+> states, and the panels be iterated quickly.
+>
+> - The hook, the per-session files, the snapshot merge and user-wide registration (§5)
+>   remain the **target design**, but are **not built** in the spike.
+> - The simulated data uses the §5.3 facts shape, so the spike's rendering code can later
+>   read real snapshots unchanged.
+> - Before the spike is built, the visualization is mocked up and reviewed in a Claude
+>   Design canvas.
 
 ---
 
