@@ -372,6 +372,11 @@ phase strip, events feed, quality and agent grid stay below.
   task bar.
 - The resolved character sits at the desk. A character in several sessions appears at
   each desk; second and later instances are slightly translucent.
+- **Wall displays** (user request, 2026-12-11): the office's back wall carries static
+  dashboard snapshots as virtual monitors and a whiteboard (Plan-Status, Quality, and a
+  phase board across sessions). They stay ambient, with lower contrast until hovered.
+  Clicking one zooms it into an in-office overlay with "Back to office"; the build adds
+  "Open full page". In 3D these are textured planes, and the camera flies to the panel.
 - Idle characters (not in any session) stand in a lounge corner. Sleeping loops doze at
   their desk.
 - Clicking a desk or a "Needs you" row highlights both and copies `worktreeRel` (§6).
