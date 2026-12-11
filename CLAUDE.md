@@ -10,6 +10,7 @@
 2. Read `MEMORY.md` and all linked topic files.
 3. Read `PROMPT_LOG.md` to understand the prompt history and where the last session ended.
 4. Check `docs/ID_REGISTRY.md` before creating any new artefact (epic, story, task, AC, TC, bug).
+5. Run `npm run rates:check`. If it prints an `ACTION:` line, ask the user once whether to refresh model rates (see `docs/RATE_REFRESH.md`).
 
 ---
 

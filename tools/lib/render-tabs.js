@@ -1698,7 +1698,19 @@ function renderCostByHarnessTable(rollups) {
     </div>`;
 }
 
-function renderCostByModelTable(rollups, multiplierBasis) {
+/** US-0295: rate-currency caption; empty when there are no in-use models. */
+function renderRatesCurrencyCaption(currency) {
+  if (!currency) return '';
+  const parts = [
+    currency.oldestVerifiedAt ? `Rates last verified ${esc(currency.oldestVerifiedAt)}` : 'Rates not yet verified',
+  ];
+  if (currency.staleCount > 0) parts.push(`${esc(currency.staleCount)} stale`);
+  const sup = Array.isArray(currency.superseded) ? currency.superseded : [];
+  if (sup.length > 0) parts.push(`shipped rates for ${sup.map((id) => esc(id)).join(', ')} differ from your override`);
+  return `<p id="rates-currency-caption" style="font-size:11px;color:var(--text-mute);margin-top:8px">${parts.join('; ')}.</p>`;
+}
+
+function renderCostByModelTable(rollups, multiplierBasis, currency) {
   const basis = multiplierBasis || {};
   const rows = Array.isArray(rollups) ? rollups : [];
   if (rows.length === 0) {
@@ -1746,6 +1758,7 @@ function renderCostByModelTable(rollups, multiplierBasis) {
         </thead>
         <tbody>${body}</tbody>
       </table>
+      ${renderRatesCurrencyCaption(currency)}
     </div>`;
 }
 
@@ -1980,7 +1993,7 @@ function renderCostsTab(data, options = {}) {
   }
 
   const costByModelSection = data.modelCost
-    ? renderCostByModelTable(data.modelCost.rollups, data.modelCost.basis) +
+    ? renderCostByModelTable(data.modelCost.rollups, data.modelCost.basis, data.modelCost.currency) +
       renderCostByHarnessTable(data.modelCost.byHarness)
     : '';
   const costPerPointSection = renderCostPerPointSection(data.costPerPoint);

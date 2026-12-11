@@ -62,4 +62,62 @@ describe('tokenMixWithSource', () => {
     expect(tokenMixWithSource([], { now: NOW }).source).toBe('default');
     expect(tokenMix([], { now: NOW })).toEqual(DEFAULT_TOKEN_MIX);
   });
+
+  describe('currency (US-0295)', () => {
+    const cfg = {
+      costs: {
+        modelRates: { 'claude-sonnet-4-6': { input: 3, cacheRead: 0.3, output: 15, verifiedAt: '2026-11-20' } },
+      },
+    };
+    it('null when no in-use models (only legacy / outside window)', () => {
+      expect(buildModelCost([], {}, NOW).currency).toBeNull();
+      expect(buildModelCost([row({ date: '2026-01-01' })], {}, NOW).currency).toBeNull();
+      expect(buildModelCost([row({ model: 'unknown (legacy)' })], {}, NOW).currency).toBeNull();
+    });
+    it('shape over in-use models; unverified -> null oldest', () => {
+      const m = buildModelCost([row()], {}, NOW);
+      expect(m.currency).toEqual({ oldestVerifiedAt: null, staleCount: 1, superseded: [] });
+    });
+    const SHIPPED = require('../../tools/lib/default-rates.json').models['claude-sonnet-4-6'];
+    const one = (cfg) => buildModelCost([row()], cfg, NOW).currency;
+    it('same values, different key order is not an override: not superseded; ratesVerified stamp honoured', () => {
+      const reordered = Object.fromEntries(Object.entries(SHIPPED).reverse());
+      const c = one({
+        costs: { modelRates: { 'claude-sonnet-4-6': reordered }, ratesVerified: { 'claude-sonnet-4-6': '2026-12-01' } },
+      });
+      expect(c.oldestVerifiedAt).toBe('2026-12-01');
+      expect(c.staleCount).toBe(0);
+      expect(c.superseded).toEqual([]);
+    });
+    it('ratesVerified alone marks an unchanged shipped model current', () => {
+      const c = one({ costs: { ratesVerified: { 'claude-sonnet-4-6': '2026-12-05' } } });
+      expect(c.staleCount).toBe(0);
+      expect(c.oldestVerifiedAt).toBe('2026-12-05');
+    });
+    it('real superseded override shows in superseded', () => {
+      const c = one({ costs: { modelRates: { 'claude-sonnet-4-6': { ...SHIPPED, input: SHIPPED.input + 1 } } } });
+      expect(c.superseded).toEqual(['claude-sonnet-4-6']);
+    });
+    it('valid ratesVerified stamp on a differing override is honoured', () => {
+      const c = one({
+        costs: {
+          modelRates: { 'claude-sonnet-4-6': { ...SHIPPED, input: SHIPPED.input + 1 } },
+          ratesVerified: { 'claude-sonnet-4-6': '2026-12-02' },
+        },
+      });
+      expect(c.oldestVerifiedAt).toBe('2026-12-02');
+      expect(c.staleCount).toBe(0);
+    });
+    it('malformed ratesVerified and missing costs do not throw', () => {
+      expect(() => one({ costs: { ratesVerified: 'nope' } })).not.toThrow();
+      expect(() => one({ costs: { ratesVerified: { 'claude-sonnet-4-6': 5 } } })).not.toThrow();
+      expect(() => one({})).not.toThrow();
+    });
+    it('oldest verifiedAt among in-use models; no config.costs tolerated', () => {
+      const m = buildModelCost([row()], cfg, NOW);
+      expect(m.currency.oldestVerifiedAt).toBe('2026-11-20');
+      expect(m.currency.staleCount).toBe(0);
+      expect(m.currency.superseded).toEqual(expect.any(Array));
+    });
+  });
 });

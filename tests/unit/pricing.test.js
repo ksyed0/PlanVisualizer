@@ -528,3 +528,22 @@ describe('date handling and robustness', () => {
     expect(reads).toBeLessThanOrEqual(2); // loadRates reads config.costs a bounded number of times, not per record
   });
 });
+
+describe('verifiedAt validation', () => {
+  const base = { provider: 'openai', input: 1, cacheRead: 0.1, output: 2 };
+  const load = (v) => loadRates({ costs: { modelRates: { x: { ...base, ...v } } } }).models.x;
+
+  test('keeps a valid verifiedAt', () => {
+    expect(load({ verifiedAt: '2026-12-01' }).verifiedAt).toBe('2026-12-01');
+  });
+
+  test.each(['2026-13-45', '2026-02-30', '12/01/2026', 20261201, null, '2026-12-01T00:00:00Z'])(
+    'strips invalid verifiedAt %p but keeps the entry',
+    (bad) => {
+      const r = load({ verifiedAt: bad });
+      expect(r).toBeDefined();
+      expect(r.input).toBe(1);
+      expect('verifiedAt' in r).toBe(false);
+    },
+  );
+});

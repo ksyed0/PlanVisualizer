@@ -19,7 +19,9 @@
     "autoIngest": false,
     "driftTolerance": 0.1,
     "ingestSinceDays": 30,
-    "reportedPath": "docs/.cost-reported.json"
+    "reportedPath": "docs/.cost-reported.json",
+    "ratesMaxAgeDays": 30,
+    "ratesVerified": {}
   },
   "github": {
     "enabled": false,

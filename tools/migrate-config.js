@@ -56,6 +56,8 @@ function ensureKey(obj, key, defaultValue) {
  *   - docs.lessons          — parsed by generate-plan.js (added in v1.x)
  *   - costs.tshirtHours.XS  — default 2 hours for XS estimates (v2.1.0)
  *   - costs.tshirtPoints    — empty override map for t-shirt story points (US-0288)
+ *   - costs.ratesMaxAgeDays — rate-table staleness threshold in days, default 30 (ENH-0016)
+ *   - costs.ratesVerified   — per-model manual verified-date overrides, default {} (ENH-0016)
  *   - github                — optional sync block; enabled: false by default (v2.1.0)
  */
 function migratePlanVisualizerConfig(filePath) {
@@ -101,6 +103,9 @@ function migratePlanVisualizerConfig(filePath) {
   if (ensureKey(cfg.costs, 'driftTolerance', 0.1)) additions.push('costs.driftTolerance');
   if (ensureKey(cfg.costs, 'ingestSinceDays', 30)) additions.push('costs.ingestSinceDays');
   if (ensureKey(cfg.costs, 'reportedPath', 'docs/.cost-reported.json')) additions.push('costs.reportedPath');
+  // ENH-0016: rate-table currency check.
+  if (ensureKey(cfg.costs, 'ratesMaxAgeDays', 30)) additions.push('costs.ratesMaxAgeDays');
+  if (ensureKey(cfg.costs, 'ratesVerified', {})) additions.push('costs.ratesVerified');
 
   // v2.1.0: github sync block — all sub-keys added individually so partial
   // configs aren't overwritten. Only adds keys that are absent.

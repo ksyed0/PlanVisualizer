@@ -2813,3 +2813,24 @@ Full suite in this worktree (jest with `/.claude/` ignore patterns overridden, s
 - **76 remaining DoneDates estimated** with `node tools/backfill-donedate.js --estimate --write` (rule in `tools/lib/estimate-donedate.js`: last commit naming the story that is not later than the first plan commit marking it Done; else that plan commit date). All 243 Done stories now carry a DoneDate; `plan:lint` reports 0 warnings. Least precise: US-0001..US-0022 are dated to the first plan commit (2026-03-10). Estimated dates are not labelled in the plan file.
 - **ENH-0008 minors fixed:** backfill reports `gh` failures as `gh-error` (was `no-merged-pr`) and preserves CRLF; the median line now bridges low-sample weeks (`spanGaps`); the cost-per-point chart repaints on theme toggle (`updateCostPerPointChartTheme`, called from `pvSetTheme`); drift is also computed and badged per harness on the Cost by Harness table; `costs.driftTolerance` default is now 0.1 (10%), as originally specified.
 - **ENH-0016 brainstorm** started with the user (no code yet).
+
+## Session 67 (follow-up 3) — 2026-12-09 (ENH-0016 design + Phase 1 / US-0295)
+
+### What Was Done
+
+- **ENH-0016 designed and reviewed:** spec `docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md` and plan `docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md` (EPIC-0052, US-0295 Phase 1, US-0296 Phase 2). Fable reviewed the design; the spec PR (#1225) was merged.
+- **Phase 1 shipped (US-0295, TASK-0106..0110):** `tools/lib/rates-currency.js` (`staleModels`, `validateHistory`, `addDays`), `npm run rates:check`, `plan:lint` WARNINGs `rates-stale` / `rates-override-superseded` / `rates-history-invalid` plus the `ACTION:` line, config keys `costs.ratesMaxAgeDays` (30) and `costs.ratesVerified`, the Costs-tab `rates-currency-caption`, and the agent protocol `docs/RATE_REFRESH.md` wired into AGENTS.md Protocol 0 and CLAUDE.md startup. US-0295 is Done (DoneDate 2026-12-09); EPIC-0052 and ENH-0016 stay In Progress.
+- **Not built yet:** Phase 2 (US-0296): `tools/refresh-rates.js`, proposal validation and the dated-history apply engine. `docs/RATE_REFRESH.md` marks those sections "Available after US-0296 ships".
+
+### Test Results
+
+Full suite in this worktree: 159 suites, 3559 tests passing. `npm run check:ids`, `plan:lint` (exit 0), `format:check` and `lint` clean.
+
+### Blockers / Notes
+
+- Phase 2 (US-0296) starts after the Phase 1 PR merges.
+- `rates:check` currently reports all rates current (no stale models in use within the window); the ACTION path is covered by fixture tests.
+
+### Next Session
+
+1. Merge the US-0295 PR to `develop`, then build US-0296 (Plan Tasks 6-9).

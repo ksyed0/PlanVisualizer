@@ -1075,6 +1075,41 @@ describe('renderCostByModelTable (US-0278)', () => {
     flags: { ...noFlags, ...(o && o.flags) },
   });
 
+  describe('rate-currency caption (US-0295)', () => {
+    const cap = (currency) => {
+      const html = renderCostByModelTable([row()], basis, currency);
+      const m = html.match(/<p id="rates-currency-caption"[^>]*>([\s\S]*?)<\/p>/);
+      return m ? m[1] : null;
+    };
+    it('all unverified', () => {
+      const t = cap({ oldestVerifiedAt: null, staleCount: 0, superseded: [] });
+      expect(t).toContain('Rates not yet verified');
+      expect(t).not.toContain('stale');
+    });
+    it('mixed dates shows the oldest, plus stale count', () => {
+      const t = cap({ oldestVerifiedAt: '2026-10-01', staleCount: 2, superseded: [] });
+      expect(t).toContain('Rates last verified 2026-10-01');
+      expect(t).toContain('2 stale');
+    });
+    it('superseded list', () => {
+      const t = cap({ oldestVerifiedAt: '2026-12-01', staleCount: 0, superseded: ['a', 'b'] });
+      expect(t).toContain('shipped rates for a, b differ from your override');
+    });
+    it('no in-use models: no caption element', () => {
+      expect(renderCostByModelTable([row()], basis, null)).not.toContain('rates-currency-caption');
+      expect(renderCostByModelTable([row()], basis)).not.toContain('rates-currency-caption');
+    });
+    it('escapes hostile ids', () => {
+      const html = renderCostByModelTable([row()], basis, {
+        oldestVerifiedAt: null,
+        staleCount: 0,
+        superseded: ['<img onerror=x>'],
+      });
+      expect(html).not.toContain('<img onerror=x>');
+      expect(html).toContain('&lt;img onerror=x&gt;');
+    });
+  });
+
   it('renders a drift badge with a tooltip only for a drifted row (AC-1119)', () => {
     const drift = { computedUsd: 1.5, reportedUsd: 1, drifted: true, sessions: 2, relDiff: 0.5 };
     const html = renderCostByModelTable([row({ drift })], basis);

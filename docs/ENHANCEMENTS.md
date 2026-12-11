@@ -660,7 +660,9 @@ Today there is no way to see "what did this session actually do, and where did t
 ## ENH-0016 — Rate-table currency check + guided refresh
 
 **Surface:** `tools/lib/pricing.js`, `tools/lib/default-rates.json`, `plan:lint` / session startup, agent workflow (CLAUDE.md / AGENTS.md)
-**Status:** Backlog
+**Status:** In Progress (EPIC-0052). Phase 1 (US-0295) shipped; Phase 2 (US-0296) pending
+**Epic:** EPIC-0052
+**Spec:** `docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md` supersedes this entry where they differ (see its "Changes from the entry" section).
 **Origin:** User request, Session 67 (2026-12-07), during ENH-0007 implementation
 
 **Opportunity:**

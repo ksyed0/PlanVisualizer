@@ -68,6 +68,8 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           driftTolerance: 0.1,
           ingestSinceDays: 30,
           reportedPath: 'docs/.cost-reported.json',
+          ratesMaxAgeDays: 30,
+          ratesVerified: {},
         },
         github: {
           enabled: false,
@@ -136,6 +138,8 @@ describe('migrate-config: plan-visualizer.config.json', () => {
           driftTolerance: 0.1,
           ingestSinceDays: 30,
           reportedPath: 'docs/.cost-reported.json',
+          ratesMaxAgeDays: 30,
+          ratesVerified: {},
         },
         github: {
           enabled: true,
@@ -196,6 +200,8 @@ describe('migrate-config: iterationCap.taskReview', () => {
           driftTolerance: 0.1,
           ingestSinceDays: 30,
           reportedPath: 'docs/.cost-reported.json',
+          ratesMaxAgeDays: 30,
+          ratesVerified: {},
         },
         github: {
           enabled: false,
@@ -235,6 +241,8 @@ describe('migrate-config: iterationCap.taskReview', () => {
           driftTolerance: 0.1,
           ingestSinceDays: 30,
           reportedPath: 'docs/.cost-reported.json',
+          ratesMaxAgeDays: 30,
+          ratesVerified: {},
         },
         github: {
           enabled: false,
@@ -340,5 +348,33 @@ describe('migrate-config: costs.tshirtPoints (US-0288)', () => {
     const r = migratePlanVisualizerConfig(f);
     expect(r.additions).not.toContain('costs.tshirtPoints');
     expect(JSON.parse(fs.readFileSync(f, 'utf8')).costs.tshirtPoints).toEqual({ M: 4 });
+  });
+});
+
+describe('migrate-config: rate currency keys (US-0295)', () => {
+  test('adds ratesMaxAgeDays and ratesVerified once, idempotently', () => {
+    const f = path.join(tmpDir(), 'plan-visualizer.config.json');
+    fs.writeFileSync(f, JSON.stringify({ costs: { hourlyRate: 150 } }));
+    const r = migratePlanVisualizerConfig(f);
+    expect(r.additions).toContain('costs.ratesMaxAgeDays');
+    expect(r.additions).toContain('costs.ratesVerified');
+    const once = fs.readFileSync(f, 'utf8');
+    const cfg = JSON.parse(once);
+    expect(cfg.costs.ratesMaxAgeDays).toBe(30);
+    expect(cfg.costs.ratesVerified).toEqual({});
+    expect(cfg.costs.hourlyRate).toBe(150);
+    const r2 = migratePlanVisualizerConfig(f);
+    expect(r2.additions).not.toContain('costs.ratesMaxAgeDays');
+    expect(r2.additions).not.toContain('costs.ratesVerified');
+    expect(fs.readFileSync(f, 'utf8')).toBe(once);
+  });
+
+  test('preserves user-set values', () => {
+    const f = path.join(tmpDir(), 'plan-visualizer.config.json');
+    fs.writeFileSync(f, JSON.stringify({ costs: { ratesMaxAgeDays: 7, ratesVerified: { a: '2026-12-01' } } }));
+    migratePlanVisualizerConfig(f);
+    const c = JSON.parse(fs.readFileSync(f, 'utf8')).costs;
+    expect(c.ratesMaxAgeDays).toBe(7);
+    expect(c.ratesVerified).toEqual({ a: '2026-12-01' });
   });
 });

@@ -7,7 +7,25 @@ const {
   resolveTokenizerFactors,
   computeDrift,
 } = require('./compute-costs');
-const { loadRates } = require('./pricing');
+const { loadRates, isPlainObject } = require('./pricing');
+const { staleModels, usedModelIdsFromRows } = require('./rates-currency');
+
+/** US-0295: rate currency over in-use models, or null when none are in use. Pure (clock injected). */
+function buildCurrency(costRows, config, now, effectiveRates) {
+  const costs = (config && isPlainObject(config.costs) && config.costs) || {};
+  const maxAgeDays =
+    typeof costs.ratesMaxAgeDays === 'number' && costs.ratesMaxAgeDays > 0 ? costs.ratesMaxAgeDays : 30;
+  const usedIds = usedModelIdsFromRows(costRows, now, maxAgeDays);
+  if (usedIds.size === 0) return null;
+  const shipped = loadRates({}).models;
+  const verified = isPlainObject(costs.ratesVerified) ? costs.ratesVerified : {};
+  const r = staleModels(effectiveRates, now, { maxAgeDays, usedIds, shipped, verified });
+  let oldest = null;
+  for (const v of Object.values(r.verifiedAtById)) {
+    if (v && (oldest === null || v < oldest)) oldest = v;
+  }
+  return { oldestVerifiedAt: oldest, staleCount: r.stale.length, superseded: r.superseded };
+}
 
 /** ENH-0007 / US-0278: data for the Costs tab model + harness tables. Pure. */
 function buildModelCost(costRows, config, now = new Date(), reported = null) {
@@ -28,6 +46,7 @@ function buildModelCost(costRows, config, now = new Date(), reported = null) {
   return {
     rollups,
     byHarness,
+    currency: buildCurrency(costRows, config, now, pricing.models),
     basis: {
       baseline: pricing.defaultModel,
       mix,
