@@ -2853,3 +2853,17 @@ Full jest suite, `npm run lint`, `format:check`, `check:ids` and `plan:lint` cle
 ### Next Session
 
 1. Open and merge the US-0296 PR to `develop`.
+
+## Session 67 (follow-up 5) — 2026-12-11 (US-0297 installer propagation)
+
+### What Was Done
+
+- `scripts/install.sh` and `scripts/update.sh` add `rates:check`, `rates:refresh` and `plan:lint` only when absent, and copy/refresh `docs/RATE_REFRESH.md` (idempotent). README and install "Next steps" mention them. New `tests/e2e/rate-scripts.spec.js` (8 tests) covers install, preserved user scripts, update add + idempotency, and `rates:check` / `rates:refresh --diff` running in an installed fixture.
+
+### Test Results
+
+Full jest suite 163 suites / 3753 tests pass; e2e rate-scripts 8/8; lint, format:check, check:ids, plan:lint clean.
+
+### Blockers / Notes
+
+- The installed tools need `npm install` first (rates tooling transitively requires chart.js). M6/M8 remain out of scope.
