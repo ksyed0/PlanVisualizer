@@ -453,6 +453,67 @@ load failure falls back to `procedural`. The scene and data layer never branch o
 - It respects `prefers-reduced-motion`: no idle bob, and the hand-up is a static pose
   plus glow.
 
+### 7.6 Mission Control parity in the office (POC mapping, Fable-reviewed 2026-12-11)
+
+User direction: every Mission Control feature (`tools/generate-dashboard.js`) that the office lacks is
+mapped into the office. Interactive controls appear but are disabled and labelled "simulated". The
+first draft had 18 new props. A Fable review cut it to about six, because the floor and walls are
+already full and a 156×120 px wall screen cannot carry small text. Everything else goes through
+surfaces that already exist: the monitors, the Work in flight board, the desk labels, the Conductor
+and the HUD.
+
+**Rules**
+
+- **Keep `room-v1`.** Do not regenerate the room: a new render shifts every screen quad, desk slot and
+  lounge spot. New props are composited sprites: generated and keyed for the larger props, inline
+  SVG for anything under about 40 px. Day/night is a CSS blend layer, not a second render.
+- **No baked text.** Images supply blank surfaces only. All text is DOM, placed with `screenMatrix`.
+- **One home per signal.** "Needs you" has one hierarchy: the raised hand belongs to one agent, the
+  HUD list is the single accessible queue (`aria-live`), and the beacon lights for _blocked_ only.
+- **Accessible props.** Every prop is a focusable button with an accessible name and a hover/focus
+  label. A "Show labels" toggle acts as the legend. No signal relies on colour or motion alone. The
+  `prefers-reduced-motion` block covers every new animation.
+
+**Mapping**
+
+| Mission Control feature                                   | Office home                                                                                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stat tiles: active, blocked, reviews, queue               | Split-flap **scoreboard** above the left monitors: 4 tiles in DOM, plus a digital `CYCLE 007 · 00:42` readout (replaces the wall clock)        |
+| Tests, coverage, quality doughnut and sparkline           | **Quality** monitor (adds the trend sparkline and the open-bug total)                                                                          |
+| Phase timeline, per-phase elapsed and deliverables        | **Phase board** monitor; its overlay gains a timeline with per-phase elapsed and deliverables                                                  |
+| Cycle history, telemetry, cycle detail                    | **Cycles** tab in the Phase board overlay (polaroid styling there; no corkboard)                                                               |
+| Epic progress strip                                       | **Plan status** monitor: real epic rows                                                                                                        |
+| Event and activity log (filters, Tail)                    | **Conductor**: the bubble shows the newest entry; clicking him opens the full log with All/Errors/Reviews/Tests/Bugs filters and a Tail toggle |
+| Conductor dispatch line and count                         | Conductor bubble header and log overlay                                                                                                        |
+| Pending approvals (Approve/Reject/reason)                 | The agent raises a **folder** in the hand-up pose; the HUD "Needs you" row expands to disabled Approve/Reject/reason                           |
+| Open bugs                                                 | Static **bug critters** on the desk whose story has bugs (max 3, then "+n"); the total sits on the Quality monitor                             |
+| GitHub: PRs, CI, latest deploy ref                        | PR and CI **chips on Work in flight rows**, plus a **GitHub** tab in that overlay                                                              |
+| Deploy panel, deploy alerts                               | **Server rack** in the back corner: one LED column per environment, each with a state shape and label; visual pulse only, no sound             |
+| AI spend                                                  | **Tip jar** by the coffee machine: fill level plus a `$x / budget` label; the only spend display                                               |
+| Memory (claude-mem count)                                 | One glowing book on the **bookshelf** with a count badge (pass 2)                                                                              |
+| Roster detail: model chip, branch, elapsed, portrait      | **Desk overlay** (and model chip on the desk label)                                                                                            |
+| Task list, S/M/L density, review chips, collapsed stories | Click a desk → **laptop close-up** overlay with the task list, review chips and a visible S/M/L toggle                                         |
+| Alerts: sound and desktop notifications                   | **Desk bell** on the Conductor's spot, mirrored by a HUD toggle; muted by default                                                              |
+| Incident ticker (blocked)                                 | **Ceiling beacon** for blocked only (static glow under reduced motion) plus a HUD text banner: who, and for how long                           |
+| LIVE / stale / last updated                               | HUD freshness chip (simulated clock in the POC)                                                                                                |
+| About, build and branch metadata                          | HUD About dialog                                                                                                                               |
+| Light / dark theme                                        | Day/night CSS lighting layer over the same room                                                                                                |
+| Real data every 5 s                                       | Stays simulated; `scenario.js` gains GitHub, deploy, spend, bugs, cycles and freshness data                                                    |
+
+Dropped from the first draft: wall clock, floor-tape phase zones (they would move desks and repeat
+the Phase board), corkboard, LED ticker, podium in-tray, envelopes for Lens, paper-stack workload,
+a separate GitHub TV, window tint, and a second (night) room render.
+
+**Build order**
+
+1. Extend `scenario.js` with the new simulated data, so every prop is driven by state from the start.
+2. Accessibility groundwork: focusable props, the labels toggle, reduced-motion coverage.
+3. Desk → laptop close-up overlay (the bulk of Mission Control's content; no new art).
+4. Overlay tabs: Conductor log, Phase board timeline and Cycles, Work in flight GitHub, plus chips on
+   the Work in flight rows.
+5. New props on room-v1: scoreboard, server rack, beacon, tip jar, bell, folder-in-hand, bug critters.
+6. Pass 2: bookshelf memory badge, day/night layer.
+
 ## 8. Stages
 
 0. **Stage 0: Hook spike (about 1 day).** Register a throwaway raw-payload logger
