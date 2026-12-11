@@ -33,7 +33,10 @@ describe('Suite: rate-refresh tooling propagation (US-0297)', () => {
     beforeAll(() => {
       proj = createTempProject();
       runScript('scripts/install.sh', [proj.dir], undefined, INSTALL_OPTS);
-    }, 120000);
+      // The tools transitively require chart.js, so the installed project needs
+      // `npm install` first (install.sh's "Next steps" says it is REQUIRED).
+      runScript('npm install', [], proj.dir, { timeout: 150000 });
+    }, 240000);
     afterAll(() => proj.cleanup());
 
     it('AC-1143: adds rates:check, rates:refresh and plan:lint pointing at the copied tools', () => {
@@ -51,21 +54,18 @@ describe('Suite: rate-refresh tooling propagation (US-0297)', () => {
       expect(fs.readFileSync(dest, 'utf8')).toBe(fs.readFileSync(path.join(ROOT, DOC_REL), 'utf8'));
     });
 
-    // The tools transitively require chart.js, so the installed project needs
-    // `npm install` first (install.sh's "Next steps" says it is REQUIRED).
     it('AC-1145: npm run rates:check exits 0 in the installed project', () => {
-      runScript('npm install', [], proj.dir, { timeout: 90000 });
       expect(() => runScript('npm run rates:check', [], proj.dir, { timeout: 60000 })).not.toThrow();
     });
 
     it('AC-1145: npm run rates:refresh -- --diff <proposal> --target config exits 0', () => {
       const proposal = path.join(proj.dir, 'proposal.json');
       fs.copyFileSync(path.join(ROOT, 'tests', 'fixtures', 'rates', 'proposal-valid.json'), proposal);
-      expect(() =>
-        runScript(`npm run rates:refresh -- --diff "${proposal}" --target config`, [], proj.dir, {
-          timeout: 60000,
-        }),
-      ).not.toThrow();
+      const out = runScript(`npm run rates:refresh -- --diff "${proposal}" --target config`, [], proj.dir, {
+        timeout: 60000,
+      });
+      expect(out).toMatch(/gpt|claude|gemini/);
+      expect(fs.existsSync(path.join(proj.dir, 'plan-visualizer.config.json'))).toBe(true);
     });
   });
 
