@@ -26,6 +26,10 @@ describe('render-chrome — US-0137/US-0138', () => {
     expect(renderDashboardSwitcher('plan-status')).toMatch(/pv-seg-active[^>]*>Plan-Status/);
   });
 
+  test('plan-status switcher links Pipeline to the Agent Office (EPIC-0053)', () => {
+    expect(renderDashboardSwitcher('plan-status')).toContain('<a href="office/" class="pv-seg">Pipeline</a>');
+  });
+
   test('pipeline active on switcher when mode=pipeline', () => {
     expect(renderDashboardSwitcher('pipeline')).toMatch(/pv-seg-active[^>]*>Pipeline/);
   });

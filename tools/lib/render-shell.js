@@ -233,6 +233,8 @@ function renderSidebar() {
 // US-0136/US-0137: Frosted-glass neutral chrome shared by both dashboards.
 // mode='report' → Plan-Status active, REPORT badge, ⌘K search.
 // mode='live'   → Pipeline active, LIVE badge, no ⌘K (agentic dashboard).
+// EPIC-0053: from Plan-Status, "Pipeline" opens the 2.5D Agent Office (docs/office/),
+// which links on to the classic Mission Control view (dashboard.html).
 function renderChrome(data, mode = 'report') {
   const projectName = esc((data && data.projectName) || 'Plan Visualizer');
   const genIso = esc((data && data.generatedAt) || '');
@@ -250,7 +252,7 @@ function renderChrome(data, mode = 'report') {
           ? `<a href="plan-status.html" class="pv-seg" aria-pressed="false">Plan-Status</a>
       <button class="pv-seg pv-seg-active" aria-pressed="true">Pipeline</button>`
           : `<button class="pv-seg pv-seg-active" aria-pressed="true">Plan-Status</button>
-      <a href="dashboard.html" class="pv-seg" aria-pressed="false">Pipeline</a>`
+      <a href="office/" class="pv-seg" aria-pressed="false">Pipeline</a>`
       }
     </div>
     <div class="pv-chrome-spacer"></div>
