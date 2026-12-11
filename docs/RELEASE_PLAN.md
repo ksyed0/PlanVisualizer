@@ -6052,6 +6052,23 @@ Definition of Done:
 - [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
 ```
 
+US-0298 (EPIC-0052): As a maintainer of PlanVisualizer, I want rate refreshes to record where each price came from and every rate tool to resolve the project root the same way so that shipped rates are auditable and the tools behave identically from any directory.
+Description: Closes the deferred ENH-0016 follow-ups M6 and M8. `refresh-rates --target defaults` writes a top-level `_sources` map (model id to `{fetchedAt, urls}`) into default-rates.json; `rates-check`, `plan-lint` and `refresh-rates` all default their project root to the script location (like generate-plan), not cwd.
+Priority: Low (P3)
+Estimate: S
+Status: Done
+DoneDate: 2026-12-11
+Dependencies: US-0297 (EPIC-0052)
+Acceptance Criteria:
+
+- [x] AC-1146: `npm run rates:refresh -- --apply <proposal> --target defaults` records `_sources[<id>] = { fetchedAt, urls }` (deduplicated urls, no snippets) for every model in the proposal, leaves other models' entries untouched, and never writes `_sources` for `--target config`.
+- [x] AC-1147: `rates-check`, `plan-lint` and `refresh-rates` default to the same script-relative project root; running `rates-check` from an unrelated cwd reads the script's project, not cwd.
+
+Definition of Done:
+
+- [x] All acceptance criteria met
+- [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+
 ## Tasks — EPIC-0052: Rate-table currency check + guided refresh
 
 ```
@@ -6132,5 +6149,19 @@ Assignee: Agent
 Status: Done
 Branch: feature/US-0297-installer-rates-tooling
 Notes: install.sh and update.sh copy docs/RATE_REFRESH.md; mention in the installer docs (AC-1144).
+
+TASK-0117 (US-0298): Record _sources provenance on --target defaults refresh (M6)
+Type: Dev
+Assignee: Agent
+Status: Done
+Branch: feature/US-0298-rates-tooling-polish
+Notes: buildOutput in tools/refresh-rates.js; documented in docs/RATE_REFRESH.md (AC-1146).
+
+TASK-0118 (US-0298): Unify project-root resolution across rates-check, plan-lint and refresh-rates (M8)
+Type: Dev
+Assignee: Agent
+Status: Done
+Branch: feature/US-0298-rates-tooling-polish
+Notes: script-relative ROOT in tools/rates-check.js and tools/plan-lint.js (AC-1147).
 
 ```

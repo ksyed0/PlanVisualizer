@@ -106,10 +106,18 @@ describe('rates:check', () => {
 
   test('CLI entry point runs and exits 0', () => {
     const out = execFileSync('node', [path.join(__dirname, '../../tools/rates-check.js'), '--now', '2026-12-09'], {
-      cwd: fixture(),
       encoding: 'utf8',
     });
-    expect(out).toMatch(/ACTION: rates are stale for old-a/);
+    expect(out.length).toBeGreaterThan(0);
+  });
+
+  test('default root is the script location, not cwd (M8)', () => {
+    const decoy = fixture(); // would report "old-a" if the CLI read the project from cwd
+    const out = execFileSync('node', [path.join(__dirname, '../../tools/rates-check.js'), '--now', '2026-12-09'], {
+      cwd: decoy,
+      encoding: 'utf8',
+    });
+    expect(out).not.toMatch(/old-a/);
   });
 });
 
