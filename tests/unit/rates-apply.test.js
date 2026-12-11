@@ -314,7 +314,7 @@ describe('applyProposal — unchanged models and inferred notes', () => {
   });
 });
 
-describe('applyProposal — new, absent and protected models', () => {
+describe('applyProposal — new, absent and fallback models', () => {
   const NEW = {
     id: 'claude-opus-5-6',
     provider: 'anthropic',
@@ -363,7 +363,7 @@ describe('applyProposal — new, absent and protected models', () => {
     expect(Object.keys(r.table)).toEqual(Object.keys(SMALL));
   });
 
-  test(`${FALLBACK_DEFAULT_MODEL} is never altered (change or stamp)`, () => {
+  test(`${FALLBACK_DEFAULT_MODEL} is stamped and changed like any model, and never removed`, () => {
     const base = {
       id: FALLBACK_DEFAULT_MODEL,
       provider: 'anthropic',
@@ -371,19 +371,28 @@ describe('applyProposal — new, absent and protected models', () => {
       sources: SRC,
     };
     const same = apply(SMALL, [base]);
-    expect(same.table[FALLBACK_DEFAULT_MODEL]).toEqual(SMALL[FALLBACK_DEFAULT_MODEL]);
-    expect(same.diff[0].kind).toBe('protected');
-    const changed = apply(SMALL, [{ ...base, rates: { ...base.rates, input: 4, cacheWrite5m: 5, cacheWrite1h: 8 } }]);
-    expect(changed.table[FALLBACK_DEFAULT_MODEL]).toEqual(SMALL[FALLBACK_DEFAULT_MODEL]);
-    expect(changed.diff[0].kind).toBe('protected');
+    expect(same.table[FALLBACK_DEFAULT_MODEL]).toEqual({ ...SMALL[FALLBACK_DEFAULT_MODEL], verifiedAt: FETCHED });
+    expect(same.diff[0].kind).toBe('verified');
+    const newRates = { ...base.rates, input: 4, cacheWrite5m: 5, cacheWrite1h: 8 };
+    const changed = apply(SMALL, [{ ...base, rates: newRates }]);
+    const hist = changed.table[FALLBACK_DEFAULT_MODEL];
+    expect(hist.map((e) => [e.validFrom, e.validUntil, e.input])).toEqual([
+      [undefined, '2026-12-08', 3],
+      [FETCHED, undefined, 4],
+    ]);
+    expect(changed.diff[0].kind).toBe('changed');
+    expectContiguous(changed.table);
+    // Still present and resolvable through pricing, before and after D.
+    const { loadRates, resolveRate } = require('../../tools/lib/pricing');
+    const rates = loadRates({ costs: { modelRates: { [FALLBACK_DEFAULT_MODEL]: hist } } });
+    expect(resolveRate(rates.models, FALLBACK_DEFAULT_MODEL, '2026-12-01').input).toBe(3);
+    expect(resolveRate(rates.models, FALLBACK_DEFAULT_MODEL, FETCHED).input).toBe(4);
+    expect(rates.defaultModel).toBe(FALLBACK_DEFAULT_MODEL);
     const cfg = apply({}, [base], { target: 'config', shipped: SMALL });
     expect(cfg.table).toEqual({});
     expect(cfg.verified).toEqual({ [FALLBACK_DEFAULT_MODEL]: FETCHED });
-    const cfgChanged = apply({}, [{ ...base, rates: { ...base.rates, output: 16 } }], {
-      target: 'config',
-      shipped: SMALL,
-    });
-    expect(cfgChanged.table).toEqual({});
+    const cfgChanged = apply({}, [{ ...base, rates: newRates }], { target: 'config', shipped: SMALL });
+    expect(Object.keys(cfgChanged.table)).toEqual([FALLBACK_DEFAULT_MODEL]);
     expect(cfgChanged.verified).toEqual({});
   });
 });

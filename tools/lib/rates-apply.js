@@ -41,10 +41,10 @@
  *   - new: true adds a bare entry (no validFrom) stamped with fetchedAt. On an id that already
  *     exists it is treated as an unchanged/verify patch when the values match (so rerunning the
  *     literal proposal is a no-op) and throws when they differ.
- *   - Models absent from `models` are untouched. FALLBACK_DEFAULT_MODEL is never altered (in
- *     'config' an unchanged fallback may still be recorded in `verified`).
+ *   - Models absent from `models` are untouched; no model is ever deleted or renamed. That includes
+ *     FALLBACK_DEFAULT_MODEL, which is otherwise stamped and changed like any other model.
  *   - Every touched history must pass validateHistory, else it throws.
- *   Idempotent: for 'defaults', applying the same proposal (minus `new`) to the returned table
+ *   Idempotent: for 'defaults', applying the same proposal (including `new`) to the returned table
  *   returns a deep-equal table; for 'config', the merged modelRates/ratesVerified are unchanged.
  *
  * DiffLine (one per patch, in proposal order; printed by refresh-rates.js):
@@ -54,15 +54,14 @@
  *         | 'future-edited'    // a future-dated entry replaced or split
  *         | 'new'              // model added
  *         | 'verified'         // unchanged; verifiedAt stamped or recorded (or already was)
- *         | 'unchanged-skipped'// unchanged but not stamped/recorded (see `reason`)
- *         | 'protected',       // FALLBACK_DEFAULT_MODEL: nothing written (see `reason`)
+ *         | 'unchanged-skipped',// unchanged but not stamped/recorded (see `reason`)
  *     validFrom?: string,      // D, for changed / future-edited / new
  *     changes?: { field: string, from: unknown, to: unknown }[],  // 'removed'/'present' for dropped keys
- *     reason?: string,         // human-readable explanation for skipped / protected / no-op
+ *     reason?: string,         // human-readable explanation for skipped / no-op
  *   }
  */
 
-const { isIsoDate, isPlainObject, FALLBACK_DEFAULT_MODEL } = require('./pricing');
+const { isIsoDate, isPlainObject } = require('./pricing');
 const { validateHistory, addDays } = require('./rates-currency');
 
 const RATE_KEYS = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output']; // shipped order
@@ -306,18 +305,6 @@ function applyProposal(table, models, opts) {
     const plan = planExisting(id, baseRaw, p, fetchedAt, isConfig);
     // Rerunning a proposal that added this model: equal values are a no-op, a real collision throws.
     if (p.new === true && plan.changes) fail(`${id}: marked new but already exists with different values`);
-
-    if (id === FALLBACK_DEFAULT_MODEL) {
-      if (isConfig && plan.record) {
-        setOwn(verified, id, fetchedAt);
-        diff.push({ id, kind: 'verified' });
-        return;
-      }
-      const line = { id, kind: 'protected', reason: `${id} is the fallback default model and is never altered` };
-      if (plan.changes) line.changes = plan.changes;
-      diff.push(line);
-      return;
-    }
 
     if (plan.kind === 'changed' || plan.kind === 'future-edited') {
       const problems = validateHistory(Object.defineProperty({}, id, { value: plan.value, enumerable: true }));
