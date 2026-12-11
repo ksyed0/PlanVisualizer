@@ -1450,3 +1450,13 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** Write the malformed-input tests first for any lint or validation helper that reads user-edited files, and assert it never throws. Check raw JSON, not data already normalised by the loader (which silently drops invalid entries).
 
 **Date:** 2026-12-09
+
+## L-0104: Run the real refresh flow in review; fixtures hid a false-positive lint rule @agent:Conductor
+
+**Context:** US-0296 (ENH-0016), 2026-12-11. After `refresh-rates.js --target config` wrote a refreshed model into `costs.modelRates`, the next `plan:lint` reported `rates-override-superseded` for the very model just refreshed. Unit fixtures for the rule passed because none of them modelled "override refreshed after the shipped entry". A review that ran the real flow end to end (refresh, then lint) caught it. A related ruling from the same review: the fallback model `claude-sonnet-4-6` is not frozen; it is stamped and changed like any other model and only never deleted, renamed or retired.
+
+**Fix:** The rule now fires only when the shipped entry is strictly newer than the override's verification date (its own `verifiedAt` or `costs.ratesVerified`) and the rate values differ.
+
+**Prevention:** For any tool that writes a file another tool later checks, add a test (or a review step) that chains the two on real output. Prefer stating a protected invariant as the minimal real constraint (never deleted, renamed or retired) rather than "never touched", which over-constrains and hides legitimate changes.
+
+**Date:** 2026-12-11

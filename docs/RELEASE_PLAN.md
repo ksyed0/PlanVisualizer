@@ -5974,7 +5974,7 @@ Description: Delivers ENH-0016. Phase 1 = US-0295 (visibility: staleness check, 
 | 8 | TASK-0113 | US-0296 | P2 |
 | 9 | TASK-0114 | US-0296 | P2 |
 Release Target: v2.5.0
-Status: In Progress
+Status: Done
 Dependencies: ENH-0007 (pricing module with dated Rate[] entries, merged)
 
 ```
@@ -6011,22 +6011,23 @@ US-0296 (EPIC-0052): As a project maintainer, I want a guarded, deterministic ra
 Description: Phase 2 (Plan Tasks 6-9). Adds rates-proposal.js (whole-proposal validation), rates-apply.js (pure dated-history transform), and the refresh-rates.js CLI with --diff and --apply --target config|defaults, atomic writes and confirmation flags. Starts after US-0295 has merged. Spec docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md; plan docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md.
 Priority: High (P1)
 Estimate: L
-Status: Planned
+Status: Done
+DoneDate: 2026-12-11
 Dependencies: US-0295 (EPIC-0052)
 Acceptance Criteria:
 
-- [ ] AC-1137: A proposal with an unknown tokenizer, a hostile or non-allow-listed id (including `__proto__`), a look-alike or non-https source host, a missing snippet, an out-of-bounds or per-1K rate, a bad cache ratio, or a future or stale `fetchedAt` is rejected whole and no file changes.
-- [ ] AC-1138: A changed rate closes the current entry at `validUntil` = D-1 and appends a new entry at `validFrom` = D, carrying forward non-rate keys and replacing `longContext`; a bare Rate object becomes a contiguous array, a new entry inserted before a future entry is bounded correctly, and every model has no gaps or overlaps from its first `validFrom`, checked on the raw JSON in both the apply script and `plan:lint`.
-- [ ] AC-1139: Applying the same proposal twice changes no bytes, and a `_note` marking an inferred value is kept unless the proposal cites a published value.
-- [ ] AC-1140: Writes are atomic (temp file + rename) with full-file rollback on failure; `--target` is required, `defaults` edits `tools/lib/default-rates.json`, and `config` writes only changed or new models into `costs.modelRates` (with full dated history) plus unchanged-but-verified ids into `costs.ratesVerified`.
-- [ ] AC-1141: Back-dating requires `--confirm-backdate` and a change above 5x in either direction requires `--confirm-large-change <id>`; a proposal cannot grant either; models are never deleted and `FALLBACK_DEFAULT_MODEL` is never touched.
-- [ ] AC-1142: A refresh changes the cost of no ledger row already written.
+- [x] AC-1137: A proposal with an unknown tokenizer, a hostile or non-allow-listed id (including `__proto__`), a look-alike or non-https source host, a missing snippet, an out-of-bounds or per-1K rate, a bad cache ratio, or a future or stale `fetchedAt` is rejected whole and no file changes.
+- [x] AC-1138: A changed rate closes the current entry at `validUntil` = D-1 and appends a new entry at `validFrom` = D, carrying forward non-rate keys and replacing `longContext`; a bare Rate object becomes a contiguous array, a new entry inserted before a future entry is bounded correctly, and every model has no gaps or overlaps from its first `validFrom`, checked on the raw JSON in both the apply script and `plan:lint`.
+- [x] AC-1139: Applying the same proposal twice changes no bytes, and a `_note` marking an inferred value is kept unless the proposal cites a published value.
+- [x] AC-1140: Writes are atomic (temp file + rename) with full-file rollback on failure; `--target` is required, `defaults` edits `tools/lib/default-rates.json`, and `config` writes only changed or new models into `costs.modelRates` (with full dated history) plus unchanged-but-verified ids into `costs.ratesVerified`.
+- [x] AC-1141: Back-dating requires `--confirm-backdate` and a change above 5x in either direction requires `--confirm-large-change <id>`; a proposal cannot grant either; models are never deleted, renamed or retired, and `FALLBACK_DEFAULT_MODEL` is stamped and changed like any other model.
+- [x] AC-1142: A refresh changes the cost of no ledger row already written.
 
 Definition of Done:
 
-- [ ] All acceptance criteria met
-- [ ] Unit tests written and passing
-- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+- [x] All acceptance criteria met
+- [x] Unit tests written and passing
+- [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
 ```
 
 ## Tasks — EPIC-0052: Rate-table currency check + guided refresh
@@ -6071,28 +6072,28 @@ Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 5. 
 TASK-0111 (US-0296): Plan Task 6: rates-proposal.js: proposal validation
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0296-rates-guarded-refresh
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 6. P2.
 
 TASK-0112 (US-0296): Plan Task 7: rates-apply.js: pure dated-history transform
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0296-rates-guarded-refresh
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 7. P2.
 
 TASK-0113 (US-0296): Plan Task 8: refresh-rates.js CLI
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0296-rates-guarded-refresh
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 8. P2.
 
 TASK-0114 (US-0296): Plan Task 9: Ledger-unchanged guarantee, docs, Phase 2 close
 Type: Dev
 Assignee: Agent
-Status: Planned
+Status: Done
 Branch: feature/US-0296-rates-guarded-refresh
 Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 9. P2.
 

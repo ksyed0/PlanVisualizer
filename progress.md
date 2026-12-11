@@ -2834,3 +2834,22 @@ Full suite in this worktree: 159 suites, 3559 tests passing. `npm run check:ids`
 ### Next Session
 
 1. Merge the US-0295 PR to `develop`, then build US-0296 (Plan Tasks 6-9).
+
+## Session 67 (follow-up 4) — 2026-12-11 (ENH-0016 Phase 2 / US-0296)
+
+### What Was Done
+
+- **Phase 2 shipped (US-0296, TASK-0111..0114):** `tools/lib/rates-proposal.js` (validation: allow-listed ids, official https hosts, bounds, cache ratios, fetchedAt), `tools/lib/rates-apply.js` (dated-history apply engine, idempotent), `tools/refresh-rates.js` (`--diff` / `--apply`, `--target config|defaults`, atomic writes, `--confirm-backdate`, `--confirm-large-change <id>`), and `tests/unit/rates-refresh-ledger.test.js` (a refresh never re-prices stored rows; new records dated on or after the effective date use the new rate, earlier ones the old).
+- **Docs:** `docs/RATE_REFRESH.md` finished (real `proposal.json`, both targets, confirm-flag rules, rerun/`--diff`/`longContext`/`_note` notes); `docs/COST_CAPTURE.md` documents the refresh command and the two targets; wording ruling applied: the fallback model is never deleted, renamed or retired, and is stamped and changed like any other model. US-0296, EPIC-0052 and ENH-0016 are Done (DoneDate 2026-12-11). Lesson L-0104 added.
+
+### Test Results
+
+Full jest suite, `npm run lint`, `format:check`, `check:ids` and `plan:lint` clean at close (counts in the task report).
+
+### Blockers / Notes
+
+- Rate table refresh itself is on demand (user yes); `rates:check` reports current status.
+
+### Next Session
+
+1. Open and merge the US-0296 PR to `develop`.

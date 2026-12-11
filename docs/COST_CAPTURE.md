@@ -45,6 +45,14 @@ table; otherwise the same usage could be priced under two differing ids, or miss
 - `npm run cost:record -- --harness <name> --provider <name> --model <id> --in <n> --out <n> --cache-read <n>`
   records usage by hand for a harness without an adapter (Cost Source
   `computed-approx`).
+- `npm run rates:check` lists stale, superseded, unverifiable and missing model
+  rates (ENH-0016); it always exits 0. To refresh, an agent writes a
+  `proposal.json` (per-model rates plus official-page sources) and runs
+  `node tools/refresh-rates.js --diff|--apply proposal.json --target config|defaults`.
+  `--target defaults` edits `tools/lib/default-rates.json` (this repo, via a PR);
+  `--target config` writes changed or new models into `costs.modelRates` and
+  verified ids into `costs.ratesVerified` in `plan-visualizer.config.json`. A refresh
+  adds dated entries and never re-prices ledger rows. See `docs/RATE_REFRESH.md`.
 - The Claude Code Stop hook runs `tools/capture-cost.js` after every turn and
   appends the cumulative usage of the session transcript.
 

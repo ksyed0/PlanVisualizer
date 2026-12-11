@@ -2,12 +2,13 @@
 
 Agent protocol for keeping the model rate table (`tools/lib/default-rates.json`, plus any `costs.modelRates` overrides in `plan-visualizer.config.json`) current. Spec: `docs/superpowers/specs/2026-12-08-enh-0016-rate-currency-design.md`.
 
-## What exists today (Phase 1, US-0295)
+## What exists (Phase 1 US-0295 and Phase 2 US-0296)
 
 - `npm run rates:check [--now YYYY-MM-DD]` lists stale, superseded, unverifiable and missing models. It always exits 0.
 - `plan:lint` emits WARNINGs `rates-stale` (one aggregated), `rates-override-superseded` and `rates-history-invalid`. It still exits 0.
 - Config keys: `costs.ratesMaxAgeDays` (default 30) and `costs.ratesVerified` (`{ "<id>": "YYYY-MM-DD" }`).
 - The Costs tab shows a caption with the oldest `verifiedAt` among in-use models.
+- `node tools/refresh-rates.js` (below) applies a validated `proposal.json` to the rate table as reviewable dated entries.
 
 When anything in use is stale, both `rates:check` and `plan:lint` print this line:
 
@@ -20,7 +21,7 @@ ACTION: rates are stale for <ids>; ask the user whether to refresh now (see docs
 - Ask **only** when the `ACTION:` line appears. No line, no question.
 - Ask **once per session**. There is no stored snooze; a new session asks again.
 - Never fetch anything without a clear yes from the user in chat.
-- Until US-0296 ships there is no refresh tool. Report the staleness (the model ids and ages) and tell the user a refresh requires US-0296. Do not edit `default-rates.json` or `costs.modelRates` by hand to "refresh" rates.
+- On a yes, follow "Refreshing rates" below. Never edit `default-rates.json` or `costs.modelRates` by hand to "refresh" rates; only `tools/refresh-rates.js` writes them.
 
 ## Where rates may come from
 
@@ -36,46 +37,83 @@ Official provider pricing pages only: Anthropic, OpenAI and Google. No blogs, ag
 - Models that are past `deprecatesOn` or cannot be found on the pages are reported once as "unverifiable" and never nag.
 - Ledger rows are **never re-priced**. A rate change creates a new dated entry that applies from its `validFrom` forward.
 
-## Available after US-0296 ships
+## Refreshing rates
 
-Everything below does not exist yet. Do not claim or attempt it until US-0296 is merged.
+After a user yes, fetch the official pages (see above), write a `proposal.json` (a per-model patch; the script derives close/append/carry-forward), then run the script. The agent never writes the rate table itself.
 
 ### proposal.json
 
-After a user yes, the agent fetches the official pages and writes a proposal (a per-model patch; the script derives close/append/carry-forward):
+A real, valid example (the rates are illustrative; a changed model and a new model):
 
 ```json
 {
-  "fetchedAt": "YYYY-MM-DD",
+  "fetchedAt": "2026-12-11",
   "models": [
     {
-      "id": "claude-example-1",
+      "id": "claude-sonnet-4-6",
       "provider": "anthropic",
-      "rates": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite5m": 0, "cacheWrite1h": 0 },
-      "longContext": {},
-      "effectiveDate": "YYYY-MM-DD",
-      "tokenizer": "…",
+      "rates": { "input": 4, "output": 20, "cacheRead": 0.4, "cacheWrite5m": 5, "cacheWrite1h": 8 },
+      "effectiveDate": "2026-12-11",
+      "sources": [
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "snippet": "Claude Sonnet 4.6: $4 / MTok input, $20 / MTok output"
+        }
+      ]
+    },
+    {
+      "id": "gpt-example-new",
+      "provider": "openai",
+      "rates": { "input": 2, "output": 10, "cacheRead": 0.2, "cacheWrite5m": 0, "cacheWrite1h": 0 },
+      "tokenizer": "openai",
       "new": true,
-      "sources": [{ "url": "https://…", "snippet": "quoted text from the page" }]
+      "sources": [
+        { "url": "https://platform.openai.com/docs/pricing", "snippet": "gpt-example-new: input $2.00, output $10.00" }
+      ]
     }
   ]
 }
 ```
 
-`longContext`, `effectiveDate`, `tokenizer` and `new` are optional. Rates are per million tokens. Every model needs at least one source with a quoted snippet.
+Fields:
+
+- `fetchedAt` (required): the date you read the pages. It may not be in the future, nor older than a model's `costs.ratesVerified` date.
+- Per model: `id`, `provider`, `rates` (USD per **million** tokens: `input`, `output`, `cacheRead`, `cacheWrite5m`, `cacheWrite1h`) and at least one `sources` entry (`https` URL on an official provider host plus a quoted `snippet`) are required.
+- `longContext`, `effectiveDate`, `tokenizer` and `new` are optional. `effectiveDate` defaults to `fetchedAt`.
+- **Always resend `longContext` when the page publishes one.** The proposal's `longContext` replaces the stored block, so a changed model whose proposal omits it loses the stored block, including its `_note`. (On an unchanged model an omitted `longContext` is simply not compared.)
+- `new: true` adds a model. On an id that already exists it is an ordinary update (values equal: verified only; values differ: a normal change).
 
 ### Commands
 
+Always `--diff` first, then `--apply` with the same flags. `--target` is required:
+
 ```
-node tools/refresh-rates.js --diff  proposal.json
-node tools/refresh-rates.js --apply proposal.json --target config|defaults
+# This repo (edits tools/lib/default-rates.json; ship the change through a PR)
+node tools/refresh-rates.js --diff  proposal.json --target defaults
+node tools/refresh-rates.js --apply proposal.json --target defaults
+
+# An installer (edits plan-visualizer.config.json)
+node tools/refresh-rates.js --diff  proposal.json --target config
+node tools/refresh-rates.js --apply proposal.json --target config
 ```
 
-`--target` is required. Show the user the `--diff` output and get approval before `--apply`. The whole proposal is validated before any write; one bad entry rejects it all and nothing changes.
+- `--target defaults` rewrites `tools/lib/default-rates.json` (header keys kept).
+- `--target config` writes only changed or new models (with their full dated history) into `costs.modelRates`, and unchanged-but-verified ids into `costs.ratesVerified`. Writing the config rewrites the whole file as 2-space JSON, so expect formatting changes outside the touched keys.
+- The whole proposal is validated before any write; one bad entry rejects it all. The script writes at most one file, atomically (temp file + rename). Exit codes: 0 success or `--diff`, 1 rejected proposal, missing confirmation, read/apply/write failure (nothing written), 2 usage error.
+- A `--diff` exit 0 is **not** approval to apply. Show the user the diff and WARNING lines and get a clear yes in chat first.
+- Rerun with the **same** flags: a back-dated proposal needs `--confirm-backdate` again on `--apply`. Rerunning an applied proposal changes nothing.
 
 ### Confirm flags
 
-- `--confirm-backdate`: needed when the effective date is before today.
-- `--confirm-large-change <id>`: needed when a rate moves by more than 5x in either direction.
+- `--confirm-backdate`: needed when `effectiveDate` is earlier than `fetchedAt`.
+- `--confirm-large-change <id>`: needed (once per id) when a rate moves by more than 5x in either direction.
 
-A proposal can request these but never grant them; only the user's chat approval justifies passing a flag. If the pages are unreachable, report "could not refresh" and change nothing.
+A proposal can request these but never grant them; only the user's chat approval justifies passing a flag. `--diff` prints a WARNING line for each one that is needed.
+
+### What a refresh does and never does
+
+- A changed model closes its current entry at `validUntil` = D-1 and opens a new one at `validFrom` = D (D = `effectiveDate`, else `fetchedAt`). Past and current entries are never edited; only future-dated entries may be replaced.
+- An unchanged model is only stamped `verifiedAt`. Fields whose stored `_note` says "inferred" or "id unverified" are stamped only when the proposal supplies that field's value.
+- Models are never deleted, renamed or retired by a refresh. The fallback model `claude-sonnet-4-6` is stamped and changed like any other model.
+- **A refresh never re-prices existing ledger rows.** A new rate applies to records dated on or after its `validFrom`; stored rows keep their cost (guarded by `tests/unit/rates-refresh-ledger.test.js`).
+- If the pages are unreachable, report "could not refresh" and change nothing.
