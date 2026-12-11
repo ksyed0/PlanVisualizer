@@ -744,3 +744,24 @@ body:has(#zoom-panel:not([hidden]))::after {
 #zoom-body table.wif td:last-child {
   white-space: normal;
 }
+
+/* Links out to the static reports */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  font: 600 13px var(--font);
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: oklch(24% 0.03 255);
+  color: var(--ink);
+  text-decoration: none;
+}
+a.btn:hover {
+  background: oklch(30% 0.035 255);
+}
+.zoom-actions {
+  display: flex;
+  gap: 8px;
+}

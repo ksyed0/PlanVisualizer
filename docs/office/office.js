@@ -16,6 +16,7 @@ const esc = (v) =>
 const SCREENS = [
   {
     id: 'plan',
+    report: '../plan-status.html#status',
     wall: 'left',
     title: 'Plan status',
     quad: [
@@ -29,6 +30,7 @@ const SCREENS = [
   },
   {
     id: 'quality',
+    report: '../plan-status.html#charts',
     wall: 'left',
     title: 'Quality',
     quad: [
@@ -42,6 +44,7 @@ const SCREENS = [
   },
   {
     id: 'phases',
+    report: '../dashboard.html',
     wall: 'left',
     title: 'Phase board',
     quad: [
@@ -55,6 +58,7 @@ const SCREENS = [
   },
   {
     id: 'wif',
+    report: '../dashboard.html',
     wall: 'right',
     title: 'Work in flight',
     quad: [
@@ -168,6 +172,7 @@ for (const sc of SCREENS) {
   el.title = `Open ${sc.title}`;
   el.addEventListener('click', (e) => {
     e.stopPropagation();
+    $('#zoom-open').href = sc.report;
     zoomTo(quadRect(sc.quad), {
       kind: sc.wall === 'left' ? 'DASHBOARD WALL' : 'WORK IN FLIGHT',
       title: sc.title,
