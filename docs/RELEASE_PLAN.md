@@ -6050,7 +6050,6 @@ Definition of Done:
 - [x] All acceptance criteria met
 - [x] Unit tests written and passing
 - [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
-```
 
 US-0298 (EPIC-0052): As a maintainer of PlanVisualizer, I want rate refreshes to record where each price came from and every rate tool to resolve the project root the same way so that shipped rates are auditable and the tools behave identically from any directory.
 Description: Closes the deferred ENH-0016 follow-ups M6 and M8. `refresh-rates --target defaults` writes a top-level `_sources` map (model id to `{fetchedAt, urls}`) into default-rates.json; `rates-check`, `plan-lint` and `refresh-rates` all default their project root to the script location (like generate-plan), not cwd.
@@ -6068,6 +6067,7 @@ Definition of Done:
 
 - [x] All acceptance criteria met
 - [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
 
 ## Tasks — EPIC-0052: Rate-table currency check + guided refresh
 
