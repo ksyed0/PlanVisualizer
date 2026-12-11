@@ -173,8 +173,23 @@ describe('validateProposal rejects the whole proposal', () => {
   });
 
   test('new flag must agree with the table', () => {
-    rejects(prop(model({ id: 'gpt-5.5', provider: 'openai', new: true })), /already exists|new/i);
+    rejects(prop(model({ id: 'gpt-5.5', provider: 'openai', new: false })), /new must be true or absent/i);
+    rejects(prop(model({ id: 'gpt-5.5', provider: 'openai', new: 'yes' })), /new must be true or absent/i);
     rejects(prop(model({ new: undefined })), /unknown|new/i);
+  });
+
+  test('new: true on an existing id is an ordinary patch (idempotent rerun)', () => {
+    const m = model({
+      id: 'gpt-5.5',
+      provider: 'openai',
+      new: true,
+      rates: { input: 5, output: 30, cacheRead: 0.5, cacheWrite5m: 0, cacheWrite1h: 0 },
+      sources: [{ url: 'https://platform.openai.com/docs/pricing', snippet: 's' }],
+    });
+    const r = validateProposal(prop(m), ctx());
+    expect(r.ok).toBe(true);
+    expect(r.models[0].new).toBeUndefined();
+    expect(r.needs).toEqual([]);
   });
 
   test('fetchedAt malformed or in the future', () => {

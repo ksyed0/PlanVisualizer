@@ -16,7 +16,7 @@
  *     longContext?: { overTokens, input?, output?, cacheRead?, cacheWrite5m?, cacheWrite1h?, _note? },
  *     effectiveDate?: 'YYYY-MM-DD',
  *     tokenizer?: string,               // member of ctx.tokenizers
- *     new?: true,                       // id absent from ctx.table
+ *     new?: true,                       // id absent from ctx.table (dropped when the id exists)
  *     sources: [{ url, snippet }],      // https, allow-listed host + path, non-empty snippet
  *   }
  * Success result: { ok: true, fetchedAt, models: NormalizedPatch[], needs: string[] } where
@@ -240,8 +240,9 @@ function validateModel(raw, i, c, fetchedAt, needs, errs) {
   const existing = id && has(c.table, id) ? c.table[id] : undefined;
   const cur = existing !== undefined ? currentEntry(existing, c.today) : null;
   if (id) {
-    if (existing !== undefined && raw.new !== undefined) {
-      errs.push(`${label}.new is set but ${id} already exists in the rate table`);
+    // new: true on an existing id is an ordinary patch, so rerunning a proposal that added a model is a no-op.
+    if (existing !== undefined && raw.new !== undefined && raw.new !== true) {
+      errs.push(`${label}.new must be true or absent`);
     } else if (existing === undefined && raw.new !== true) {
       errs.push(`${label}: unknown model id; set new: true to add it`);
     }
