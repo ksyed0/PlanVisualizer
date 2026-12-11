@@ -514,6 +514,15 @@ a separate GitHub TV, window tint, and a second (night) room render.
 5. New props on room-v1: scoreboard, server rack, beacon, tip jar, bell, folder-in-hand, bug critters.
 6. Pass 2: bookshelf memory badge, day/night layer.
 
+**Built (2026-12-11).** All six steps are in the spike. Simulated Mission Control data lives in
+`docs/office/mission.js` (a pure function of the tick, like `replay()`); panel and wall HTML in
+`docs/office/panels.js`. Every prop is a keyboard-focusable button with an accessible name and a
+hover/focus label; the **Labels** toggle shows them all as the legend. Status always has a shape
+as well as a colour (LEDs: ● ◐ ▲ ■; CI chips: ✓ ✕ ⟳). Approve/Reject in _Needs you_ are disabled
+and marked simulated. The server rack is the one new generated sprite (`assets/rack.webp`); the
+other props are small inline SVGs. Known gaps: the night tint is subtle, and the rack sits partly
+behind the US-0301 plate at some ticks.
+
 ## 8. Stages
 
 0. **Stage 0: Hook spike (about 1 day).** Register a throwaway raw-payload logger
