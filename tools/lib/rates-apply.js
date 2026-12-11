@@ -38,7 +38,9 @@
  *     is the current entry). Not stamped when E's top-level or longContext `_note` says
  *     "id unverified", or says "<field> inferred" and the proposal does not supply that field.
  *     An entry already verified on fetchedAt is a no-op, so a rerun changes nothing.
- *   - new: true adds a bare entry (no validFrom) stamped with fetchedAt.
+ *   - new: true adds a bare entry (no validFrom) stamped with fetchedAt. On an id that already
+ *     exists it is treated as an unchanged/verify patch when the values match (so rerunning the
+ *     literal proposal is a no-op) and throws when they differ.
  *   - Models absent from `models` are untouched. FALLBACK_DEFAULT_MODEL is never altered (in
  *     'config' an unchanged fallback may still be recorded in `verified`).
  *   - Every touched history must pass validateHistory, else it throws.
@@ -294,8 +296,7 @@ function applyProposal(table, models, opts) {
     if (has(table, id)) baseRaw = table[id];
     else if (has(shipped, id)) baseRaw = shipped[id];
 
-    if (p.new === true) {
-      if (baseRaw !== undefined) fail(`${id}: marked new but already exists`);
+    if (p.new === true && baseRaw === undefined) {
       setOwn(out, id, buildNew(p, fetchedAt));
       diff.push({ id, kind: 'new', changes: RATE_KEYS.map((k) => ({ field: k, from: undefined, to: p.rates[k] })) });
       return;
@@ -303,6 +304,8 @@ function applyProposal(table, models, opts) {
     if (baseRaw === undefined) fail(`${id}: unknown model (set new: true to add it)`);
 
     const plan = planExisting(id, baseRaw, p, fetchedAt, isConfig);
+    // Rerunning a proposal that added this model: equal values are a no-op, a real collision throws.
+    if (p.new === true && plan.changes) fail(`${id}: marked new but already exists with different values`);
 
     if (id === FALLBACK_DEFAULT_MODEL) {
       if (isConfig && plan.record) {

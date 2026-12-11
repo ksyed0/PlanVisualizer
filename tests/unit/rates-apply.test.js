@@ -339,11 +339,20 @@ describe('applyProposal — new, absent and protected models', () => {
     expect(r.diff[0].kind).toBe('new');
   });
 
-  test('new: true for an existing id, or an unknown id without new, throws', () => {
-    expect(() => apply(SMALL, [{ ...NEW, id: 'claude-opus-5-5' }])).toThrow(/already exists/);
+  test('new: true for an existing id with different values, or an unknown id without new, throws', () => {
+    expect(() => apply(SMALL, [{ ...NEW, id: 'claude-opus-5-5' }])).toThrow(/already exists with different values/);
     const p = { ...NEW };
     delete p.new;
     expect(() => apply(SMALL, [p])).toThrow(/unknown model/);
+  });
+
+  test('new: true on an existing id with equal values is a verify/no-op, not an error', () => {
+    const r1 = apply(SMALL, [NEW]);
+    const r2 = apply(r1.table, [NEW]);
+    expect(r2.table).toEqual(r1.table);
+    expect(r2.diff[0]).toMatchObject({ id: 'claude-opus-5-6', kind: 'verified' });
+    const same = { ...opusPatch(), new: true };
+    expect(apply(SMALL, [same]).table['claude-opus-5-5'].verifiedAt).toBe(FETCHED);
   });
 
   test('models absent from the proposal are untouched', () => {
@@ -414,10 +423,7 @@ describe('applyProposal — idempotence', () => {
 
   test('defaults: applying to its own output is deep-equal', () => {
     const r1 = apply(SMALL, proposal);
-    const r2 = apply(
-      r1.table,
-      proposal.map((p) => (p.new ? { ...p, new: undefined } : p)),
-    );
+    const r2 = apply(r1.table, proposal);
     expect(r2.table).toEqual(r1.table);
     expect(JSON.stringify(r2.table)).toBe(JSON.stringify(r1.table));
     expect(r2.verified).toEqual(r1.verified);
@@ -427,8 +433,7 @@ describe('applyProposal — idempotence', () => {
     const o = { target: 'config', shipped: SMALL };
     const r1 = apply({}, proposal, o);
     const state1 = { modelRates: { ...r1.table }, ratesVerified: { ...r1.verified } };
-    const again = proposal.map((p) => (p.new ? { ...p, new: undefined } : p));
-    const r2 = apply(state1.modelRates, again, o);
+    const r2 = apply(state1.modelRates, proposal, o);
     const state2 = {
       modelRates: { ...state1.modelRates, ...r2.table },
       ratesVerified: { ...state1.ratesVerified, ...r2.verified },
@@ -461,12 +466,7 @@ describe('applyProposal — shipped table and proposal-valid.json end to end', (
     expect(r1.table['claude-opus-5-6'].verifiedAt).toBe(FETCHED);
     expect(r1.table['gpt-5.5'].verifiedAt).toBe(FETCHED);
     expectContiguous(r1.table);
-    const again = v.models.map((m) => {
-      const c = { ...m };
-      delete c.new;
-      return c;
-    });
-    const r2 = applyProposal(r1.table, again, { fetchedAt: v.fetchedAt, target: 'defaults', shipped: table });
+    const r2 = applyProposal(r1.table, v.models, { fetchedAt: v.fetchedAt, target: 'defaults', shipped: table });
     expect(JSON.stringify(r2.table)).toBe(JSON.stringify(r1.table));
   });
 });
@@ -484,6 +484,19 @@ describe('applyProposal — purity and safety', () => {
     expect(JSON.stringify({ table, models })).toBe(before);
     r.table['gemini-3.8-flash'][0].input = 99;
     expect(table['gemini-3.8-flash'][0].input).toBe(0.75);
+  });
+
+  test('opts.shipped is never mutated by a config-target change', () => {
+    const shipped = clone(SMALL);
+    const before = JSON.stringify(shipped);
+    const r = apply({}, [opusPatch({ input: 5, cacheWrite5m: 6.25, cacheWrite1h: 10, output: 25 })], {
+      target: 'config',
+      shipped,
+    });
+    expect(r.table['claude-opus-5-5'][0].validUntil).toBe('2026-12-08');
+    expect(JSON.stringify(shipped)).toBe(before);
+    r.table['claude-opus-5-5'][0].input = 99;
+    expect(shipped['claude-opus-5-5'].input).toBe(4);
   });
 
   test('hostile ids are rejected and prototypes stay clean', () => {
