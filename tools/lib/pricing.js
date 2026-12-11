@@ -233,4 +233,13 @@ function priceRecords(records, config, opts) {
   }));
 }
 
-module.exports = { loadRates, priceRecord, priceRecords, resolveRate, normalizeDate, isIsoDate, isPlainObject };
+module.exports = {
+  loadRates,
+  priceRecord,
+  priceRecords,
+  resolveRate,
+  normalizeDate,
+  isIsoDate,
+  isPlainObject,
+  FALLBACK_DEFAULT_MODEL,
+};
