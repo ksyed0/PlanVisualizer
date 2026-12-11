@@ -16,6 +16,28 @@
 >   read real snapshots unchanged.
 > - Before the spike is built, the visualization is mocked up and reviewed in a Claude
 >   Design canvas.
+>
+> **Spike direction v3 (user feedback, 2026-12-11).** The user rejected the flat canvas
+> mockup and redirected the spike. These points override §7 for the spike:
+>
+> - The office is the primary view, not an HTML panel: an anthropomorphized **2.5D
+>   isometric office** ("it doesn't have to be real 3d"). It is built from Gemini-generated
+>   imagery: a room background, a desk sprite, and per-agent pose sprites (`work` seated
+>   typing, `hand` seated with arm raised, `idle` standing with a mug), chroma-keyed to
+>   transparent WebP.
+> - The dashboards (Plan-Status, Quality, Phase board) sit on the **left wall's monitors**.
+>   **Work in flight** sits on the **right wall's board**. Click the wall to zoom to it, or
+>   click a screen to zoom in and open a readable overlay. Esc or Back returns to the office.
+> - **Idle workers move to the lounge**, which also covers "your turn" and ended sessions.
+>   Cast members with no session wait there too, and walk to a desk when a session starts.
+> - **Stalled workers stay at their desk with a hand up**, in a red-tinted variant of the
+>   amber hand. They are listed in "Needs you" alongside permission, question,
+>   plan-approval and blocked hands.
+> - Sleeping loops stay at the desk, dimmed, with "z z". The Conductor stands on the floor
+>   and narrates in a speech bubble.
+> - Spike code: `docs/office/` (`index.html`, `office.css`, `office.js`, `scenario.js`, `assets/`).
+>   The keying script is `tools/office-spike/key-sprites.py`. Preview it with the
+>   `office-spike` entry in `.claude/launch.json` (static server on :8765, `/office/`).
 
 ---
 
