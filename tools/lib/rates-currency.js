@@ -125,9 +125,14 @@ function staleModels(rates, now, opts) {
     const entry = resolveRate(rates, id, today);
     const isOverride = !has(shipped, id) || !sameModel(rates[id], shipped[id]);
 
+    // Superseded: values differ AND the override is unverified or the shipped entry was verified later.
     if (isOverride && has(shipped, id) && entry) {
       const shippedEntry = resolveRate(shipped, id, today);
-      if (shippedEntry && !sameValues(entry, shippedEntry)) result.superseded.push(id);
+      if (shippedEntry && !sameValues(entry, shippedEntry)) {
+        const own = effectiveVerifiedAt(entry, id, verified);
+        const shippedAt = isIsoDate(shippedEntry.verifiedAt) ? shippedEntry.verifiedAt : null;
+        if (!own || (shippedAt && shippedAt > own)) result.superseded.push(id);
+      }
     }
 
     if (!entry || (entry.deprecatesOn && entry.deprecatesOn < today)) {

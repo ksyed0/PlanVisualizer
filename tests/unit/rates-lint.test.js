@@ -80,7 +80,23 @@ describe('lintRates', () => {
     expect(() => lintRates({ root, now: NOW })).not.toThrow();
   });
 
-  test('rates-override-superseded: one per id when a config override differs from the shipped rate', () => {
+  test('rates-override-superseded: one per id when an unverified config override differs from the shipped rate', () => {
+    const shippedId = Object.keys(DEFAULT_RATES.models)[0];
+    const shipped = loadRates({}).models[shippedId];
+    const entry = Array.isArray(shipped) ? shipped[shipped.length - 1] : shipped;
+    const unstamped = { ...entry };
+    delete unstamped.verifiedAt;
+    const root = makeProject({
+      modelRates: { [shippedId]: { ...unstamped, input: entry.input + 1 } },
+      rows: [row('2026-12-08', 's1', shippedId)],
+    });
+    const v = lintRates({ root, now: NOW });
+    expect(v.filter((x) => x.code === 'rates-override-superseded')).toEqual([
+      { code: 'rates-override-superseded', id: shippedId },
+    ]);
+  });
+
+  test('rates-override-superseded: not raised for a differing override verified after the shipped entry', () => {
     const shippedId = Object.keys(DEFAULT_RATES.models)[0];
     const shipped = loadRates({}).models[shippedId];
     const entry = Array.isArray(shipped) ? shipped[shipped.length - 1] : shipped;
@@ -88,10 +104,7 @@ describe('lintRates', () => {
       modelRates: { [shippedId]: { ...entry, input: entry.input + 1, verifiedAt: '2026-12-01' } },
       rows: [row('2026-12-08', 's1', shippedId)],
     });
-    const v = lintRates({ root, now: NOW });
-    expect(v.filter((x) => x.code === 'rates-override-superseded')).toEqual([
-      { code: 'rates-override-superseded', id: shippedId },
-    ]);
+    expect(lintRates({ root, now: NOW }).filter((x) => x.code === 'rates-override-superseded')).toEqual([]);
   });
 
   test('rates-history-invalid: raw config history with a gap is reported with source config', () => {

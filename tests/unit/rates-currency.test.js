@@ -135,6 +135,23 @@ describe('staleModels', () => {
     expect(staleModels(priceDiff, NOW, opts({ shipped })).superseded).toEqual(['m']);
   });
 
+  test('differing override: superseded only when unverified or the shipped entry was verified later', () => {
+    const shipped = (verifiedAt) => ({ m: rate(verifiedAt ? { verifiedAt } : {}) });
+    const sup = (rates, sh, verified = {}) => staleModels(rates, NOW, opts({ shipped: sh, verified })).superseded;
+    // shipped unstamped + override stamped: not superseded
+    expect(sup({ m: rate({ output: 9, verifiedAt: '2026-12-01' }) }, shipped())).toEqual([]);
+    // override verified on/after the shipped entry: not superseded
+    expect(sup({ m: rate({ output: 9, verifiedAt: '2026-12-05' }) }, shipped('2026-12-05'))).toEqual([]);
+    expect(sup({ m: rate({ output: 9, verifiedAt: '2026-12-06' }) }, shipped('2026-12-05'))).toEqual([]);
+    // shipped verified strictly later: superseded
+    expect(sup({ m: rate({ output: 9, verifiedAt: '2026-12-04' }) }, shipped('2026-12-05'))).toEqual(['m']);
+    // costs.ratesVerified counts as the override's verification (later of the two)
+    expect(sup({ m: rate({ output: 9 }) }, shipped('2026-12-05'), { m: '2026-12-07' })).toEqual([]);
+    expect(sup({ m: rate({ output: 9 }) }, shipped('2026-12-05'), { m: '2026-12-01' })).toEqual(['m']);
+    // malformed shipped stamp is ignored
+    expect(sup({ m: rate({ output: 9, verifiedAt: '2026-12-01' }) }, shipped('2026-13-45'))).toEqual([]);
+  });
+
   test('superseded ignores verifiedAt and _note differences', () => {
     const shipped = { m: rate({ verifiedAt: '2026-12-01', _note: 'a' }) };
     const rates = { m: rate({ verifiedAt: '2026-12-08', _note: 'b' }) };

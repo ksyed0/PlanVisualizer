@@ -31,7 +31,7 @@ Official provider pricing pages only: Anthropic, OpenAI and Google. No blogs, ag
 ## Override versus shipped rates
 
 - A local override in `costs.modelRates` wins over the shipped entry (an override replaces a model's whole value). Prices never change automatically.
-- `rates-override-superseded` fires only when the override's rate **values** differ from the shipped entry valid today (all price fields including `longContext`), not merely because the shipped `verifiedAt` is newer.
+- `rates-override-superseded` fires only when the override's rate **values** differ from the shipped entry valid today (all price fields including `longContext`) **and** either the override has no verification date (its own `verifiedAt` or `costs.ratesVerified`, whichever is later) or the shipped entry's `verifiedAt` is strictly later than it. A newer shipped `verifiedAt` alone (same values) never fires it, and a model you just refreshed into your config is not reported until a later shipped refresh with different values arrives.
 - Installers refresh into their own config: only changed or new models are written into `costs.modelRates` (with their full dated history), and unchanged-but-verified models are recorded in `costs.ratesVerified`. Inside this repo the refresh edits `tools/lib/default-rates.json` through a PR.
 - Models that are past `deprecatesOn` or cannot be found on the pages are reported once as "unverifiable" and never nag.
 - Ledger rows are **never re-priced**. A rate change creates a new dated entry that applies from its `validFrom` forward.

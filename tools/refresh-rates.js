@@ -56,8 +56,15 @@ function showValue(v) {
   return '(unprintable)';
 }
 
-/** Write `content` to `file` through a same-directory temp file and rename; never half-written. */
-function writeFileAtomic(file, content) {
+/** Write `content` to `target` (symlinks resolved) through a same-directory temp file and rename. */
+function writeFileAtomic(target, content) {
+  // Write through a symlink to its real file, so the rename never replaces the link itself.
+  let file = target;
+  try {
+    file = fs.realpathSync(target);
+  } catch {
+    // does not exist yet: create it at the given path
+  }
   const tmp = path.join(
     path.dirname(file),
     `.${path.basename(file)}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`,
@@ -162,7 +169,16 @@ function loadTarget(io, target) {
   for (const [id, v] of Object.entries(shipped)) setOwn(merged, id, v);
   for (const [id, v] of Object.entries(overrides)) setOwn(merged, id, v);
   const verified = isPlainObject(c.ratesVerified) ? c.ratesVerified : {};
-  return { ok: true, file, doc: cfg, validateTable: merged, applyTable: overrides, shipped, verified };
+  return {
+    ok: true,
+    file,
+    doc: cfg,
+    missing: !!r.missing,
+    validateTable: merged,
+    applyTable: overrides,
+    shipped,
+    verified,
+  };
 }
 
 /** The document to write, or the unchanged one. */

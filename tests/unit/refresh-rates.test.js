@@ -370,6 +370,17 @@ describe('--apply --target defaults', () => {
     expect(read(defaultsPath(root))).toBe(before);
   });
 
+  test('repo values that are not plain short strings are printed as (unprintable)', () => {
+    const doc = JSON.parse(JSON.stringify(DEFAULTS_DOC));
+    doc.models['gpt-test-a'].tokenizer = 'evil\u001b[31m tok';
+    const root = makeRoot({ defaults: doc });
+    const prop = writeProposal(root, { fetchedAt: FETCHED, models: [{ ...A_SAME, tokenizer: 'claude-5' }] });
+    const r = run(['--diff', prop, '--target', 'defaults'], root);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/tokenizer: \(unprintable\) -> claude-5/);
+    expect(r.out.includes('\u001b')).toBe(false);
+  });
+
   test('injected readFile is used for every read', () => {
     const root = makeRoot();
     const prop = writeProposal(root, { fetchedAt: FETCHED, models: [A_SAME] });
@@ -443,7 +454,7 @@ describe('--apply --target config', () => {
     });
   });
 
-  test('a model the installer already overrides is validated and changed against the override', () => {
+  test('rerunning a proposal that added a custom model to the config is a no-op', () => {
     const cfg = baseConfig();
     const prop0 = { fetchedAt: FETCHED, models: [{ ...NEW_C, id: 'gpt-custom-y' }] };
     const root = makeRoot({ defaults: null, config: cfg });
@@ -454,6 +465,104 @@ describe('--apply --target config', () => {
     // rerun of a proposal that added a model to the config is a no-op
     expect(run(['--apply', p0, '--target', 'config'], root).code).toBe(0);
     expect(read(configPath(root))).toBe(once);
+  });
+
+  test('changing a model the installer already overrides extends the override history (custom id)', () => {
+    const custom = {
+      provider: 'openai',
+      input: 1,
+      cacheWrite5m: 0,
+      cacheWrite1h: 0,
+      cacheRead: 0.1,
+      output: 5,
+      _note: 'installer custom',
+    };
+    const root = makeRoot({ defaults: null, config: { costs: { modelRates: { 'gpt-custom-x': custom } } } });
+    const prop = writeProposal(root, {
+      fetchedAt: FETCHED,
+      models: [
+        {
+          id: 'gpt-custom-x',
+          provider: 'openai',
+          rates: { input: 1.2, output: 6, cacheRead: 0.12, cacheWrite5m: 0, cacheWrite1h: 0 },
+          sources: OPENAI_SRC,
+        },
+      ],
+    });
+    expect(run(['--apply', prop, '--target', 'config'], root).code).toBe(0);
+    const h = JSON.parse(read(configPath(root))).costs.modelRates['gpt-custom-x'];
+    expect(h).toEqual([
+      { ...custom, validUntil: '2026-12-09' },
+      expect.objectContaining({ input: 1.2, output: 6, validFrom: FETCHED, verifiedAt: FETCHED }),
+    ]);
+    expect(h[1]._note).toMatch(/installer custom/);
+  });
+
+  test('changing an override of a shipped id extends the override history, not the shipped one', () => {
+    const SHIPPED_SONNET = require('../../tools/lib/default-rates.json').models['claude-sonnet-4-6'];
+    const override = {
+      ...SHIPPED_SONNET,
+      input: 3.3,
+      cacheWrite5m: 4.125,
+      cacheWrite1h: 6.6,
+      cacheRead: 0.33,
+      output: 16.5,
+    };
+    const root = makeRoot({ defaults: null, config: { costs: { modelRates: { 'claude-sonnet-4-6': override } } } });
+    const prop = writeProposal(root, {
+      fetchedAt: FETCHED,
+      models: [
+        {
+          ...SONNET,
+          rates: { input: 3.6, output: 18, cacheRead: 0.36, cacheWrite5m: 4.5, cacheWrite1h: 7.2 },
+        },
+      ],
+    });
+    const r = run(['--apply', prop, '--target', 'config'], root);
+    expect(r.out).toMatch(/input: 3\.3 -> 3\.6/);
+    expect(r.code).toBe(0);
+    const h = JSON.parse(read(configPath(root))).costs.modelRates['claude-sonnet-4-6'];
+    expect(h).toHaveLength(2);
+    expect(h[0]).toEqual({ ...override, validUntil: '2026-12-09' });
+    expect(h[1]).toMatchObject({ input: 3.6, output: 18, validFrom: FETCHED, verifiedAt: FETCHED });
+  });
+
+  test('missing config and nothing to record: no file is created', () => {
+    const root = makeRoot({ defaults: null });
+    // gpt-5.5 longContext cacheRead is marked inferred; omitting it means the model is not stamped
+    const prop = writeProposal(root, {
+      fetchedAt: FETCHED,
+      models: [
+        {
+          id: 'gpt-5.5',
+          provider: 'openai',
+          rates: { input: 5, output: 30, cacheRead: 0.5, cacheWrite5m: 0, cacheWrite1h: 0 },
+          longContext: { overTokens: 272000, input: 10, output: 45 },
+          sources: OPENAI_SRC,
+        },
+      ],
+    });
+    const writer = jest.fn();
+    const r = run(['--apply', prop, '--target', 'config'], root, { writeFileAtomic: writer });
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/unchanged-skipped/);
+    expect(r.out).toMatch(/no config file created/i);
+    expect(writer).not.toHaveBeenCalled();
+    expect(fs.existsSync(configPath(root))).toBe(false);
+  });
+
+  test('a symlinked config stays a symlink; the real file is updated', () => {
+    const root = makeRoot({ defaults: null });
+    const realDir = path.join(root, 'shared');
+    fs.mkdirSync(realDir);
+    const realFile = path.join(realDir, 'real-config.json');
+    fs.writeFileSync(realFile, json({ project: { name: 'Linked' } }));
+    fs.symlinkSync(realFile, configPath(root));
+    const prop = writeProposal(root, { fetchedAt: FETCHED, models: [SONNET] });
+    expect(run(['--apply', prop, '--target', 'config'], root).code).toBe(0);
+    expect(fs.lstatSync(configPath(root)).isSymbolicLink()).toBe(true);
+    expect(JSON.parse(read(realFile)).costs.ratesVerified).toEqual({ 'claude-sonnet-4-6': FETCHED });
+    expect(fs.readdirSync(realDir).filter((f) => f.includes('.tmp'))).toEqual([]);
   });
 
   test.each([
@@ -540,10 +649,62 @@ describe('writeFileAtomic', () => {
     try {
       expect(run(['--apply', prop, '--target', 'defaults'], root).code).toBe(0);
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(path.dirname(spy.mock.calls[0][0])).toBe(path.dirname(defaultsPath(root)));
+      expect(path.dirname(spy.mock.calls[0][0])).toBe(fs.realpathSync(path.dirname(defaultsPath(root))));
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('superseded after a config apply (spec decision 3)', () => {
+  const REAL_DEFAULTS = path.resolve(__dirname, '../../tools/lib/default-rates.json');
+  const ROW = (date, id, model) =>
+    `| ${date} | ${id} | feature/x | 100 | 50 | 10 | 0.5 | ${model} | openai | codex | computed |`;
+  const GPT54 = {
+    id: 'gpt-5.4',
+    provider: 'openai',
+    rates: { input: 3, output: 18, cacheRead: 0.3, cacheWrite5m: 0, cacheWrite1h: 0 },
+    longContext: { overTokens: 272000, input: 6, cacheRead: 0.6, output: 27 },
+    sources: OPENAI_SRC,
+  };
+  const NOW = new Date(`${TODAY}T12:00:00Z`);
+
+  function check(root, defaultsDoc) {
+    let out;
+    jest.isolateModules(() => {
+      if (defaultsDoc) jest.doMock(REAL_DEFAULTS, () => defaultsDoc);
+      const { checkRates } = require('../../tools/lib/repository/validators/rates');
+      const { result, violations } = checkRates({ root, now: NOW });
+      const lines = [];
+      require('../../tools/rates-check').main(['--now', TODAY], { root, log: (l) => lines.push(l), error: () => {} });
+      out = { superseded: result.superseded, violations, report: lines.join('\n') };
+    });
+    jest.dontMock(REAL_DEFAULTS);
+    return out;
+  }
+
+  test('a just-refreshed override is not superseded; a later, differing shipped refresh supersedes it', () => {
+    const root = makeRoot({ defaults: null, config: { project: { name: 'Demo' } } });
+    fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'docs', 'AI_COST_LOG.md'), `# Log\n\n${ROW('2026-12-10', 's1', 'gpt-5.4')}\n`);
+    const prop = writeProposal(root, { fetchedAt: FETCHED, models: [GPT54] });
+    expect(run(['--apply', prop, '--target', 'config'], root).code).toBe(0);
+
+    const fresh = check(root);
+    expect(fresh.superseded).toEqual([]);
+    expect(fresh.violations.filter((x) => x.code === 'rates-override-superseded')).toEqual([]);
+    expect(fresh.report).not.toMatch(/Superseded/);
+
+    // A later shipped refresh with a newer verifiedAt and different values supersedes the override again.
+    const doc = JSON.parse(read(REAL_DEFAULTS));
+    const prev = [].concat(doc.models['gpt-5.4']).pop();
+    doc.models['gpt-5.4'] = { ...prev, input: 3.5, output: 21, cacheRead: 0.35, verifiedAt: TODAY };
+    const later = check(root, doc);
+    expect(later.superseded).toEqual(['gpt-5.4']);
+    expect(later.violations.filter((x) => x.code === 'rates-override-superseded')).toEqual([
+      { code: 'rates-override-superseded', id: 'gpt-5.4' },
+    ]);
+    expect(later.report).toMatch(/Superseded[^\n]*\n\s+gpt-5\.4/);
   });
 });
 
