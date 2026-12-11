@@ -33,8 +33,12 @@
 > - **Stalled workers stay at their desk with a hand up**, in a red-tinted variant of the
 >   amber hand. They are listed in "Needs you" alongside permission, question,
 >   plan-approval and blocked hands.
-> - Sleeping loops stay at the desk, dimmed, with "z z". The Conductor stands on the floor
->   and narrates in a speech bubble.
+> - Sleeping loops stay at the desk, dimmed, with "z z". The Conductor stands in front of
+>   the Work in flight board and narrates in a speech bubble.
+> - Characters sit **behind** their desks: the desk is drawn in front and covers the lap.
+>   A zoomed wall screen fills most of the viewport over a dimmed office. Desk labels show
+>   the work key, the mode icon with the iteration count (`⟳ it 23` = loop, 23rd run;
+>   `◎` = goal) and a task bar.
 > - Spike code: `docs/office/` (`index.html`, `office.css`, `office.js`, `scenario.js`, `assets/`).
 >   The keying script is `tools/office-spike/key-sprites.py`. Preview it with the
 >   `office-spike` entry in `.claude/launch.json` (static server on :8765, `/office/`).

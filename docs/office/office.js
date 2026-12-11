@@ -79,21 +79,22 @@ const SLOTS = [
 ];
 // Lounge: standing spots around the coffee table, kept clear of the desk area.
 const LOUNGE = [
-  [870, 560],
-  [950, 515],
-  [1035, 510],
-  [920, 655],
-  [1110, 525],
-  [850, 625],
-  [800, 505],
+  [880, 590],
+  [1110, 580],
+  [1005, 535],
+  [840, 530],
+  [1065, 505],
+  [790, 515],
 ];
-const CONDUCTOR = [650, 730];
+// The Conductor stands on the floor in front of the Work in flight board and narrates from there.
+const CONDUCTOR = [955, 470];
 
 const SEATED_H = 165;
 // Desk offset from the chair point; the desk sprite is mirrored in CSS so its long edge faces the sitter.
-const DESK_W = 125;
-const DESK_DX = -128;
-const DESK_DY = -78;
+// The desk is drawn in front of the chair (higher z) and overlaps the sitter's lap, so they read as behind it.
+const DESK_W = 140;
+const DESK_DX = -108;
+const DESK_DY = -128;
 const STANDING_H = 160;
 const depth = (y) => 0.78 + (y - 380) / 900; // nearer the viewer = slightly larger
 
@@ -296,7 +297,7 @@ function place(c, name, x, y, pose, cls) {
   c.el.style.left = `${x}px`;
   c.el.style.top = `${y}px`;
   c.label.style.left = `${x}px`;
-  c.label.style.top = `${y - h - 8}px`;
+  c.label.style.top = `${name === 'Conductor' ? y - h * 0.72 : y - h - 8}px`;
   c.x = x;
   c.y = y;
   c.pose = pose;
@@ -316,7 +317,7 @@ function labelHtml(x, name) {
   if (!x) return '';
   const t = progress(x);
   const plate = `<div class="plate${selected === name ? ' sel' : ''}">
-      <div class="row"><span class="k">${esc(x.workKey)}</span><span class="m">${x.mode === 'prompt' ? '' : `${MODE_ICON[x.mode]} ${x.iterations}`}</span></div>
+      <div class="row"><span class="k">${esc(x.workKey)}</span><span class="m">${x.mode === 'prompt' ? '' : `${MODE_ICON[x.mode]} it ${x.iterations}`}</span></div>
       <div class="bar"><i style="width:${t.pct}%;background:${AGENTS[name].color}"></i></div>
       ${selected === name ? `<div class="row"><span class="m">${esc(name)} · ${esc(x.phase || 'no phase')}</span><span class="m">${t.done}/${t.total}</span></div>` : ''}</div>`;
   if (d.state === 'hand') {

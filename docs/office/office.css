@@ -643,3 +643,104 @@ table.wif td.k {
 body:has(#zoom-panel:not([hidden])) #btn-back-wrap {
   display: none;
 }
+
+/* Conductor's bubble sits to his left so it doesn't cover the Work in flight board */
+.bubble.narrator {
+  transform: translate(calc(-100% - 30px), -100%);
+  max-width: 185px;
+}
+.bubble.narrator::after {
+  left: auto;
+  right: -7px;
+  bottom: 10px;
+  top: auto;
+  margin: 0;
+  border: 7px solid transparent;
+  border-right: 0;
+  border-left-color: inherit;
+}
+
+/* Zoomed wall screen: take most of the viewport */
+#zoom-panel {
+  width: 94vw;
+  height: 86vh;
+  max-height: none;
+  top: 53%;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 28px;
+}
+#zoom-panel[hidden] {
+  display: none;
+}
+#zoom-panel h2 {
+  font-size: 28px;
+}
+#zoom-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 20px;
+}
+#zoom-body .sub {
+  font-size: 16px;
+}
+#zoom-body .bars {
+  height: auto;
+  flex: 1;
+  min-height: 240px;
+  gap: 28px;
+}
+#zoom-body .bars span {
+  font-size: 16px;
+  white-space: normal;
+  text-align: center;
+}
+#zoom-body .stats {
+  gap: 20px;
+  margin-top: 20px;
+}
+#zoom-body .stats div {
+  padding: 22px 24px;
+}
+#zoom-body .stats b {
+  font-size: 56px;
+}
+#zoom-body .stats small {
+  font-size: 14px;
+}
+#zoom-body table.wif {
+  font-size: 19px;
+}
+#zoom-body table.wif th {
+  font-size: 14px;
+  padding: 10px;
+}
+#zoom-body table.wif td {
+  padding: 12px 10px;
+}
+#zoom-body .tbar {
+  width: 140px;
+  height: 10px;
+}
+
+/* Keep the HUD and the zoom panel above the stage's label layer; dim the office behind the panel */
+#hud-top,
+#needs,
+#btn-back-wrap {
+  z-index: 2500;
+}
+#zoom-panel {
+  z-index: 3000;
+  background: oklch(15% 0.035 260);
+}
+body:has(#zoom-panel:not([hidden]))::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: oklch(8% 0.02 260 / 0.6);
+  z-index: 2900;
+}
+#zoom-body table.wif td:last-child {
+  white-space: normal;
+}
