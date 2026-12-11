@@ -207,6 +207,60 @@ describe('validateProposal rejects the whole proposal', () => {
     rejects({ fetchedAt: '2026-12-09', models: 'x' }, /models/);
   });
 
+  test('input floor: new per-1K model rejected, cheap model above the floor accepted', () => {
+    const gem = (input, output) => ({
+      id: 'gemini-9',
+      provider: 'google',
+      new: true,
+      rates: { input, output, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 },
+      sources: [{ url: 'https://ai.google.dev/gemini-api/docs/pricing', snippet: 's' }],
+    });
+    rejects(prop(gem(0.005, 0.03)), /floor/);
+    expect(validateProposal(prop(gem(0.02, 0.1)), ctx()).ok).toBe(true);
+  });
+
+  test('input and output must be greater than 0', () => {
+    rejects(
+      prop(model({ rates: { input: 0, output: 20, cacheRead: 0.4, cacheWrite5m: 5, cacheWrite1h: 8 } })),
+      /input must be greater than 0/,
+    );
+    rejects(
+      prop(model({ rates: { input: 4, output: 0, cacheRead: 0.4, cacheWrite5m: 5, cacheWrite1h: 8 } })),
+      /output must be greater than 0/,
+    );
+  });
+
+  test('rate above the derived cap is rejected', () => {
+    rejects(
+      prop(model({ rates: { input: 4, output: 20, cacheRead: 0.4, cacheWrite5m: 5, cacheWrite1h: 8000 } })),
+      /cacheWrite1h/,
+    );
+  });
+
+  test('longContext: floor, ratio and cache-write rules apply', () => {
+    const gptLc = (lc) => ({
+      id: 'gpt-5.5',
+      provider: 'openai',
+      rates: { input: 5, output: 30, cacheRead: 0.5, cacheWrite5m: 0, cacheWrite1h: 0 },
+      longContext: lc,
+      sources: [{ url: 'https://platform.openai.com/docs/pricing', snippet: 's' }],
+    });
+    rejects(prop(gptLc({ overTokens: 272000, input: 0.005, output: 0.03 })), /longContext.*floor/);
+    rejects(prop(gptLc({ overTokens: 272000, input: 10, output: 500 })), /longContext output\/input ratio/);
+    rejects(prop(gptLc({ overTokens: 272000, input: 10, cacheWrite5m: 12 })), /longContext\.cacheWrite5m/);
+    rejects(
+      prop(model({ longContext: { overTokens: 1000, input: 8, output: 40, cacheWrite5m: 15 } })),
+      /longContext\.cacheWrite5m/,
+    );
+  });
+
+  test('too many sources or models', () => {
+    const many = Array.from({ length: 11 }, () => ({ url: SRC[0].url, snippet: 's' }));
+    rejects(prop(model({ sources: many })), /sources/);
+    const models = Array.from({ length: 201 }, (_, i) => model({ id: `claude-x${i}` }));
+    rejects({ fetchedAt: '2026-12-09', models }, /models must be/);
+  });
+
   test('longContext must be well formed', () => {
     rejects(prop(model({ longContext: { overTokens: -1, input: 8 } })), /longContext/);
     rejects(prop(model({ longContext: 5 })), /longContext/);
@@ -255,9 +309,36 @@ describe('needs flags', () => {
       prop(gpt({ input: 0.005, output: 0.03, cacheRead: 0.0005, cacheWrite5m: 0, cacheWrite1h: 0 })),
       ctx(),
     );
-    expect(r.errors).toBeUndefined();
+    expect(r.ok).toBe(false);
+    expect(r.errors.join()).toMatch(/floor.*per-1K/);
+  });
+
+  test('a 100x-below existing price just above the floor is flagged, not rejected', () => {
+    const r = validateProposal(
+      prop(gpt({ input: 0.05, output: 0.3, cacheRead: 0.005, cacheWrite5m: 0, cacheWrite1h: 0 })),
+      ctx(),
+    );
     expect(r.ok).toBe(true);
     expect(r.needs).toContain('large-change:gpt-5.5');
+  });
+
+  test('longContext >5x vs the existing longContext is flagged once', () => {
+    const r = validateProposal(
+      prop(gpt(cur, { longContext: { overTokens: 272000, input: 100, output: 450, cacheRead: 10 } })),
+      ctx(),
+    );
+    expect(r.ok).toBe(true);
+    expect(r.needs).toEqual(['large-change:gpt-5.5']);
+    const both = validateProposal(
+      prop(
+        gpt(
+          { ...cur, input: 60, output: 360, cacheRead: 6 },
+          { longContext: { overTokens: 272000, input: 100, output: 450 } },
+        ),
+      ),
+      ctx(),
+    );
+    expect(both.needs).toEqual(['large-change:gpt-5.5']);
   });
 
   test('more than 5x up needs large-change; exactly 5x does not', () => {

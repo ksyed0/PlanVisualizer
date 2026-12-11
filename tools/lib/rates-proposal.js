@@ -36,7 +36,6 @@ const MAX_MODELS = 200;
 const MAX_SOURCES = 10;
 const MAX_SNIPPET = 1000;
 const MAX_NOTE = 500;
-const MAX_RATE = 1000; // real rates span ~0.01-180 USD/MTok; this only stops absurd values
 const LARGE_CHANGE_FACTOR = 5; // change beyond 5x in either direction needs confirmation
 const PROVIDER_BY_PREFIX = { claude: 'anthropic', gpt: 'openai', gemini: 'google' };
 const EPS = 1e-9;
@@ -75,8 +74,30 @@ const OUTPUT_INPUT_RATIO_RANGE = (() => {
   return Object.freeze({ min: lo * 0.75, max: hi * 1.25 });
 })();
 
+/**
+ * Absolute rate bounds, derived from the shipped table (including longContext prices): the
+ * smallest shipped input rate is 0.1 (claude-haiku-5-5, gpt-6-luna) so the input floor is 0.1 / 10 =
+ * 0.01; the largest shipped rate is 270 (gpt-5.5-pro long-context output) so the cap is 2x = 540.
+ * An input below the floor is almost certainly a per-1K (or per-token) price pasted as per-MTok.
+ */
+const RATE_BOUNDS = (() => {
+  let minInput = Infinity;
+  let maxRate = 0;
+  for (const v of Object.values(DEFAULT_RATES.models)) {
+    for (const e of [].concat(v)) {
+      if (!isPlainObject(e)) continue;
+      for (const r of [e, e.longContext]) {
+        if (!isPlainObject(r)) continue;
+        if (r.input > 0) minInput = Math.min(minInput, r.input);
+        for (const k of RATE_KEYS) if (Number.isFinite(r[k])) maxRate = Math.max(maxRate, r[k]);
+      }
+    }
+  }
+  return Object.freeze({ minInput: minInput / 10, maxRate: maxRate * 2 });
+})();
+
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const isRateNumber = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_RATE;
+const isRateNumber = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= RATE_BOUNDS.maxRate;
 
 /** Allowed tokenizer names: DEFAULT_TOKENIZER_FACTORS keys plus tokenizer values used in `table`. */
 function deriveTokenizers(table) {
@@ -149,10 +170,30 @@ function readRates(src, keys, required, label, errs) {
       if (required) errs.push(`${label}.${k} is required`);
       continue;
     }
-    if (!isRateNumber(src[k])) errs.push(`${label}.${k} must be a finite number between 0 and ${MAX_RATE}`);
+    if (!isRateNumber(src[k])) errs.push(`${label}.${k} must be a finite number between 0 and ${RATE_BOUNDS.maxRate}`);
     else out[k] = src[k];
   }
   return out;
+}
+
+/** Input floor, positivity and output/input ratio; shared by rates and longContext. */
+function checkSanity(r, label, errs) {
+  if (r.input !== undefined && r.input <= 0) errs.push(`${label}.input must be greater than 0`);
+  if (r.output !== undefined && r.output <= 0) errs.push(`${label}.output must be greater than 0`);
+  if (r.input > 0 && r.input < RATE_BOUNDS.minInput - EPS) {
+    errs.push(
+      `${label}.input ${r.input} is below the floor ${RATE_BOUNDS.minInput} USD/MTok (per-1K or per-token price pasted as per-MTok?)`,
+    );
+  }
+  if (r.input > 0 && r.output > 0) {
+    const ratio = r.output / r.input;
+    if (ratio < OUTPUT_INPUT_RATIO_RANGE.min - EPS || ratio > OUTPUT_INPUT_RATIO_RANGE.max + EPS) {
+      errs.push(
+        `${label} output/input ratio ${ratio.toFixed(2)} is outside ` +
+          `${OUTPUT_INPUT_RATIO_RANGE.min.toFixed(2)}-${OUTPUT_INPUT_RATIO_RANGE.max.toFixed(2)} (per-1K values?)`,
+      );
+    }
+  }
 }
 
 function validateLongContext(lc, provider, label, errs) {
@@ -167,6 +208,7 @@ function validateLongContext(lc, provider, label, errs) {
     out.overTokens = lc.overTokens;
   }
   Object.assign(out, readRates(lc, RATE_KEYS, false, label, errs));
+  checkSanity(out, label, errs);
   checkCacheWrites(out, provider, label, errs);
   if (typeof lc._note === 'string') out._note = lc._note.slice(0, MAX_NOTE);
   return out;
@@ -216,17 +258,7 @@ function validateModel(raw, i, c, fetchedAt, needs, errs) {
 
   const rates = readRates(raw.rates, RATE_KEYS, true, `${label}.rates`, errs);
   if (RATE_KEYS.every((k) => rates[k] !== undefined)) {
-    if (rates.input <= 0 || rates.output <= 0) {
-      errs.push(`${label}.rates input and output must be greater than 0`);
-    } else {
-      const ratio = rates.output / rates.input;
-      if (ratio < OUTPUT_INPUT_RATIO_RANGE.min - EPS || ratio > OUTPUT_INPUT_RATIO_RANGE.max + EPS) {
-        errs.push(
-          `${label}.rates output/input ratio ${ratio.toFixed(2)} is outside ` +
-            `${OUTPUT_INPUT_RATIO_RANGE.min.toFixed(2)}-${OUTPUT_INPUT_RATIO_RANGE.max.toFixed(2)} (per-1K values?)`,
-        );
-      }
-    }
+    checkSanity(rates, `${label}.rates`, errs);
     if (provider) checkCacheWrites(rates, provider, `${label}.rates`, errs);
   }
 
@@ -266,8 +298,14 @@ function validateModel(raw, i, c, fetchedAt, needs, errs) {
     });
   }
 
-  if (cur && id && errs.length === before && RATE_KEYS.some((k) => changedBeyondFactor(cur[k], rates[k]))) {
-    needs.push(`large-change:${id}`);
+  if (cur && id && errs.length === before) {
+    const lcPrev = isPlainObject(cur.longContext) ? cur.longContext : null;
+    const big =
+      RATE_KEYS.some((k) => changedBeyondFactor(cur[k], rates[k])) ||
+      (lcPrev &&
+        out.longContext &&
+        RATE_KEYS.some((k) => k in out.longContext && changedBeyondFactor(lcPrev[k], out.longContext[k])));
+    if (big) needs.push(`large-change:${id}`);
   }
   return errs.length === before ? out : null;
 }
