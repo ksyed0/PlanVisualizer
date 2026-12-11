@@ -210,7 +210,11 @@ function validateLongContext(lc, provider, label, errs) {
   Object.assign(out, readRates(lc, RATE_KEYS, false, label, errs));
   checkSanity(out, label, errs);
   checkCacheWrites(out, provider, label, errs);
-  if (typeof lc._note === 'string') out._note = lc._note.slice(0, MAX_NOTE);
+  if (typeof lc._note === 'string') {
+    // Notes are echoed into the rate table and agent-facing output: printable ASCII only.
+    if (!/^[\x20-\x7E]*$/.test(lc._note)) errs.push(`${label}._note must be printable ASCII`);
+    else out._note = lc._note.slice(0, MAX_NOTE);
+  }
   return out;
 }
 
@@ -269,7 +273,10 @@ function validateModel(raw, i, c, fetchedAt, needs, errs) {
   }
   if (raw.effectiveDate !== undefined) {
     if (!isIsoDate(raw.effectiveDate)) errs.push(`${label}.effectiveDate must be a real YYYY-MM-DD date`);
-    else {
+    else if (id && existing === undefined) {
+      // A new model is added as a bare entry with no validFrom, so an effective date has no meaning.
+      errs.push(`${label}.effectiveDate is not allowed on a new model`);
+    } else {
       out.effectiveDate = raw.effectiveDate;
       if (raw.effectiveDate < fetchedAt && !needs.includes('backdate')) needs.push('backdate');
     }
@@ -299,10 +306,12 @@ function validateModel(raw, i, c, fetchedAt, needs, errs) {
     });
   }
 
-  if (cur && id && errs.length === before) {
-    const lcPrev = isPlainObject(cur.longContext) ? cur.longContext : null;
+  // Large-change baseline: the entry covering D (effectiveDate, else fetchedAt), as rates-apply uses.
+  const base = existing !== undefined ? currentEntry(existing, out.effectiveDate || fetchedAt) : null;
+  if (base && id && errs.length === before) {
+    const lcPrev = isPlainObject(base.longContext) ? base.longContext : null;
     const big =
-      RATE_KEYS.some((k) => changedBeyondFactor(cur[k], rates[k])) ||
+      RATE_KEYS.some((k) => changedBeyondFactor(base[k], rates[k])) ||
       (lcPrev &&
         out.longContext &&
         RATE_KEYS.some((k) => k in out.longContext && changedBeyondFactor(lcPrev[k], out.longContext[k])));

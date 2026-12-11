@@ -30,6 +30,7 @@ const ROOT = path.join(__dirname, '..');
 const DEFAULTS_FILE = path.join('tools', 'lib', 'default-rates.json');
 const CONFIG_FILE = 'plan-visualizer.config.json';
 const MAX_ERRORS = 20;
+const MAX_PROPOSAL_BYTES = 1024 * 1024; // 1 MiB
 const USAGE = [
   'Usage: refresh-rates (--diff|--apply) <proposal.json> --target config|defaults',
   '                     [--confirm-backdate] [--confirm-large-change <id>]...',
@@ -250,7 +251,8 @@ function formatReport(diff, needs, fetchedAt, args) {
 /**
  * @param {string[]} argv
  * @param {{ root?: string, today?: string, readFile?: (p: string) => string,
- *           writeFileAtomic?: (p: string, s: string) => void, log?: Function, error?: Function }} [io]
+ *           stat?: (p: string) => fs.Stats, writeFileAtomic?: (p: string, s: string) => void,
+ *           log?: Function, error?: Function }} [io]
  * @returns {number} exit code
  */
 function main(argv = process.argv.slice(2), io = {}) {
@@ -259,6 +261,7 @@ function main(argv = process.argv.slice(2), io = {}) {
   const env = {
     root: io.root || ROOT,
     readFile: io.readFile || ((p) => fs.readFileSync(p, 'utf8')),
+    stat: io.stat || ((p) => fs.statSync(p)),
     write: io.writeFileAtomic || writeFileAtomic,
   };
   const today = io.today === undefined ? new Date().toISOString().slice(0, 10) : io.today;
@@ -273,7 +276,23 @@ function main(argv = process.argv.slice(2), io = {}) {
     return 2;
   }
 
-  const prop = readJson(env, path.resolve(args.proposal), 'proposal file');
+  const proposalPath = path.resolve(args.proposal);
+  let st;
+  try {
+    st = env.stat(proposalPath);
+  } catch {
+    error('refresh-rates: cannot read the proposal file; nothing written');
+    return 1;
+  }
+  if (!st.isFile()) {
+    error('refresh-rates: the proposal is not a regular file; nothing written');
+    return 1;
+  }
+  if (st.size > MAX_PROPOSAL_BYTES) {
+    error(`refresh-rates: the proposal file is larger than ${MAX_PROPOSAL_BYTES} bytes; nothing written`);
+    return 1;
+  }
+  const prop = readJson(env, proposalPath, 'proposal file');
   if (!prop.ok) {
     error(`refresh-rates: ${prop.message}; nothing written`);
     return 1;

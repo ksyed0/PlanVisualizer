@@ -35,6 +35,26 @@ describe('staleModels', () => {
     expect(r.stale).toEqual([{ id: 'm', verifiedAt: '2026-11-08', ageDays: 31 }]);
   });
 
+  test('"id unverified" note (top level or longContext) is unverifiable, never stale', () => {
+    const top = staleModels({ m: rate({ _note: 'id unverified' }) }, NOW, opts());
+    expect(top.stale).toEqual([]);
+    expect(top.unverifiable).toEqual(['m']);
+    expect(top.verifiedAtById).toEqual({});
+    const lc = staleModels(
+      { m: rate({ longContext: { overTokens: 1000, input: 2, _note: 'ID Unverified on page' } }) },
+      NOW,
+      opts(),
+    );
+    expect(lc.stale).toEqual([]);
+    expect(lc.unverifiable).toEqual(['m']);
+  });
+
+  test('"<field> inferred" note behaves as before (stale when unverified)', () => {
+    const r = staleModels({ m: rate({ _note: 'cacheRead inferred' }) }, NOW, opts());
+    expect(r.stale).toEqual([{ id: 'm', verifiedAt: null, ageDays: null }]);
+    expect(r.unverifiable).toEqual([]);
+  });
+
   test('30 days old is not stale', () => {
     const r = staleModels({ m: rate({ verifiedAt: '2026-11-09' }) }, NOW, opts());
     expect(r.stale).toEqual([]);

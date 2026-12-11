@@ -96,7 +96,9 @@ describe('rate refresh never re-prices the ledger (ENH-0016)', () => {
     expect(rows.map((r) => r.costUsd)).toEqual([OLD_COST, OLD_COST, OLD_COST].map((c) => expect.closeTo(c, 9)));
   });
 
-  it('keeps model and harness rollups identical after a refresh', () => {
+  // Structural check: rollups read the stored row costs, so they cannot change by construction.
+  // The re-pricing guard itself is the three tests after this one (historical records, new records, before D).
+  it('structural: rollups sum stored row costs, so they are identical after a refresh', () => {
     const beforeModel = rollupCostByModel(rows, loadRates(CONFIG).models);
     const beforeHarness = rollupCostByHarness(rows);
     const next = refreshedConfig();

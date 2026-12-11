@@ -74,6 +74,15 @@ describe('rates:check', () => {
     expect(out).not.toMatch(/ACTION:/);
   });
 
+  test('in-use "id unverified" shipped model (gemini-3.5-flash-lite) is listed once as unverifiable, no ACTION', () => {
+    const root = makeProject({ rows: [row('2026-12-08', 's1', 'gemini-3.5-flash-lite')] });
+    const { code, out } = run(['--now', '2026-12-09'], root);
+    expect(code).toBe(0);
+    expect(out).toMatch(/Unverifiable[^\n]*\n\s+gemini-3\.5-flash-lite/);
+    expect(out).not.toMatch(/ACTION:/);
+    expect(out).not.toMatch(/Stale/);
+  });
+
   test('absent ledger does not crash', () => {
     const root = makeProject();
     fs.unlinkSync(path.join(root, 'docs', 'AI_COST_LOG.md'));

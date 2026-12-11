@@ -6,7 +6,6 @@
       "provider": "anthropic",
       "new": true,
       "tokenizer": "claude-5",
-      "effectiveDate": "2026-12-09",
       "rates": { "input": 4, "output": 20, "cacheRead": 0.4, "cacheWrite5m": 5, "cacheWrite1h": 8 },
       "sources": [
         {

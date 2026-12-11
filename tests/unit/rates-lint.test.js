@@ -69,6 +69,11 @@ describe('lintRates', () => {
     expect(lintRates({ root, now: NOW })).toEqual([]);
   });
 
+  test('an in-use "id unverified" shipped model raises no rates-stale', () => {
+    const root = makeProject({ rows: [row('2026-12-08', 's1', 'gemini-3.5-flash-lite')] });
+    expect(lintRates({ root, now: NOW }).filter((x) => x.code === 'rates-stale')).toEqual([]);
+  });
+
   test('missing ledger file does not crash', () => {
     const root = makeProject({ ledger: false });
     expect(lintRates({ root, now: NOW })).toEqual([]);

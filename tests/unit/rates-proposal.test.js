@@ -395,4 +395,57 @@ describe('needs flags', () => {
     );
     expect(r.needs).toEqual([]);
   });
+
+  test('baseline is the entry covering effectiveDate: future gemini-3.8-flash entry 1.5 -> 0.2 is flagged', () => {
+    const gem = (over = {}) => ({
+      id: 'gemini-3.8-flash',
+      provider: 'google',
+      rates: { input: 0.2, output: 1, cacheRead: 0.02, cacheWrite5m: 0, cacheWrite1h: 0 },
+      sources: [{ url: 'https://ai.google.dev/gemini-api/docs/pricing', snippet: 's' }],
+      ...over,
+    });
+    // vs the future 2027 entry (input 1.5): 7.5x down
+    const future = validateProposal(prop(gem({ effectiveDate: '2027-01-01' })), ctx());
+    expect(future.ok).toBe(true);
+    expect(future.needs).toEqual(['large-change:gemini-3.8-flash']);
+    // vs today's entry (input 0.75): 3.75x down, not flagged
+    expect(validateProposal(prop(gem()), ctx()).needs).toEqual([]);
+  });
+});
+
+describe('effectiveDate on new models and longContext notes', () => {
+  test('effectiveDate on a new model is rejected and never demands backdate', () => {
+    const r = validateProposal(prop(model({ effectiveDate: '2026-12-01' })), ctx());
+    expect(r.ok).toBe(false);
+    expect(r.errors.join('\n')).toMatch(/effectiveDate is not allowed on a new model/);
+    expect(validateProposal(prop(model({ effectiveDate: '2026-12-09' })), ctx()).ok).toBe(false);
+  });
+
+  test('new: true on an existing id keeps effectiveDate (ordinary patch)', () => {
+    const r = validateProposal(
+      prop(
+        model({
+          id: 'gpt-5.5',
+          provider: 'openai',
+          new: true,
+          effectiveDate: '2026-12-20',
+          rates: { input: 6, output: 36, cacheRead: 0.6, cacheWrite5m: 0, cacheWrite1h: 0 },
+          sources: [{ url: 'https://platform.openai.com/docs/pricing', snippet: 's' }],
+        }),
+      ),
+      ctx(),
+    );
+    expect(r.ok).toBe(true);
+    expect(r.models[0].effectiveDate).toBe('2026-12-20');
+    expect(r.models[0].new).toBeUndefined();
+  });
+
+  test('longContext._note must be printable ASCII; long notes are capped at 500', () => {
+    const lc = (note) => model({ longContext: { overTokens: 1000, input: 8, output: 40, _note: note } });
+    rejects(prop(lc('ok\u001b[2J')), /longContext\._note must be printable ASCII/);
+    rejects(prop(lc('caf\u00e9')), /printable ASCII/);
+    const r = validateProposal(prop(lc('x'.repeat(600))), ctx());
+    expect(r.ok).toBe(true);
+    expect(r.models[0].longContext._note).toHaveLength(500);
+  });
 });

@@ -246,6 +246,63 @@ describe('--apply --target defaults', () => {
     expect(read(defaultsPath(root))).toBe(before);
   });
 
+  test('proposal larger than 1 MiB or not a regular file: exit 1, nothing read or written', () => {
+    const root = makeRoot();
+    const before = read(defaultsPath(root));
+    const big = writeProposal(
+      root,
+      `{"fetchedAt":"${FETCHED}","models":[],"pad":"${'x'.repeat(1024 * 1024)}"}`,
+      'big.json',
+    );
+    const readFile = jest.fn((p) => fs.readFileSync(p, 'utf8'));
+    const r = run(['--apply', big, '--target', 'defaults'], root, { readFile });
+    expect(r.code).toBe(1);
+    expect(r.err).toMatch(/larger than 1048576 bytes/);
+    expect(readFile).not.toHaveBeenCalled();
+    const dir = path.join(root, 'adir.json');
+    fs.mkdirSync(dir);
+    const d = run(['--apply', dir, '--target', 'defaults'], root);
+    expect(d.code).toBe(1);
+    expect(d.err).toMatch(/not a regular file/);
+    expect(read(defaultsPath(root))).toBe(before);
+  });
+
+  test('a proposal of exactly 1 MiB is still read', () => {
+    const root = makeRoot();
+    const body = JSON.stringify({ fetchedAt: FETCHED, models: [A_SAME] });
+    const p = writeProposal(root, body + ' '.repeat(1024 * 1024 - body.length), 'edge.json');
+    expect(fs.statSync(p).size).toBe(1024 * 1024);
+    expect(run(['--diff', p, '--target', 'defaults'], root).code).toBe(0);
+  });
+
+  test('large-change baseline agrees with apply for a future entry (gemini-3.8-flash 1.5 -> 0.2 from 2027-01-01)', () => {
+    const real = JSON.parse(read(path.resolve(__dirname, '../../tools/lib/default-rates.json')));
+    const root = makeRoot({ defaults: real });
+    const before = read(defaultsPath(root));
+    const prop = writeProposal(root, {
+      fetchedAt: FETCHED,
+      models: [
+        {
+          id: 'gemini-3.8-flash',
+          provider: 'google',
+          effectiveDate: '2027-01-01',
+          rates: { input: 0.2, output: 1, cacheRead: 0.02, cacheWrite5m: 0, cacheWrite1h: 0 },
+          sources: [{ url: 'https://ai.google.dev/gemini-api/docs/pricing', snippet: 's' }],
+        },
+      ],
+    });
+    const without = run(['--apply', prop, '--target', 'defaults'], root);
+    expect(without.code).toBe(1);
+    expect(without.err).toMatch(/--confirm-large-change gemini-3\.8-flash/);
+    expect(read(defaultsPath(root))).toBe(before);
+    const ok = run(['--apply', prop, '--target', 'defaults', '--confirm-large-change', 'gemini-3.8-flash'], root);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toMatch(/gemini-3\.8-flash: future-edited from 2027-01-01/);
+    const h = JSON.parse(read(defaultsPath(root))).models['gemini-3.8-flash'];
+    expect(h[0].input).toBe(0.75);
+    expect(h[1]).toMatchObject({ input: 0.2, validFrom: '2027-01-01', verifiedAt: FETCHED });
+  });
+
   test('defaults file missing or malformed: exit 1', () => {
     const root = makeRoot({ defaults: null });
     const prop = writeProposal(root, { fetchedAt: FETCHED, models: [A_SAME] });
