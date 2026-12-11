@@ -470,6 +470,28 @@ describe('--apply --target config', () => {
     expect(read(configPath(root))).toBe(text);
   });
 
+  test('fetchedAt older than an existing costs.ratesVerified date is rejected, nothing written', () => {
+    const root = makeRoot({ defaults: null, config: { costs: { ratesVerified: { 'claude-sonnet-4-6': FETCHED } } } });
+    const before = read(configPath(root));
+    const prop = writeProposal(root, { fetchedAt: '2026-12-05', models: [SONNET] });
+    for (const mode of ['--diff', '--apply']) {
+      const r = run([mode, prop, '--target', 'config'], root);
+      expect(r.code).toBe(1);
+      expect(r.err).toMatch(/older than costs\.ratesVerified for claude-sonnet-4-6/);
+    }
+    expect(read(configPath(root))).toBe(before);
+  });
+
+  test('a newer fetchedAt moves the costs.ratesVerified date forward', () => {
+    const root = makeRoot({
+      defaults: null,
+      config: { costs: { ratesVerified: { 'claude-sonnet-4-6': '2026-12-05' } } },
+    });
+    const prop = writeProposal(root, { fetchedAt: FETCHED, models: [SONNET] });
+    expect(run(['--apply', prop, '--target', 'config'], root).code).toBe(0);
+    expect(JSON.parse(read(configPath(root))).costs.ratesVerified).toEqual({ 'claude-sonnet-4-6': FETCHED });
+  });
+
   test('config read failure other than missing file: exit 1', () => {
     const root = makeRoot({ defaults: null, config: baseConfig() });
     const prop = writeProposal(root, { fetchedAt: FETCHED, models: [SONNET] });

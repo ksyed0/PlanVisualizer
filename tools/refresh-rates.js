@@ -35,6 +35,7 @@ const USAGE = [
   '                     [--confirm-backdate] [--confirm-large-change <id>]...',
 ].join('\n');
 
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const toJson = (v) => JSON.stringify(v, null, 2) + '\n';
 const showId = (id) => (isSafeId(id) ? id : '(unusual id)');
@@ -160,7 +161,8 @@ function loadTarget(io, target) {
   const merged = {};
   for (const [id, v] of Object.entries(shipped)) setOwn(merged, id, v);
   for (const [id, v] of Object.entries(overrides)) setOwn(merged, id, v);
-  return { ok: true, file, doc: cfg, validateTable: merged, applyTable: overrides, shipped };
+  const verified = isPlainObject(c.ratesVerified) ? c.ratesVerified : {};
+  return { ok: true, file, doc: cfg, validateTable: merged, applyTable: overrides, shipped, verified };
 }
 
 /** The document to write, or the unchanged one. */
@@ -275,6 +277,17 @@ function main(argv = process.argv.slice(2), io = {}) {
     error('refresh-rates: proposal rejected; nothing written');
     for (const e of v.errors.slice(0, MAX_ERRORS)) error(`  ${clean(e)}`);
     if (v.errors.length > MAX_ERRORS) error(`  and ${v.errors.length - MAX_ERRORS} more`);
+    return 1;
+  }
+  // Config target: an existing costs.ratesVerified date counts like an entry's verifiedAt.
+  const older = v.models.filter((m) => {
+    const prev = loaded.verified && has(loaded.verified, m.id) ? loaded.verified[m.id] : null;
+    return isIsoDate(prev) && prev > v.fetchedAt;
+  });
+  if (older.length > 0) {
+    for (const m of older) {
+      error(`refresh-rates: fetchedAt is older than costs.ratesVerified for ${showId(m.id)}; nothing written`);
+    }
     return 1;
   }
 
