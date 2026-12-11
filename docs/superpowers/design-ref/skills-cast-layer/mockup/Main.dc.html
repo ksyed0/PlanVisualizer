@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skills pipeline cast layer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:oklch(13% 0.016 230)}
+a{color:oklch(78% 0.12 250)}a:hover{color:oklch(88% 0.08 250)}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid oklch(80% 0.12 250);outline-offset:2px}
+@keyframes pvpulse{0%,100%{opacity:1}50%{opacity:.35}}
+.pv-live{animation:pvpulse 1.2s ease-in-out infinite}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 28px 32px 40px; font-family: Inter, system-ui, sans-serif; color: oklch(90% 0.006 220); background: oklch(13% 0.016 230)">
+<div style="max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">Skills pipeline · cast layer</h1>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: oklch(30% 0.08 85); color: oklch(90% 0.1 85)">POC · simulated, no backend</span>
+</div>
+<p style="margin: 0; font-size: 14px; color: oklch(72% 0.006 220)">The Conductor sends skills, not personas. Each worker's character is picked from the skills it loaded.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<div role="group" aria-label="View mode" style="display: flex; padding: 3px; border-radius: 10px; background: oklch(20% 0.025 240); border: 1px solid oklch(32% 0.03 255)">
+<button type="button" aria-pressed="{{castPressed}}" onClick="{{showCast}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; {{castBtnStyle}}">Cast view</button>
+<button type="button" aria-pressed="{{rawPressed}}" onClick="{{showRaw}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; {{rawBtnStyle}}">Raw dispatch view</button>
+</div>
+<button type="button" onClick="{{togglePlay}}" style="min-height: 44px; min-width: 92px; padding: 0 16px; border-radius: 10px; border: 0; background: oklch(70% 0.16 250); color: oklch(16% 0.03 250); font-size: 14px; font-weight: 700">{{playLabel}}</button>
+<button type="button" onClick="{{step}}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid oklch(36% 0.03 255); background: oklch(20% 0.025 240); color: inherit; font-size: 14px; font-weight: 600">Step</button>
+<button type="button" onClick="{{toggleSpeed}}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid oklch(36% 0.03 255); background: oklch(20% 0.025 240); color: inherit; font-size: 14px; font-weight: 600">{{speedLabel}}</button>
+<button type="button" onClick="{{reset}}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid oklch(36% 0.03 255); background: oklch(20% 0.025 240); color: inherit; font-size: 14px; font-weight: 600">Reset</button>
+</div>
+</header>
+
+<section aria-label="Conductor narration" style="display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 18px 20px; border-radius: 16px; background: oklch(19% 0.03 25); border: 1px solid oklch(34% 0.07 25)">
+<img src="/_blob/58bb78d4815d98ef4cf639db9722922e" alt="Conductor" style="width: 72px; height: 72px; border-radius: 50%; object-fit: cover; object-position: center top; border: 3px solid oklch(66% 0.19 25); flex-shrink: 0">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline">
+<span style="font-size: 15px; font-weight: 700; color: oklch(80% 0.13 25)">Conductor</span>
+<span style="font-size: 12px; color: oklch(68% 0.02 25)">the harness · the only persistent agent · narrates every dispatch</span>
+</div>
+<p style="margin: 0; font-size: 18px; line-height: 1.45; color: oklch(94% 0.01 60)">“{{narration}}”</p>
+</div>
+<div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 8px; min-width: 160px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: oklch(70% 0.02 25)"><span>US-0421 · Budget alerts</span><span style="font-family: 'JetBrains Mono', monospace">{{tickLabel}}</span></div>
+<div style="height: 8px; border-radius: 99px; background: oklch(26% 0.03 25); overflow: hidden"><div style="height: 100%; border-radius: 99px; background: oklch(66% 0.19 25); {{runBarStyle}}"></div></div>
+<div style="font-size: 12px; color: oklch(70% 0.02 25)">{{dispatchSummary}}</div>
+</div>
+</section>
+
+<section aria-label="Pipeline stations" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px">
+<sc-for list="{{stations}}" as="st" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: oklch(17% 0.022 245); border: 1px solid oklch(28% 0.028 255); min-height: 320px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">{{st.name}}</h2>
+<span style="font-size: 12px; color: oklch(66% 0.006 220)">{{st.countLabel}}</span>
+</div>
+<sc-if value="{{st.empty}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 18px 8px; border-radius: 10px; border: 1px dashed oklch(32% 0.025 255); font-size: 13px; color: oklch(60% 0.006 220)">{{st.idleText}}</div>
+</sc-if>
+<sc-for list="{{st.cards}}" as="c" hint-placeholder-count="1">
+<article style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: oklch(21% 0.025 245); {{c.borderStyle}}">
+<div style="display: flex; gap: 10px; align-items: center">
+<sc-if value="{{castMode}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-shrink: 0">
+<sc-for list="{{c.avatars}}" as="av" hint-placeholder-count="1">
+<img src="{{av.src}}" alt="{{av.alt}}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center top; {{av.style}}">
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{rawMode}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: oklch(28% 0.02 255); display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="oklch(72% 0.01 220)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M9 9h6v6H9z"></path></svg>
+</div>
+</sc-if>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 700; {{c.nameStyle}}">{{c.headline}}</span>
+<span style="font-size: 12px; color: oklch(66% 0.006 220); font-family: 'JetBrains Mono', monospace">{{c.subline}}</span>
+</div>
+</div>
+<div style="font-size: 13px; line-height: 1.4; color: oklch(86% 0.006 220)">{{c.title}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 5px">
+<sc-for list="{{c.badges}}" as="b" hint-placeholder-count="3">
+<span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-family: 'JetBrains Mono', monospace; {{b.style}}"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; {{b.dotStyle}}"></span>{{b.label}}</span>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: oklch(28% 0.03 255); color: oklch(84% 0.03 255)">{{c.model}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; {{c.statusStyle}}"><span aria-hidden="true" class="{{c.dotClass}}" style="width: 8px; height: 8px; border-radius: 50%; background: currentColor"></span>{{c.statusLabel}}</span>
+</div>
+<div style="height: 5px; border-radius: 99px; background: oklch(28% 0.02 255); overflow: hidden"><div style="height: 100%; border-radius: 99px; {{c.barStyle}}"></div></div>
+<sc-if value="{{castMode}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; font-size: 12px; line-height: 1.4; color: oklch(68% 0.006 220)"><span style="font-weight: 600; color: oklch(78% 0.006 220)">Why this character: </span>{{c.why}}</p>
+</sc-if>
+</article>
+</sc-for>
+</div>
+</sc-for>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch">
+<section aria-label="Cast roster" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: oklch(17% 0.022 245); border: 1px solid oklch(28% 0.028 255)">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Cast roster</h2>
+<p style="margin: 0; font-size: 12px; color: oklch(66% 0.006 220)">Worked out from dispatches. Nobody is assigned; counts add up whoever's skills were used.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{roster}}" as="r" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: oklch(21% 0.025 245); {{r.cardStyle}}">
+<img src="{{r.src}}" alt="{{r.name}}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: center top; flex-shrink: 0; {{r.ringStyle}}">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 13px; font-weight: 700; {{r.nameStyle}}">{{r.name}} <span style="font-weight: 600; color: oklch(86% 0.1 85)">{{r.activeLabel}}</span></span>
+<span style="font-size: 11px; color: oklch(64% 0.006 220)">{{r.family}} · {{r.doneLabel}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Event log" style="flex: 1.4 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: oklch(17% 0.022 245); border: 1px solid oklch(28% 0.028 255)">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Event log <span style="font-size: 12px; font-weight: 500; color: oklch(66% 0.006 220)">newest first</span></h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow-y: auto">
+<sc-for list="{{log}}" as="e" hint-placeholder-count="6">
+<li style="display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 8px; {{e.rowStyle}}">
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: oklch(60% 0.006 220); padding-top: 2px; flex-shrink: 0">{{e.t}}</span>
+<span style="font-size: 12px; font-weight: 700; flex-shrink: 0; min-width: 72px; {{e.whoStyle}}">{{e.who}}</span>
+<span style="font-size: 13px; line-height: 1.4; color: oklch(84% 0.006 220)">{{e.text}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section aria-label="Cast map" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: oklch(17% 0.022 245); border: 1px solid oklch(28% 0.028 255)">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Cast map <span style="font-size: 12px; font-weight: 500; color: oklch(66% 0.006 220)">cast.json</span></h2>
+<p style="margin: 0; font-size: 12px; color: oklch(66% 0.006 220)">Display only. The character with the most skills in a dispatch wears it; a tie pairs them.</p>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px">
+<sc-for list="{{castMap}}" as="m" hint-placeholder-count="8">
+<li style="display: flex; gap: 8px; align-items: baseline; font-size: 12px">
+<span style="font-weight: 700; min-width: 70px; {{m.nameStyle}}">{{m.name}}</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: oklch(74% 0.006 220)">{{m.skills}}</span>
+</li>
+</sc-for>
+<li style="display: flex; gap: 8px; align-items: baseline; font-size: 12px; padding-top: 6px; border-top: 1px solid oklch(28% 0.028 255)">
+<span style="font-weight: 700; min-width: 70px; color: oklch(70% 0.006 220)">Support</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: oklch(64% 0.006 220)">tdd · verification · systematic-debugging · brainstorming · writing-plans (never pick a character)</span>
+</li>
+</ul>
+</section>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"autoplay":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tick: 0, playing: props.autoplay !== false, fast: false, view: 'cast' };
+    this.half = 0;
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (!this.state.playing) return;
+      this.half += 1;
+      if (!this.state.fast && this.half % 2) return;
+      this.advance();
+    }, 650);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  advance() {
+    const max = this.script().maxT;
+    if (this.state.tick >= max) { this.setState({ playing: false }); return; }
+    this.setState({ tick: this.state.tick + 1 });
+  }
+  cast() {
+    return {
+      Conductor: { src: '/_blob/58bb78d4815d98ef4cf639db9722922e', color: 'oklch(70% 0.19 25)', family: 'Harness' },
+      Compass: { src: '/_blob/8428c130e4378f9281d44c293160fad1', color: 'oklch(74% 0.14 264)', family: 'Product' },
+      Keystone: { src: '/_blob/ca8c9d004f4abe0958511e90429e2ce1', color: 'oklch(74% 0.15 315)', family: 'Architecture' },
+      Palette: { src: '/_blob/53fc2fe574f6582f4fd58ef78b667689', color: 'oklch(78% 0.12 175)', family: 'Design' },
+      Pixel: { src: '/_blob/b4ce8c7c2e7a135f26d2a74249a728cd', color: 'oklch(76% 0.13 225)', family: 'Frontend' },
+      Forge: { src: '/_blob/560ca435cddbb7f4c18e1a10ffff2a12', color: 'oklch(76% 0.15 50)', family: 'Backend' },
+      Lens: { src: '/_blob/020057d97a93e26448143849132b74f1', color: 'oklch(84% 0.14 95)', family: 'Review' },
+      Sentinel: { src: '/_blob/8a776df128ef9d0daa3d394d449a8451', color: 'oklch(76% 0.15 145)', family: 'Functional test' },
+      Circuit: { src: '/_blob/41a4b7ca3fd5c841a66d1323fa2adfc9', color: 'oklch(76% 0.15 350)', family: 'Test automation' }
+    };
+  }
+  skillOwner() {
+    return {
+      'story-writing': 'Compass', 'spec-refinement': 'Compass',
+      'system-design': 'Keystone', 'scaffold': 'Keystone',
+      'ui-mockup': 'Palette', 'design-tokens': 'Palette',
+      'frontend-impl': 'Pixel',
+      'backend-impl': 'Forge', 'schema-design': 'Forge', 'api-design': 'Forge',
+      'review-spec': 'Lens', 'review-quality': 'Lens',
+      'functional-test': 'Sentinel',
+      'test-automation': 'Circuit', 'coverage': 'Circuit'
+    };
+  }
+  script() {
+    if (this._script) return this._script;
+    const S = (id, station, task, title, skills, model, dur) => ({ op: 'start', id, station, task, title, skills, model, dur });
+    const F = (id, result) => ({ op: 'finish', id, result: result || 'done' });
+    const ev = [
+      { t: 0, say: 'Picked up US-0421, budget alert notifications. Starting with the spec, on a light model.', ops: [S('D-101', 'Blueprint', 'US-0421', 'Refine acceptance criteria', ['brainstorming', 'story-writing', 'spec-refinement'], 'haiku', 3)] },
+      { t: 3, say: 'Spec is tight: 5 ACs. The design has a schema decision, so this dispatch gets opus.', ops: [F('D-101'), S('D-102', 'Architect', 'US-0421', 'Design alert rules and data model', ['writing-plans', 'system-design', 'scaffold', 'schema-design'], 'opus', 3)] },
+      { t: 6, say: 'The plan has 3 build tasks with no shared files, so all three go out at once. Task 3 is full-stack, so it gets frontend and backend skills.', ops: [F('D-102'), S('D-103', 'Build', 'TASK-1', 'Alert rules service', ['backend-impl', 'api-design', 'tdd', 'verification'], 'sonnet', 5), S('D-104', 'Build', 'TASK-2', 'Alert settings panel', ['frontend-impl', 'tdd', 'verification'], 'sonnet', 6), S('D-105', 'Build', 'TASK-3', 'Wire panel to alerts API', ['frontend-impl', 'backend-impl', 'tdd', 'verification'], 'sonnet', 6)] },
+      { t: 8, say: 'TASK-2 reports blocked on a chart edge case. Routing says UPGRADE_MODEL.', ops: [F('D-104', 'blocked')] },
+      { t: 9, say: 'Re-sending TASK-2 on opus, with systematic-debugging added. Same character, because the same skill family won.', ops: [S('D-106', 'Build', 'TASK-2', 'Alert settings panel (retry on opus)', ['frontend-impl', 'systematic-debugging', 'tdd', 'verification'], 'opus', 4)] },
+      { t: 11, say: 'TASK-1 says done. A fresh reviewer checks it against the ACs. It shares no context with the builder.', ops: [F('D-103'), S('D-107', 'Review', 'TASK-1', 'Spec review against ACs', ['review-spec'], 'sonnet', 2)] },
+      { t: 12, say: 'TASK-3 is done as well. Sending it to spec review too.', ops: [F('D-105'), S('D-108', 'Review', 'TASK-3', 'Spec review against ACs', ['review-spec'], 'sonnet', 2)] },
+      { t: 13, say: 'Review found a missed AC (quiet hours) on TASK-1. Back to a builder: retry 1 of 2. TASK-2 cleared its build.', ops: [F('D-107', 'changes'), S('D-109', 'Build', 'TASK-1', 'Fix: honour quiet hours', ['backend-impl', 'tdd', 'verification'], 'sonnet', 3), F('D-106'), S('D-110', 'Review', 'TASK-2', 'Spec review against ACs', ['review-spec'], 'sonnet', 2)] },
+      { t: 14, say: 'TASK-3 passed spec review. Next is the quality gate, with a different skill on the same diff.', ops: [F('D-108'), S('D-111', 'Review', 'TASK-3', 'Code quality review', ['review-quality'], 'sonnet', 2)] },
+      { t: 15, say: 'TASK-2 approved. Two quality reviews are now running in parallel, so the roster shows Lens ×2.', ops: [F('D-110'), S('D-112', 'Review', 'TASK-2', 'Code quality review', ['review-quality'], 'sonnet', 2)] },
+      { t: 16, say: 'TASK-1 fix landed. Re-reviewing only the spec gate that failed.', ops: [F('D-109'), F('D-111'), S('D-113', 'Review', 'TASK-1', 'Spec re-review (retry 1)', ['review-spec', 'review-quality'], 'sonnet', 2)] },
+      { t: 18, say: 'All three tasks cleared both gates. On to testing: functional checks and automation run side by side.', ops: [F('D-112'), F('D-113'), S('D-114', 'Test', 'US-0421', 'Functional test of 5 ACs', ['functional-test', 'verification'], 'haiku', 3), S('D-115', 'Test', 'US-0421', 'E2E suite and coverage', ['test-automation', 'coverage', 'tdd'], 'sonnet', 3)] },
+      { t: 21, say: '5 of 5 ACs pass and coverage is 91%. US-0421 is ready for a PR: 15 dispatches, none assigned to a named agent.', ops: [F('D-114'), F('D-115')] }
+    ];
+    this._script = { ev, maxT: 21 };
+    return this._script;
+  }
+  replay(tick) {
+    const { ev } = this.script();
+    const ds = {}; const order = []; const log = []; let narration = '';
+    ev.forEach((e) => {
+      if (e.t > tick) return;
+      narration = e.say;
+      log.push({ t: e.t, who: 'Conductor', text: e.say, kind: 'say' });
+      e.ops.forEach((o) => {
+        if (o.op === 'start') {
+          ds[o.id] = Object.assign({}, o, { startT: e.t, status: 'running' });
+          order.push(o.id);
+          log.push({ t: e.t, who: o.id, text: 'started · ' + o.task + ' · ' + o.skills.join(', ') + ' · ' + o.model, kind: 'start', id: o.id });
+        } else {
+          const d = ds[o.id];
+          d.status = o.result; d.endT = e.t;
+          const words = { done: 'finished', blocked: 'blocked → UPGRADE_MODEL', changes: 'REQUEST_CHANGES → retry builder' };
+          log.push({ t: e.t, who: o.id, text: words[o.result], kind: o.result, id: o.id });
+        }
+      });
+    });
+    return { ds, order, log, narration };
+  }
+  leadsFor(skills) {
+    const own = this.skillOwner(); const counts = {};
+    skills.forEach((s) => { const o = own[s]; if (o) counts[o] = (counts[o] || 0) + 1; });
+    const names = Object.keys(counts);
+    const top = Math.max.apply(null, names.map((n) => counts[n]));
+    return { leads: names.filter((n) => counts[n] === top), counts };
+  }
+  renderVals() {
+    const cast = this.cast(); const own = this.skillOwner();
+    const tick = this.state.tick; const castMode = this.state.view === 'cast';
+    const { ds, order, log, narration } = this.replay(tick);
+    const statusMeta = {
+      running: { label: 'Running', color: 'oklch(82% 0.1 250)', live: true },
+      blocked: { label: 'Blocked', color: 'oklch(72% 0.19 25)' },
+      changes: { label: 'Changes requested', color: 'oklch(82% 0.15 80)' },
+      done: { label: 'Done', color: 'oklch(78% 0.15 150)' }
+    };
+    const visible = (d) => d.status === 'running' || (d.endT !== undefined && tick - d.endT < 2);
+    const card = (d) => {
+      const { leads, counts } = this.leadsFor(d.skills);
+      const lead = cast[leads[0]];
+      const sm = statusMeta[d.status];
+      const pct = d.status === 'running' ? Math.min(92, Math.round(((tick - d.startT) / d.dur) * 100) + 8) : 100;
+      const leadCount = counts[leads[0]];
+      const why = leads.length > 1
+        ? 'tie: ' + leads.map((n) => n + ' ' + counts[n]).join(', ') + ' skills, so they pair up'
+        : leadCount + ' of ' + d.skills.length + ' skills are ' + lead.family.toLowerCase() + ' (' + d.skills.filter((s) => own[s] === leads[0]).join(', ') + ')';
+      return {
+        id: d.id, title: d.title,
+        headline: castMode ? leads.join(' + ') : 'Dispatch ' + d.id,
+        subline: castMode ? d.id + ' · ' + d.task : d.task,
+        nameStyle: 'color: ' + (castMode ? lead.color : 'oklch(88% 0.006 220)'),
+        avatars: leads.map((n, i) => ({ src: cast[n].src, alt: n, style: 'border: 2px solid ' + cast[n].color + (i ? '; margin-left: -12px' : '') })),
+        badges: d.skills.map((s) => {
+          const o = own[s]; const col = o ? cast[o].color : 'oklch(62% 0.006 220)';
+          return { label: s, style: 'background: oklch(26% 0.02 255); color: ' + (o ? 'oklch(90% 0.006 220)' : 'oklch(70% 0.006 220)'), dotStyle: castMode || !o ? 'background: ' + col : 'background: oklch(62% 0.006 220)' };
+        }),
+        model: d.model,
+        statusLabel: sm.label, statusStyle: 'color: ' + sm.color, dotClass: sm.live ? 'pv-live' : '',
+        barStyle: 'width: ' + pct + '%; background: ' + (castMode ? lead.color : 'oklch(70% 0.02 250)') + '; transition: width .5s',
+        borderStyle: 'border: 1px solid ' + (d.status === 'running' ? 'oklch(36% 0.03 255)' : sm.color),
+        why
+      };
+    };
+    const stationDefs = [
+      ['Blueprint', 'Waiting for a story'], ['Architect', 'Waiting for a spec'], ['Build', 'No build tasks yet'], ['Review', 'Nothing to review'], ['Test', 'Nothing to test yet']
+    ];
+    const stations = stationDefs.map(([name, idle]) => {
+      const cards = order.map((id) => ds[id]).filter((d) => d.station === name && visible(d)).map(card);
+      const running = order.filter((id) => ds[id].station === name && ds[id].status === 'running').length;
+      return { name, cards, empty: cards.length === 0, idleText: tick >= 21 ? 'All clear' : idle, countLabel: running ? running + ' running' : 'idle' };
+    });
+    const tally = {};
+    order.forEach((id) => {
+      const d = ds[id]; const { leads } = this.leadsFor(d.skills);
+      leads.forEach((n) => { tally[n] = tally[n] || { active: 0, done: 0 }; if (d.status === 'running') tally[n].active += 1; else tally[n].done += 1; });
+    });
+    const roster = Object.keys(cast).filter((n) => n !== 'Conductor').map((n) => {
+      const t = tally[n] || { active: 0, done: 0 }; const c = cast[n];
+      return {
+        name: n, src: c.src, family: c.family,
+        activeLabel: t.active > 1 ? '×' + t.active : (t.active ? '· active' : ''),
+        doneLabel: t.done + ' finished',
+        nameStyle: 'color: ' + c.color,
+        ringStyle: 'border: 2px solid ' + (t.active ? c.color : 'oklch(34% 0.02 255)') + (t.active ? '' : '; filter: grayscale(0.7); opacity: 0.75'),
+        cardStyle: t.active ? 'border: 1px solid ' + c.color : 'border: 1px solid transparent'
+      };
+    });
+    const castMap = Object.keys(cast).filter((n) => n !== 'Conductor').map((n) => ({
+      name: n, nameStyle: 'color: ' + cast[n].color,
+      skills: Object.keys(own).filter((s) => own[s] === n).join(' · ')
+    }));
+    const logRows = log.slice().reverse().map((e, i) => {
+      let who = e.who; let whoColor = cast.Conductor.color;
+      if (e.kind !== 'say') {
+        const { leads } = this.leadsFor(ds[e.id].skills);
+        who = castMode ? leads.join('+') : e.who;
+        whoColor = castMode ? cast[leads[0]].color : 'oklch(76% 0.006 220)';
+      }
+      return {
+        key: i, t: 't+' + String(e.t).padStart(2, '0'), who, text: castMode || e.kind === 'say' ? e.text : e.text, whoStyle: 'color: ' + whoColor,
+        rowStyle: e.kind === 'say' ? 'background: oklch(20% 0.03 25)' : 'background: transparent'
+      };
+    });
+    const running = order.filter((id) => ds[id].status === 'running').length;
+    const done = tick >= 21;
+    return {
+      castMode, rawMode: !castMode,
+      castPressed: castMode ? 'true' : 'false', rawPressed: castMode ? 'false' : 'true',
+      castBtnStyle: castMode ? 'background: oklch(70% 0.16 250); color: oklch(16% 0.03 250)' : 'background: transparent; color: oklch(80% 0.006 220)',
+      rawBtnStyle: !castMode ? 'background: oklch(70% 0.16 250); color: oklch(16% 0.03 250)' : 'background: transparent; color: oklch(80% 0.006 220)',
+      playLabel: done ? 'Replay' : (this.state.playing ? 'Pause' : 'Play'),
+      speedLabel: this.state.fast ? 'Speed 2×' : 'Speed 1×',
+      narration, tickLabel: 't+' + String(tick).padStart(2, '0') + ' / 21',
+      runBarStyle: 'width: ' + Math.round((tick / 21) * 100) + '%; transition: width .5s',
+      dispatchSummary: order.length + ' dispatches · ' + running + ' running',
+      stations, roster, castMap, log: logRows,
+      showCast: () => this.setState({ view: 'cast' }),
+      showRaw: () => this.setState({ view: 'raw' }),
+      togglePlay: () => { if (done) this.setState({ tick: 0, playing: true }); else this.setState({ playing: !this.state.playing }); },
+      step: () => { this.setState({ playing: false }); this.advance(); },
+      toggleSpeed: () => this.setState({ fast: !this.state.fast }),
+      reset: () => this.setState({ tick: 0, playing: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

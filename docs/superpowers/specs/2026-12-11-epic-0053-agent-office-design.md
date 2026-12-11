@@ -237,8 +237,8 @@ gains `your-turn`, and `hand.kind` is `permission | question | lifecycle`.
 
 ### 5.5 Who sits at the desk — cast resolver (aligns with the skills "cast layer")
 
-A parallel session's assessment (`handoff/skills-cast-layer/HANDOFF.md`, worktree
-`jovial-wilbur-faec6e`) proposes that the pipeline dispatch **skills**, with characters
+A parallel session's assessment (copied to
+[`docs/superpowers/design-ref/skills-cast-layer/HANDOFF.md`](../design-ref/skills-cast-layer/HANDOFF.md)) proposes that the pipeline dispatch **skills**, with characters
 as a display-only layer worked out from them. This design adopts that rule so the office
 survives the move to skill-based dispatch.
 
