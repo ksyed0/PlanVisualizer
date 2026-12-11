@@ -2867,3 +2867,19 @@ Full jest suite 163 suites / 3753 tests pass; e2e rate-scripts 8/8; lint, format
 ### Blockers / Notes
 
 - The installed tools need `npm install` first (rates tooling transitively requires chart.js). M6/M8 remain out of scope.
+
+## Session 67 (follow-up 6) — 2026-12-11 (US-0298 rates tooling polish)
+
+### What Was Done
+
+- M6: `refresh-rates --target defaults` writes a top-level `_sources` map (`<id>: { fetchedAt, urls }`) into default-rates.json; config target unchanged.
+- M8: `rates-check` and `plan-lint` default their root to the script location, matching `refresh-rates` and `generate-plan`.
+- Housekeeping: closed stale version-bump PRs #1212-#1214, deleted merged branches, asked Dependabot to recreate #1191-#1196 (their failing checks were over a month old and could not be re-run; `npm audit --audit-level=high` passes on develop).
+
+### Test Results
+
+Full jest suite 163 suites / 3757 tests pass; lint 0 errors; format:check, check:ids, plan:lint clean.
+
+### Blockers / Notes
+
+- Dependabot PRs #1160 (checkout 7), #1141 (eslint), #1143 (codeql 4.36.2) are green and awaiting a merge decision; #1191-#1196 await fresh CI.
