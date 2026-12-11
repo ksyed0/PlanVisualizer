@@ -213,6 +213,13 @@ cp -r "${REPO_ROOT}/tests" "${TARGET}/"
 echo "[install] Copying orchestrator/ ..."
 cp -r "${REPO_ROOT}/orchestrator" "${TARGET}/"
 
+# US-0297: rate-refresh guide that ships with the rates:* scripts
+if [ -f "${REPO_ROOT}/docs/RATE_REFRESH.md" ]; then
+  mkdir -p "${TARGET}/docs"
+  cp "${REPO_ROOT}/docs/RATE_REFRESH.md" "${TARGET}/docs/RATE_REFRESH.md"
+  echo "[install] Copied docs/RATE_REFRESH.md"
+fi
+
 echo "[install] Copying jest.config.js ..."
 cp "${REPO_ROOT}/jest.config.js" "${TARGET}/jest.config.js"
 
@@ -357,6 +364,10 @@ pkg.scripts['agent:review-retry'] = pkg.scripts['agent:review-retry'] || 'node t
 pkg.scripts['agent:review-status'] = pkg.scripts['agent:review-status'] || 'node tools/agent-task-review.js status';
 // Dashboard live-reload during orchestration sessions
 pkg.scripts['dashboard:watch'] = pkg.scripts['dashboard:watch'] || 'node tools/watch-dashboard.js';
+// US-0297 rate-table currency check + guided refresh (ENH-0016); docs/RATE_REFRESH.md
+pkg.scripts['rates:check'] = pkg.scripts['rates:check'] || 'node tools/rates-check.js';
+pkg.scripts['rates:refresh'] = pkg.scripts['rates:refresh'] || 'node tools/refresh-rates.js';
+pkg.scripts['plan:lint'] = pkg.scripts['plan:lint'] || 'node tools/plan-lint.js';
 
 // Required dev dependencies — these match PlanVisualizer's own package.json
 // so the same tool versions are used. Existing pins are preserved.
@@ -375,7 +386,7 @@ for (const [name, version] of Object.entries(requiredDevDeps)) {
 }
 
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
-console.log('[install] Scripts added: plan:* (7), memory:* (6), agent:* (21), dashboard:* (1); devDependencies merged');
+console.log('[install] Scripts added: plan:* (7), memory:* (6), agent:* (21), dashboard:* (1), rates:* (2), plan:lint (1); devDependencies merged');
 JS
 fi
 
@@ -569,6 +580,7 @@ echo "  2. Edit agents.config.json to define your agent roster (if using the Age
 echo "  3. Run: npm install   (REQUIRED — installs chart.js, jest, eslint, prettier, etc.)"
 echo "  4. Run: npm run plan:test   (confirm all suites pass)"
 echo "  5. Run: node tools/generate-plan.js   (generates docs/plan-status.html)"
+echo "  6. Optional: npm run rates:check   (is the model rate table current? see docs/RATE_REFRESH.md)"
 echo ""
 echo "[install] Tip: chart.js is required at runtime by tools/lib/render-html.js."
 echo "[install]      If 'generate-plan' errors with ENOENT on chart.umd.min.js, run 'npm install'."

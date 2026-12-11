@@ -6036,19 +6036,20 @@ US-0297 (EPIC-0052): As an installer of PlanVisualizer, I want the rate-refresh 
 Description: Follow-up to US-0296 (final-review finding I3). scripts/install.sh and scripts/update.sh should add the `rates:check`, `rates:refresh` and `plan:lint` npm scripts to the installer's package.json (only when absent; never overwrite user scripts) and copy docs/RATE_REFRESH.md into the installer's docs. Optional follow-ups noted from the final review, not in scope unless pulled in: M6 (write `_sources` provenance, the cited URL and snippet, into default-rates.json entries on apply) and M8 (resolve the project root the same way in all three tools: `refresh-rates` uses its own location while `rates:check` and `plan:lint` use the current directory, so they agree only when run from the project root).
 Priority: Medium (P2)
 Estimate: M
-Status: Planned
+Status: Done
+DoneDate: 2026-12-11
 Dependencies: US-0296 (EPIC-0052)
 Acceptance Criteria:
 
-- [ ] AC-1143: After `scripts/install.sh` on a fresh project, the installer's package.json has `rates:check`, `rates:refresh` and `plan:lint` scripts pointing at the copied tools, and existing user scripts with the same names are left unchanged.
-- [ ] AC-1144: `scripts/update.sh` on an existing install adds any missing rate scripts and refreshes docs/RATE_REFRESH.md, and is idempotent (a second run changes nothing).
-- [ ] AC-1145: `npm run rates:check` and `npm run rates:refresh -- --diff <proposal> --target config` run successfully in an installed fixture project, covered by an installer test.
+- [x] AC-1143: After `scripts/install.sh` on a fresh project, the installer's package.json has `rates:check`, `rates:refresh` and `plan:lint` scripts pointing at the copied tools, and existing user scripts with the same names are left unchanged.
+- [x] AC-1144: `scripts/update.sh` on an existing install adds any missing rate scripts and refreshes docs/RATE_REFRESH.md, and is idempotent (a second run changes nothing).
+- [x] AC-1145: `npm run rates:check` and `npm run rates:refresh -- --diff <proposal> --target config` run successfully in an installed fixture project, covered by an installer test.
 
 Definition of Done:
 
-- [ ] All acceptance criteria met
-- [ ] Unit tests written and passing
-- [ ] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+- [x] All acceptance criteria met
+- [x] Unit tests written and passing
+- [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
 ```
 
 ## Tasks — EPIC-0052: Rate-table currency check + guided refresh
@@ -6121,15 +6122,15 @@ Notes: docs/superpowers/plans/2026-12-09-enh-0016-rate-currency.md Plan Task 9. 
 TASK-0115 (US-0297): Add rate scripts to installer package.json in install.sh and update.sh
 Type: Dev
 Assignee: Agent
-Status: Planned
-Branch:
+Status: Done
+Branch: feature/US-0297-installer-rates-tooling
 Notes: Add rates:check, rates:refresh and plan:lint only when absent; idempotent; installer test (AC-1143, AC-1144, AC-1145).
 
 TASK-0116 (US-0297): Copy docs/RATE_REFRESH.md to installers and document the update path
 Type: Docs
 Assignee: Agent
-Status: Planned
-Branch:
+Status: Done
+Branch: feature/US-0297-installer-rates-tooling
 Notes: install.sh and update.sh copy docs/RATE_REFRESH.md; mention in the installer docs (AC-1144).
 
 ```
