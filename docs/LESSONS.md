@@ -1460,3 +1460,23 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** For any tool that writes a file another tool later checks, add a test (or a review step) that chains the two on real output. Prefer stating a protected invariant as the minimal real constraint (never deleted, renamed or retired) rather than "never touched", which over-constrains and hides legitimate changes.
 
 **Date:** 2026-12-11
+
+## L-0105: A new PROMPT_LOG section placed right after another session's table conflicts on every merge @agent:Conductor
+
+**Context:** EPIC-0053, PR #1244, 2026-12-14. This worktree's session added its own section to `PROMPT_LOG.md` directly after the previous session's table. A parallel session on `develop` kept appending rows to the end of that same table, so both sides edited the same lines. GitHub reported a merge conflict twice while auto-merge was waiting.
+
+**Fix:** Merged `develop` in each time, keeping develop's rows in their table first and this session's section after them.
+
+**Prevention:** When sessions run in parallel, expect PROMPT_LOG conflicts at the seam between sections. Resolve them by keeping both sides in order, and merge `develop` in just before enabling auto-merge. Never rebase or force-push to avoid them.
+
+**Date:** 2026-12-14
+
+## L-0106: A cache-busting query on the page does not refresh its ES module imports @agent:Conductor
+
+**Context:** EPIC-0053 office spike, 2026-12-14. After editing `scenario.js` and `office.js`, reloading `office/?v=5` still ran the old modules (6 sessions instead of 7), because the browser served the imported modules from cache.
+
+**Fix:** Refetch each module with `fetch(url, { cache: 'reload' })`, then reload, or hard-refresh (Cmd+Shift+R).
+
+**Prevention:** When checking a change to an ES-module page in a browser, confirm the new code actually loaded (a value that only the new code produces) before judging the result.
+
+**Date:** 2026-12-14
