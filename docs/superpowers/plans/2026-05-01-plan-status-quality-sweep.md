@@ -553,7 +553,7 @@ For BUG-0184, same change.
 Append to the end of `docs/LESSONS.md`:
 
 ```markdown
----
+***
 
 ## L-0053 — Shared helper functions benefit from visual consistency audits at call sites
 

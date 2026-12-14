@@ -27,3 +27,6 @@ ios/Pods/
 
 # Vendored design handoffs, kept byte-for-byte as received (reference only)
 docs/superpowers/design-ref/
+
+# Intentionally corrupted fixture (merge-conflict markers); must stay byte-exact
+tests/fixtures/AI_COST_LOG_corrupted.md

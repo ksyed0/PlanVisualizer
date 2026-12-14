@@ -950,7 +950,7 @@ Lesson Encoded: Yes
 Append to the bottom of `docs/LESSONS.md`:
 
 ```markdown
----
+***
 
 ## L-0052 — Separate visual hierarchy by information priority, not by component type
 

@@ -3712,7 +3712,7 @@ Expected: PASS — confirms test fixture parity at the unit level.
 In `docs/memory/sessions/2026-05-20-session-53-phase-c-complete.md`, append at the end of the file (after the final line):
 
 ```markdown
----
+***
 
 ## Update — 2026-05-21 (Session 54, Phase C.5)
 
