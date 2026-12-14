@@ -24,3 +24,6 @@ ios/Pods/
 
 # Trends tab history snapshots (intentionally tracked, not source code)
 .history/
+
+# Vendored design handoffs, kept byte-for-byte as received (reference only)
+docs/superpowers/design-ref/

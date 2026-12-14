@@ -37,6 +37,26 @@ module.exports = [
     rules: commonRules,
   },
   {
+    // EPIC-0053 Agent Office spike: browser ES modules served from docs/.
+    files: ['docs/office/**/*.js'],
+    languageOptions: {
+      sourceType: 'module',
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        innerWidth: 'readonly',
+        innerHeight: 'readonly',
+        addEventListener: 'readonly',
+        matchMedia: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+      },
+    },
+    rules: commonRules,
+  },
+  {
     files: ['tests/**/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
