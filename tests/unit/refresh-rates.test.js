@@ -180,7 +180,7 @@ describe('--apply --target defaults', () => {
     expect(r.code).toBe(0);
     const text = read(defaultsPath(root));
     const doc = JSON.parse(text);
-    expect(Object.keys(doc)).toEqual(['_comment', 'defaultModel', 'serviceTierMultipliers', 'models']);
+    expect(Object.keys(doc)).toEqual(['_comment', 'defaultModel', 'serviceTierMultipliers', 'models', '_sources']);
     expect(doc._comment).toBe(DEFAULTS_DOC._comment);
     expect(doc.serviceTierMultipliers).toEqual({ fast: 2, batch: 0.5 });
     expect(text).toBe(json(doc));
@@ -193,6 +193,31 @@ describe('--apply --target defaults', () => {
     expect(doc.models['gpt-test-new']).toMatchObject({ provider: 'openai', input: 2, verifiedAt: FETCHED });
     expect(Object.keys(doc.models)).toEqual(['gpt-test-a', 'claude-test-b', 'gpt-test-new']);
     expect(r.out).toMatch(/wrote .*default-rates\.json/i);
+  });
+
+  test('records provenance per verified model under _sources (M6), deduplicated, no snippets', () => {
+    const root = makeRoot();
+    const twice = [...CLAUDE_SRC, { url: CLAUDE_SRC[0].url, snippet: 'second quote' }];
+    const prop = writeProposal(root, {
+      fetchedAt: FETCHED,
+      models: [A_SAME, { ...B_CHANGED, sources: twice }],
+    });
+    expect(run(['--apply', prop, '--target', 'defaults'], root).code).toBe(0);
+    const doc = JSON.parse(read(defaultsPath(root)));
+    expect(doc._sources['gpt-test-a']).toEqual({ fetchedAt: FETCHED, urls: [OPENAI_SRC[0].url] });
+    expect(doc._sources['claude-test-b']).toEqual({ fetchedAt: FETCHED, urls: [CLAUDE_SRC[0].url] });
+    expect(read(defaultsPath(root))).not.toMatch(/second quote/);
+  });
+
+  test('a later refresh updates that model only and keeps other _sources entries', () => {
+    const root = makeRoot();
+    const first = writeProposal(root, { fetchedAt: '2026-12-09', models: [A_SAME, B_CHANGED] }, 'p1.json');
+    expect(run(['--apply', first, '--target', 'defaults'], root).code).toBe(0);
+    const second = writeProposal(root, { fetchedAt: FETCHED, models: [A_SAME] }, 'p2.json');
+    expect(run(['--apply', second, '--target', 'defaults'], root).code).toBe(0);
+    const doc = JSON.parse(read(defaultsPath(root)));
+    expect(doc._sources['gpt-test-a'].fetchedAt).toBe(FETCHED);
+    expect(doc._sources['claude-test-b'].fetchedAt).toBe('2026-12-09');
   });
 
   test('rerunning the same proposal exits 0 and leaves the bytes identical (incl. new: true)', () => {
@@ -466,6 +491,13 @@ describe('--apply --target config', () => {
     project: { name: 'Demo' },
     costs: { hourlyRate: 120, modelRates: { 'gpt-custom-x': { provider: 'openai', input: 1, output: 5 } } },
     docs: { plan: 'docs/RELEASE_PLAN.md' },
+  });
+
+  test('never writes _sources (provenance is defaults-only, M6)', () => {
+    const root = makeRoot({ defaults: null, config: baseConfig() });
+    const prop = writeProposal(root, { fetchedAt: FETCHED, models: [SONNET, GPT54] });
+    expect(run(['--apply', prop, '--target', 'config'], root).code).toBe(0);
+    expect(read(configPath(root))).not.toMatch(/_sources/);
   });
 
   test('writes only changed models into modelRates and unchanged shipped ones into ratesVerified', () => {

@@ -7,6 +7,7 @@
 # What it does:
 #   - Re-copies tools/, tests/, jest.config.js, eslint.config.js
 #   - Re-copies orchestrator/ (atomic-write, file-lock, etc.)
+#   - Refreshes docs/RATE_REFRESH.md and adds missing rates:*/plan:lint npm scripts
 #   - Appends any missing CLAUDE.md PlanVisualizer section
 #   - Re-runs migrate-config.js to add any new config keys
 #   - Ensures Stop hook and Bash allowlist are in .claude/settings.json
@@ -395,6 +396,9 @@ const toAdd = {
   'agent:review-retry':      'node tools/agent-task-review.js forge-retry',
   'agent:review-status':     'node tools/agent-task-review.js status',
   'dashboard:watch':         'node tools/watch-dashboard.js',
+  'rates:check':             'node tools/rates-check.js',
+  'rates:refresh':           'node tools/refresh-rates.js',
+  'plan:lint':               'node tools/plan-lint.js',
 };
 let added = 0;
 for (const [k, v] of Object.entries(toAdd)) {
@@ -425,6 +429,13 @@ if (added > 0 || depsAdded > 0) {
   console.log('[update] npm scripts and devDependencies already up to date — skipping.');
 }
 JS
+fi
+
+# ── 8b. Refresh docs/RATE_REFRESH.md (US-0297) ───────────────────────────────
+if [ -f "${REPO_ROOT}/docs/RATE_REFRESH.md" ]; then
+  mkdir -p "${TARGET}/docs"
+  cp "${REPO_ROOT}/docs/RATE_REFRESH.md" "${TARGET}/docs/RATE_REFRESH.md"
+  echo "[update] Updated docs/RATE_REFRESH.md"
 fi
 
 # ── 9. Update Agentic Dashboard files if installed ───────────────────────────

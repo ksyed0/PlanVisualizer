@@ -183,10 +183,18 @@ function loadTarget(io, target) {
 }
 
 /** The document to write, or the unchanged one. */
-function buildOutput(loaded, target, result) {
+function buildOutput(loaded, target, result, prov) {
   const doc = clone(loaded.doc);
   if (target === 'defaults') {
     doc.models = result.table;
+    // Provenance (M6): which official pages each verified model was checked against, and when.
+    // Top-level only: pricing.js reads `models`, and per-model entries stay free of metadata.
+    const sources = isPlainObject(doc._sources) ? doc._sources : {};
+    for (const m of prov.models) {
+      const urls = [...new Set(m.sources.map((s) => s.url))];
+      setOwn(sources, m.id, { fetchedAt: prov.fetchedAt, urls });
+    }
+    doc._sources = sources;
     return doc;
   }
   const changedIds = Object.keys(result.table);
@@ -353,7 +361,7 @@ function main(argv = process.argv.slice(2), io = {}) {
     return 1;
   }
 
-  const next = buildOutput(loaded, args.target, result);
+  const next = buildOutput(loaded, args.target, result, { fetchedAt: v.fetchedAt, models: v.models });
   if (!loaded.missing && JSON.stringify(next) === JSON.stringify(loaded.doc)) {
     log(`No changes; ${clean(rel)} left as is.`);
     return 0;

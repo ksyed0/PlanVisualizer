@@ -121,4 +121,5 @@ A proposal can request these but never grant them; only the user's chat approval
 - A future-dated change (`effectiveDate` after `fetchedAt`) only stamps the new future entry; today's entry is not verified by it. To verify today's price as well, apply a separate, earlier proposal for that model first (two proposals in sequence; a duplicate id within one proposal is rejected).
 - Models are never deleted, renamed or retired by a refresh. The fallback model `claude-sonnet-4-6` is stamped and changed like any other model.
 - **A refresh never re-prices existing ledger rows.** A new rate applies to records dated on or after its `validFrom`; stored rows keep their cost (guarded by `tests/unit/rates-refresh-ledger.test.js`).
+- `--target defaults` also records provenance: a top-level `_sources` map in default-rates.json, `<id>: { fetchedAt, urls }` for each model in the proposal (urls deduplicated, no snippets; other models' entries are kept). It is audit metadata only; pricing never reads it. `--target config` never writes it.
 - If the pages are unreachable, report "could not refresh" and change nothing.

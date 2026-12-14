@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const path = require('path');
 const { Repository } = require('./lib/repository');
 const { indexAll } = require('./lib/repository/indexers');
 const { runCrossEntityChecks } = require('./lib/repository/validators/cross-entity');
@@ -7,7 +8,10 @@ const { lintCostLog, summarizeCostLogFile } = require('./lib/repository/validato
 const { lintRates, actionLine } = require('./lib/repository/validators/rates');
 const { classify, TIER } = require('./lib/repository/validation');
 
-function main({ root = process.cwd(), now = new Date(), config } = {}) {
+// Script-relative like refresh-rates and generate-plan, so the project root never depends on cwd.
+const ROOT = path.join(__dirname, '..');
+
+function main({ root = ROOT, now = new Date(), config } = {}) {
   const repo = Repository.getInstance({ root });
   try {
     const indexResult = indexAll({ index: repo.index, markdown: repo.markdown, warningsChannel: repo.warningsChannel });

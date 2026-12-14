@@ -308,6 +308,8 @@ The script is idempotent — it is safe to re-run at any time. If you have exist
 
 **What gets overwritten on update:** `tools/`, `tests/` (including `tests/e2e/`), `scripts/cleanup-branches.sh`, `jest.config.js`, `playwright.config.js`, `plan_visualizer.md`, `.github/workflows/plan-visualizer.yml`, `eslint.config.js` — these are tool files managed by PlanVisualizer.
 
+**Model rate tooling (US-0297):** install and update add `rates:check`, `rates:refresh` and `plan:lint` to your `package.json` (only when you have not defined a script of that name) and copy `docs/RATE_REFRESH.md`, which `update.sh` refreshes on every run. Run `npm run rates:check` to see whether your model rate table is current; see `docs/RATE_REFRESH.md` for the guided refresh.
+
 **Config schema migration runs automatically** on every install/upgrade — `tools/migrate-config.js` adds any required fields introduced in newer versions (e.g. `docs.lessons`, `agents.<name>.avatar`) to your existing `plan-visualizer.config.json` and `agents.config.json` without touching values you've already set. Preview what would change with `npm run plan:migrate-config:dry`; apply manually with `npm run plan:migrate-config`. Safe to re-run.
 
 **v2.3.0 migrations (applied automatically):**

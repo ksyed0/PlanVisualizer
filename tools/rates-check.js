@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 'use strict';
+const path = require('path');
 const { formatIds, isSafeId } = require('./lib/rates-currency');
 const { checkRates, actionLine } = require('./lib/repository/validators/rates');
 
+// Script-relative like refresh-rates and generate-plan, so the project root never depends on cwd.
+const ROOT = path.join(__dirname, '..');
 const USAGE = 'Usage: rates-check [--now YYYY-MM-DD]';
 
 function parseNow(value) {
@@ -39,7 +42,7 @@ function formatRatesReport(result) {
 function main(argv = process.argv.slice(2), io = {}) {
   const log = io.log || console.log;
   const error = io.error || console.error;
-  const root = io.root || process.cwd();
+  const root = io.root || ROOT;
   let now = new Date();
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--now') {
