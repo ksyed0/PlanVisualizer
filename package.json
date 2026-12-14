@@ -1,6 +1,6 @@
 {
   "name": "plan-visualizer",
-  "version": "2.4.69",
+  "version": "2.4.70",
   "description": "Self-contained project dashboard for Claude Code projects",
   "scripts": {
     "test": "jest",
@@ -71,7 +71,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "^1.61.1",
     "chart.js": "^4.5.1",
-    "eslint": "10.4.0",
+    "eslint": "10.5.0",
     "husky": "^9.1.7",
     "jest": "^30.3.0",
     "lint-staged": "^17.0.5",
