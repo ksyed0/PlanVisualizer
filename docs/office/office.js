@@ -86,6 +86,8 @@ const SLOTS = [
   [430, 610],
   [600, 640],
 ];
+// Reserved stations: agents who always work at the same spot. Deploy sits at a desk beside the server rack.
+const STATIONS = { Deploy: [850, 440] };
 // Lounge: standing spots around the coffee table, kept clear of the desk area.
 const LOUNGE = [
   [880, 590],
@@ -116,6 +118,7 @@ const HAND_AT = {
   palette: [0.234, 0],
   pixel: [0.312, 0],
   sentinel: [0.18, 0],
+  deploy: [0.9, 0],
 };
 
 const SEATED_H = 165;
@@ -295,7 +298,7 @@ const deskBox = (x, y) => {
   const k = depth(y);
   return { left: x + DESK_DX * k, top: y + DESK_DY * k, w: DESK_W * k };
 };
-SLOTS.forEach(([x, y]) => {
+[...SLOTS, ...Object.values(STATIONS)].forEach(([x, y]) => {
   const d = document.createElement('img');
   d.className = 'desk';
   d.src = './assets/desk.webp';
@@ -385,7 +388,7 @@ function place(c, name, x, y, pose, cls) {
   } else if (c.pose !== pose || c.x === null) setPose();
   Object.assign(c.el.style, { left: `${x}px`, top: `${y}px` });
   c.label.style.left = `${x}px`;
-  c.label.style.top = `${name === 'Conductor' ? y - h * 0.72 : y - h - 8}px`;
+  c.label.style.top = `${name === 'Conductor' ? y - h * 0.55 : y - h - 8}px`;
   Object.assign(c, { x, y, pose });
 }
 
@@ -424,7 +427,7 @@ function render() {
     else if (deskOf.has(x.sessionId)) taken.add(deskOf.get(x.sessionId));
   }
   for (const x of snap.sessions) {
-    if (atDesk(x) && !deskOf.has(x.sessionId)) {
+    if (atDesk(x) && !STATIONS[x.agent] && !deskOf.has(x.sessionId)) {
       const free = SLOTS.findIndex((_, i) => !taken.has(i));
       if (free < 0) continue;
       deskOf.set(x.sessionId, free);
@@ -440,8 +443,9 @@ function render() {
     const c = charFor(name);
     const d = x.derived;
     c.el.setAttribute('aria-label', `${name}, ${x.workKey}, ${d.kind ? KIND_LABEL[d.kind] : d.state}. Open laptop.`);
-    if (atDesk(x) && deskOf.has(x.sessionId)) {
-      const [sx, sy] = SLOTS[deskOf.get(x.sessionId)];
+    const seat = STATIONS[name] || (deskOf.has(x.sessionId) ? SLOTS[deskOf.get(x.sessionId)] : null);
+    if (atDesk(x) && seat) {
+      const [sx, sy] = seat;
       const pose = d.state === 'hand' ? 'hand' : 'work';
       place(c, name, sx, sy, pose, d.state === 'hand' ? (d.kind === 'stalled' ? 'hand stalled' : 'hand') : d.state);
       // Approval waiting: the raised hand holds a folder.

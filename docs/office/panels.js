@@ -259,7 +259,8 @@ export function panelSpec(id, ctx) {
           id: 'main',
           label: 'Environments',
           html: `<div class="cards">${d.environments.map((e) => `<div class="card env-${e.status}"><b>${e.name}</b><div>${ENV_SHAPE[e.status]}</div><div class="m">${esc(e.ref)}</div></div>`).join('')}</div>
-            <p>${d.active ? `▶ Deploying <b>${esc(d.active.ref)}</b> to ${d.active.env} (started t+${d.active.startedAt}m)` : 'No deployment running.'}</p>`,
+            <p>${d.active ? `▶ Deploying <b>${esc(d.active.ref)}</b> to ${d.active.env} (started t+${d.active.startedAt}m)` : 'No deployment running.'}</p>
+            <p class="m">Owned by Deploy (DevOps Engineer). <button type="button" data-act="jump" data-v="Deploy">Go to Deploy's desk</button></p>`,
         },
         {
           id: 'alerts',
@@ -341,7 +342,7 @@ export function panelSpec(id, ctx) {
 
 function phaseSessions(sessions) {
   const live = sessions.filter((x) => x.derived.state !== 'ended');
-  return `<ul class="rows">${['Plan', 'Build', 'Review', 'Test', null]
+  return `<ul class="rows">${['Plan', 'Build', 'Review', 'Test', 'Deploy', null]
     .map((p) => {
       const xs = live.filter((x) => x.phase === p);
       return xs.length

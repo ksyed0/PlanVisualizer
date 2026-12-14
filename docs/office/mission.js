@@ -14,6 +14,7 @@ export const MODEL_OF = {
   Palette: 'haiku',
   Circuit: 'sonnet',
   Sentinel: 'haiku',
+  Deploy: 'sonnet',
 };
 
 // Event log, one entry per scripted beat. cat drives the log filters (All/Errors/Reviews/Tests/Bugs).
@@ -77,6 +78,7 @@ const TASK_TITLES = {
   ],
   'US-0305': ['Token audit', 'Colour tokens', 'Spacing tokens', 'Docs'],
   'US-0288': ['E2E harness', 'Login flow', 'Checkout flow', 'Retry flake', 'Report', 'CI wiring'],
+  'US-0312': ['Pipeline config', 'Build artefact', 'Staging deploy', 'Health checks', 'Prod promotion'],
   'US-0290': ['Smoke plan', 'Staging creds', 'Smoke suite', 'Report'],
 };
 
@@ -166,6 +168,13 @@ function phases(t) {
       start: t >= 8 ? 8 : null,
       end: null,
       deliverables: ['US-0288', 'US-0290'],
+    },
+    {
+      name: 'Deploy',
+      status: t >= 12 ? 'active' : 'pending',
+      start: t >= 12 ? 12 : null,
+      end: null,
+      deliverables: ['staging', 'prod'],
     },
   ];
   for (const x of p) x.elapsed = x.start === null ? null : (x.end ?? t) - x.start;

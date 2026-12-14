@@ -16,6 +16,7 @@ export const AGENTS = {
   Lens: { role: 'Code Reviewer', color: 'oklch(84% 0.14 95)' },
   Sentinel: { role: 'Functional Tester', color: 'oklch(76% 0.15 145)' },
   Circuit: { role: 'Automation Tester', color: 'oklch(76% 0.15 350)' },
+  Deploy: { role: 'DevOps Engineer', color: 'oklch(76% 0.16 45)' },
   Generalist: { role: 'No pipeline context', color: 'oklch(82% 0.12 85)' },
 };
 
@@ -116,6 +117,20 @@ export function initialSessions() {
       iterations: 11,
       lifecycle: { done: 2, total: 6, flagged: [] },
     }),
+    s({
+      sessionId: 's8',
+      workKey: 'US-0312',
+      agent: 'Deploy',
+      why: 'phase agent: Deploy',
+      phase: 'Deploy',
+      mode: 'loop',
+      loopIntervalSec: 1800,
+      worktreeName: 'us-0312-release-ladder',
+      startedAt: -35,
+      lastEventAt: 0,
+      iterations: 6,
+      lifecycle: { done: 1, total: 5, flagged: [] },
+    }),
   ];
 }
 
@@ -124,8 +139,9 @@ export function initialSessions() {
 export const SCRIPT = [
   {
     t: 1,
-    say: 'Morning. Six sessions running, three teammates in the lounge.',
+    say: 'Morning. Seven sessions running, three teammates in the lounge.',
     ops: [
+      ['beat', 's8'],
       ['beat', 's1'],
       ['beat', 's2'],
       ['beat', 's3'],
@@ -155,6 +171,7 @@ export const SCRIPT = [
     t: 6,
     say: 'Pixel got the go-ahead and is back at it.',
     ops: [
+      ['beat', 's8'],
       ['beat', 's1'],
       ['task', 's1', 4, 7],
     ],
@@ -192,6 +209,7 @@ export const SCRIPT = [
     t: 9,
     say: 'Generalist is planning EPIC-0053 changes.',
     ops: [
+      ['beat', 's8'],
       ['beat', 's3'],
       ['task', 's3', 5, 9],
       ['beat', 's7'],
@@ -207,7 +225,24 @@ export const SCRIPT = [
       ['iter', 's4'],
     ],
   },
-  { t: 13, say: 'Palette’s session ended, so she’s off to the lounge.', ops: [['end', 's5']] },
+  {
+    t: 12,
+    say: 'Deploy is shipping develop@4c1e9a2 to staging.',
+    ops: [
+      ['beat', 's8'],
+      ['task', 's8', 2],
+    ],
+  },
+  {
+    t: 13,
+    say: 'Palette’s session ended, so she’s off to the lounge. Staging is healthy.',
+    ops: [
+      ['end', 's5'],
+      ['beat', 's8'],
+      ['iter', 's8'],
+      ['task', 's8', 3],
+    ],
+  },
   {
     t: 14,
     say: 'Generalist wants you to approve a plan.',
@@ -226,6 +261,11 @@ export const SCRIPT = [
       ['iter', 's1'],
       ['beat', 's2'],
     ],
+  },
+  {
+    t: 17,
+    say: 'Dev degraded after the deploy. Deploy is asking whether to roll back.',
+    ops: [['hand', 's8', 'question', 'Dev health 2/3 after deploy: roll back or hold?']],
   },
 ];
 

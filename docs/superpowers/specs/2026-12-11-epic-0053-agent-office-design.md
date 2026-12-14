@@ -523,6 +523,14 @@ and marked simulated. The server rack is the one new generated sprite (`assets/r
 other props are small inline SVGs. Known gaps: the night tint is subtle, and the rack sits partly
 behind the US-0301 plate at some ticks.
 
+**Deploy added (2026-12-14).** The DevOps Engineer from `agents.config.json` was missing from the
+cast. Deploy now has its own sprites, a reserved desk beside the server rack (`STATIONS` in
+`office.js`, not a grid slot), and session `s8` (US-0312, a loop) in the scenario. It ships to staging at t+12,
+and at t+17 raises a hand when dev degrades, asking whether to roll back. That matches the
+"escalate ambiguous failures" rule in `docs/agents/DEPLOY_AGENT.md`. The Phase board gains a Deploy
+phase, and the rack panel links to Deploy's desk. The Conductor's bubble moved to his right so it
+no longer covers that desk.
+
 ## 8. Stages
 
 0. **Stage 0: Hook spike (about 1 day).** Register a throwaway raw-payload logger

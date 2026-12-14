@@ -656,18 +656,19 @@ body:has(#zoom-panel:not([hidden])) #btn-back-wrap {
 
 /* Conductor's bubble sits to his left so it doesn't cover the Work in flight board */
 .bubble.narrator {
-  transform: translate(calc(-100% - 30px), -100%);
-  max-width: 185px;
+  /* To the Conductor's right, below the Work in flight board, so Deploy's desk on his left stays visible. */
+  transform: translate(28px, -50%);
+  width: 175px;
 }
 .bubble.narrator::after {
-  left: auto;
-  right: -7px;
-  bottom: 10px;
-  top: auto;
-  margin: 0;
+  left: -7px;
+  right: auto;
+  top: 50%;
+  bottom: auto;
+  margin: -7px 0 0;
   border: 7px solid transparent;
-  border-right: 0;
-  border-left-color: inherit;
+  border-left: 0;
+  border-right-color: inherit;
 }
 
 /* Zoomed wall screen: take most of the viewport */
