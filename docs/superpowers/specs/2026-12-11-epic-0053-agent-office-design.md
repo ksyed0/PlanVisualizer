@@ -531,6 +531,20 @@ and at t+17 raises a hand when dev degrades, asking whether to roll back. That m
 phase, and the rack panel links to Deploy's desk. The Conductor's bubble moved to his right so it
 no longer covers that desk.
 
+**Quiet office (2026-12-14).** Agents no longer show plates or bubbles. The raised-hand pose and its
+ring (amber, or red when stalled) are the only on-floor signal. Hovering or focusing an agent shows
+its label, and the **Labels** toggle shows all of them. Clicking an agent with a raised hand
+(or a waiting review gate) opens its laptop on a **Decision** tab whose controls fit the kind:
+
+- permission: tool + input, with Allow once / Always allow / Deny
+- question: answer options, plus free text
+- plan approval and gates: Approve / Reject with a reason
+- blocked: Mark unblocked / Reassign / Skip
+- stalled: Nudge / Open / End
+
+Clicking a working agent opens its Tasks tab. The controls are disabled and labelled simulated. The
+Conductor's narration bubble stays.
+
 ## 8. Stages
 
 0. **Stage 0: Hook spike (about 1 day).** Register a throwaway raw-payload logger

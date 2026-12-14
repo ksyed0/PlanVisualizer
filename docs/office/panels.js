@@ -209,12 +209,14 @@ export function panelSpec(id, ctx) {
     const STATUS = { done: '✓ Done', 'in-progress': '▶ In progress', todo: '○ To do', blocked: '✕ Blocked' };
     const REVIEW = { approved: '✓ approved', 'in-review': '⟳ in review' };
     const t = progress(x);
+    const decision = decisionHtml(x, m, tick);
     return {
       kind: `${name.toUpperCase()} · ${x.workKey}`,
       title: `${name}'s laptop`,
       report: '../dashboard.html',
       laptop: true,
       tabs: [
+        ...(decision ? [{ id: 'decision', label: '✋ Decision', html: decision }] : []),
         {
           id: 'main',
           label: `Tasks ${t.done}/${t.total}`,
@@ -338,6 +340,48 @@ export function panelSpec(id, ctx) {
     };
   }
   return null;
+}
+
+// What an agent with a raised hand (or a waiting review gate) needs from you. Controls are disabled: the POC
+// shows the decision, it does not send it.
+export function hasDecision(x, m) {
+  return x.derived.state === 'hand' || m.approvals.some((a) => a.agent === x.agent);
+}
+function decisionHtml(x, m, tick) {
+  if (!hasDecision(x, m)) return '';
+  const d = x.derived;
+  const gate = m.approvals.find((a) => a.agent === x.agent);
+  const kind = d.state === 'hand' ? d.kind : 'gate';
+  const since = d.state === 'hand' ? d.since : gate.since;
+  const btn = (label, cls = '') => `<button type="button" class="${cls}" disabled>${esc(label)}</button>`;
+  const reason = (ph) => `<input type="text" disabled placeholder="${ph}" aria-label="${ph} (simulated)">`;
+  const head = `<div class="decision-head"><span class="chip ${kind === 'stalled' || kind === 'blocked' ? 'ci-bad' : 'rv-in-review'}">✋ ${esc(KIND_LABEL[kind] || gate.gate)}</span>
+    <span class="m">waiting ${tick - since} min · ${esc(x.workKey)} · ${esc(x.mode)}${x.mode !== 'prompt' ? ` · iteration ${x.iterations}` : ''}</span></div>`;
+  let body = '';
+  if (kind === 'permission') {
+    body = `<p class="ask">${esc(d.reason)}</p>
+      <pre class="req"><b>${esc(d.detail?.tool || 'Tool')}</b> ${esc(d.detail?.input || '')}</pre>
+      <div class="choices">${btn('Allow once', 'primary')}${btn('Always allow in this session')}${btn('Deny')}</div>`;
+  } else if (kind === 'question') {
+    const opts = d.detail?.options || [];
+    body = `<p class="ask">${esc(d.reason)}</p>
+      <div class="choices">${opts.map((o, i) => btn(o, i === 0 ? 'primary' : '')).join('')}</div>
+      <div class="reply">${reason('Or type an answer')}${btn('Send')}</div>`;
+  } else if (kind === 'plan-approval' || kind === 'gate') {
+    const text = kind === 'gate' ? gate.reason : d.reason;
+    body = `<p class="ask">${esc(text)}</p>
+      <div class="choices">${btn('Approve', 'primary')}${btn('Reject')}</div>
+      <div class="reply">${reason('Reason (required to reject)')}</div>`;
+  } else if (kind === 'blocked') {
+    const f = x.lifecycle.flagged[0];
+    body = `<p class="ask">${esc(f ? `${f.taskId} is blocked: ${f.reason}` : d.reason)}</p>
+      <div class="choices">${btn('Mark unblocked', 'primary')}${btn('Reassign task')}${btn('Skip task')}</div>
+      <div class="reply">${reason('Note for the agent')}</div>`;
+  } else if (kind === 'stalled') {
+    body = `<p class="ask">${esc(d.reason)}. The session may be stuck or waiting on something outside the hooks.</p>
+      <div class="choices">${btn('Nudge (send "continue")', 'primary')}${btn('Open the session')}${btn('End session')}</div>`;
+  }
+  return `<div class="decision">${head}${body}<p class="m sim">Simulated: in the live version these send the answer to the session.</p></div>`;
 }
 
 function phaseSessions(sessions) {

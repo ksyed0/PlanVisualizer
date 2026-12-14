@@ -1572,3 +1572,74 @@ body[data-light='day'] #room {
     transition: none;
   }
 }
+
+/* ══ Quiet office: agent plates and bubbles hidden unless peeked, selected or Labels is on ══ */
+.label-anchor:not(.narr) > * {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+}
+.label-anchor.peek > *,
+body.show-labels .label-anchor > * {
+  opacity: 1;
+}
+body.show-labels .label-anchor > * {
+  pointer-events: auto;
+}
+
+/* Decision tab */
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+.decision-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.decision .ask {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.decision .req {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: oklch(12% 0.02 260);
+  border: 1px solid var(--line);
+  font: 14px var(--mono);
+  white-space: pre-wrap;
+}
+.decision .choices,
+.decision .reply {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.decision .reply input {
+  flex: 1;
+  min-width: 220px;
+  font: 14px var(--font);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: oklch(20% 0.02 255);
+  color: var(--muted);
+}
+.decision button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.decision button.primary {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+@media (prefers-reduced-motion: reduce) {
+  .label-anchor:not(.narr) > * {
+    transition: none;
+  }
+}

@@ -151,7 +151,15 @@ export const SCRIPT = [
   {
     t: 2,
     say: 'Pixel needs permission to run Bash on US-0298.',
-    ops: [['hand', 's1', 'permission', 'Claude needs your permission to use Bash']],
+    ops: [
+      [
+        'hand',
+        's1',
+        'permission',
+        'Claude needs your permission to use Bash',
+        { tool: 'Bash', input: 'npm run build' },
+      ],
+    ],
   },
   {
     t: 3,
@@ -165,7 +173,15 @@ export const SCRIPT = [
   {
     t: 5,
     say: 'Forge has a question on US-0301.',
-    ops: [['hand', 's2', 'question', 'Exponential or fixed retry policy?']],
+    ops: [
+      [
+        'hand',
+        's2',
+        'question',
+        'Exponential or fixed retry policy?',
+        { options: ['Exponential backoff', 'Fixed interval'] },
+      ],
+    ],
   },
   {
     t: 6,
@@ -265,7 +281,15 @@ export const SCRIPT = [
   {
     t: 17,
     say: 'Dev degraded after the deploy. Deploy is asking whether to roll back.',
-    ops: [['hand', 's8', 'question', 'Dev health 2/3 after deploy: roll back or hold?']],
+    ops: [
+      [
+        'hand',
+        's8',
+        'question',
+        'Dev health 2/3 after deploy: roll back or hold?',
+        { options: ['Roll back to develop@91b03f7', 'Hold and investigate'] },
+      ],
+    ],
   },
 ];
 
@@ -289,7 +313,7 @@ export function replay(tick) {
       }
       if (op === 'hand') {
         x.lastEventAt = ev.t;
-        x.hand = { up: true, kind: b, reason: c, since: ev.t };
+        x.hand = { up: true, kind: b, reason: c, since: ev.t, detail: d };
       }
       if (op === 'stop') {
         x.lastEventAt = ev.t;
@@ -324,7 +348,8 @@ export function replay(tick) {
 // Per user direction, a stalled worker stays at the desk with a hand up, so 'stalled' renders as a hand of kind 'stalled'.
 export function deriveState(x, now) {
   if (x.endedAt !== null) return { state: 'ended' };
-  if (x.hand.up) return { state: 'hand', kind: x.hand.kind, reason: x.hand.reason, since: x.hand.since };
+  if (x.hand.up)
+    return { state: 'hand', kind: x.hand.kind, reason: x.hand.reason, since: x.hand.since, detail: x.hand.detail };
   const f = x.lifecycle.flagged[0];
   if (f) return { state: 'hand', kind: 'blocked', reason: `${f.taskId}: ${f.reason}`, since: x.lastEventAt };
   const quiet = now - x.lastEventAt;

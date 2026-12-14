@@ -6,7 +6,7 @@
 // Every clickable thing opens the same zoom panel, which has tabs (spec §7.6).
 import { AGENTS, SCENARIO_LENGTH, replay, deriveState } from './scenario.js';
 import { mission } from './mission.js';
-import { esc, progress, KIND_LABEL, screenHtml, scoreboardHtml, panelSpec } from './panels.js';
+import { esc, progress, KIND_LABEL, screenHtml, scoreboardHtml, panelSpec, hasDecision } from './panels.js';
 
 const W = 1376;
 const H = 768;
@@ -351,6 +351,13 @@ function charFor(name) {
     name === 'Conductor' ? openPanel('conductor', around(CONDUCTOR[0], CONDUCTOR[1], 420, 360)) : focusAgent(name);
   makeButton(el, name === 'Conductor' ? 'Conductor · open event log' : `${name}`, open);
   label.addEventListener('click', open);
+  // Plates and bubbles stay hidden (spec: a quiet office); hovering or focusing an agent peeks at its label.
+  if (name === 'Conductor') label.classList.add('narr');
+  const peek = (on) => () => label.classList.toggle('peek', on);
+  el.addEventListener('mouseenter', peek(true));
+  el.addEventListener('mouseleave', peek(false));
+  el.addEventListener('focus', peek(true));
+  el.addEventListener('blur', peek(false));
   floor.append(el);
   labels.append(label);
   const c = {
@@ -442,7 +449,12 @@ function render() {
     seen.add(name);
     const c = charFor(name);
     const d = x.derived;
-    c.el.setAttribute('aria-label', `${name}, ${x.workKey}, ${d.kind ? KIND_LABEL[d.kind] : d.state}. Open laptop.`);
+    c.el.setAttribute(
+      'aria-label',
+      d.state === 'hand'
+        ? `${name}, hand up: ${KIND_LABEL[d.kind]}, ${x.workKey}. Open decision.`
+        : `${name}, ${x.workKey}, ${d.state}. Open details.`,
+    );
     const seat = STATIONS[name] || (deskOf.has(x.sessionId) ? SLOTS[deskOf.get(x.sessionId)] : null);
     if (atDesk(x) && seat) {
       const [sx, sy] = seat;
@@ -624,8 +636,9 @@ function focusAgent(name) {
   const c = chars.get(name);
   if (!c) return;
   selected = name;
-  const hasSession = ctx.sessions.some((x) => x.agent === name);
-  if (hasSession) openPanel(`desk:${name}`, around(c.x, c.y));
+  const x = ctx.sessions.find((s) => s.agent === name);
+  // A raised hand opens straight onto the decision; a working agent opens onto its tasks.
+  if (x) openPanel(`desk:${name}`, around(c.x, c.y), hasDecision(x, ctx.m) ? 'decision' : 'main');
   else zoomOnly(around(c.x, c.y));
   render();
 }
