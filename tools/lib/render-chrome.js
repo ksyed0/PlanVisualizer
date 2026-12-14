@@ -44,7 +44,7 @@ function renderDashboardSwitcher(active) {
   const ps = active === 'plan-status' ? ' pv-seg-active' : '';
   const pp = active === 'pipeline' ? ' pv-seg-active' : '';
   const psHref = active === 'pipeline' ? 'plan-status.html' : '#';
-  const ppHref = active === 'plan-status' ? 'dashboard.html' : '#';
+  const ppHref = active === 'plan-status' ? 'office/' : '#'; // EPIC-0053: Agent Office
   return `<div class="pv-seg-group"><a href="${psHref}" class="pv-seg${ps}">Plan-Status</a><a href="${ppHref}" class="pv-seg${pp}">Pipeline</a></div>`;
 }
 
