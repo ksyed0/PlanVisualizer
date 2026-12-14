@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Office · POC spike (simulated)</title>
+    <link rel="stylesheet" href="./office.css" />
+  </head>
+  <body data-light="dusk">
+    <!-- EPIC-0053 POC spike: visualization and behaviour only, driven by simulated data (scenario.js, mission.js). -->
+    <div id="viewport">
+      <div id="stage" aria-label="Agent office">
+        <img id="room" src="./assets/room.webp" alt="" draggable="false" />
+        <svg id="walls" viewBox="0 0 1376 768" aria-hidden="true">
+          <polygon id="wall-left" points="0,205 683,0 683,270 120,560 0,600"></polygon>
+          <polygon id="wall-right" points="700,0 1376,175 1376,610 1120,480 700,270"></polygon>
+        </svg>
+        <div id="floor"></div>
+        <div id="lighting" aria-hidden="true"></div>
+        <div id="screens"></div>
+      </div>
+    </div>
+
+    <header id="hud-top">
+      <div class="brand">
+        <span class="eyebrow">PIPELINE · AGENT OFFICE</span>
+        <span id="summary"></span>
+      </div>
+      <div class="controls">
+        <a class="btn" href="../plan-status.html">Plan-Status →</a>
+        <a class="btn" href="../dashboard.html" title="The classic live Pipeline view">Mission Control →</a>
+        <span id="fresh" class="chip" role="status"></span>
+        <span class="pill">SIMULATED · <span id="clock">t+0</span></span>
+        <button id="btn-play" type="button">Pause</button>
+        <button id="btn-step" type="button">Step</button>
+        <button id="btn-reset" type="button">Reset</button>
+      </div>
+      <div class="controls toggles">
+        <button
+          id="btn-labels"
+          type="button"
+          aria-pressed="false"
+          title="Show every label: agents' work plates and the props (the legend)"
+        >
+          Labels
+        </button>
+        <button id="btn-alerts" type="button" aria-pressed="false" title="Alert sound when a hand goes up">
+          🔕 Alerts off
+        </button>
+        <button id="btn-light" type="button" title="Office lighting">◐ Dusk</button>
+        <button id="btn-about" type="button" aria-haspopup="dialog">ⓘ About</button>
+      </div>
+    </header>
+
+    <div id="incident" role="alert" hidden></div>
+    <div id="btn-back-wrap" hidden><button id="btn-back2" type="button">← Back to office (Esc)</button></div>
+
+    <aside id="needs" aria-live="polite">
+      <h2>Needs you <span id="needs-count">0</span></h2>
+      <ul id="needs-list"></ul>
+    </aside>
+
+    <section id="zoom-panel" role="dialog" aria-labelledby="zoom-title" hidden>
+      <div class="zoom-head">
+        <div>
+          <span class="eyebrow" id="zoom-kind"></span>
+          <h2 id="zoom-title"></h2>
+        </div>
+        <div class="zoom-actions">
+          <a id="zoom-open" class="btn" href="../plan-status.html">Open full report →</a
+          ><button id="btn-back" type="button">Back to office</button>
+        </div>
+      </div>
+      <div id="zoom-tabs" role="tablist"></div>
+      <div id="zoom-body"></div>
+    </section>
+
+    <div id="toasts" aria-live="polite"></div>
+
+    <dialog id="about">
+      <h2>Agent Office</h2>
+      <p>
+        EPIC-0053 proof of concept. Everything on this page is <b>simulated</b>: a scripted scenario, not live data.
+      </p>
+      <dl id="about-meta"></dl>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+
+    <script type="module" src="./office.js"></script>
+  </body>
+</html>
