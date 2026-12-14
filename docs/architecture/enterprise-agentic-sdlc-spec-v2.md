@@ -282,12 +282,8 @@ Add a `teams` block that declares each team, its domain, its Conductor identity,
       "domain": "customer-management",
       "domainFile": "architecture-registry/domains/domain-customer-management.md",
       "developBranch": "team/bravo/develop",
-      "agents": {
-        /* same structure as alpha */
-      },
-      "instructionFiles": {
-        /* team-specific overrides */
-      }
+      "agents": {/* same structure as alpha */},
+      "instructionFiles": {/* team-specific overrides */}
     }
   },
 
@@ -299,30 +295,14 @@ Add a `teams` block that declares each team, its domain, its Conductor identity,
       "avatar": "conductor",
       "instructionFile": "docs/agents/DM_AGENT.md"
     },
-    "Compass": {
-      /* unchanged from current */
-    },
-    "Keystone": {
-      /* unchanged */
-    },
-    "Lens": {
-      /* unchanged */
-    },
-    "Palette": {
-      /* unchanged */
-    },
-    "Forge": {
-      /* unchanged */
-    },
-    "Pixel": {
-      /* unchanged */
-    },
-    "Sentinel": {
-      /* unchanged */
-    },
-    "Circuit": {
-      /* unchanged */
-    },
+    "Compass": {/* unchanged from current */},
+    "Keystone": {/* unchanged */},
+    "Lens": {/* unchanged */},
+    "Palette": {/* unchanged */},
+    "Forge": {/* unchanged */},
+    "Pixel": {/* unchanged */},
+    "Sentinel": {/* unchanged */},
+    "Circuit": {/* unchanged */},
     "Deploy": {
       "role": "DevOps Engineer",
       "icon": "🚀",
@@ -333,9 +313,7 @@ Add a `teams` block that declares each team, its domain, its Conductor identity,
     }
   },
 
-  "phases": [
-    /* unchanged from current */
-  ],
+  "phases": [/* unchanged from current */],
 
   "orchestrator": {
     "programmeConductor": "Programme Conductor",
@@ -501,12 +479,8 @@ The `sdlc-status.json` is extended with a `programme` block:
     "openRFCs": []
   },
   "teams": {
-    "alpha": {
-      /* existing sdlc-status structure per team */
-    },
-    "bravo": {
-      /* ... */
-    }
+    "alpha": {/* existing sdlc-status structure per team */},
+    "bravo": {/* ... */}
   }
 }
 ```

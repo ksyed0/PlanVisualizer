@@ -222,59 +222,59 @@ For each task a specialist agent works within a story:
 
 4. **On BLOCKED** — automated routing handles `MORE_CONTEXT` and `UPGRADE_MODEL`; `SPLIT_TASK` and `ESCALATE_HUMAN` halt and surface to the user.
 
-   ```bash
-   ROUTING=$(node tools/agent-lifecycle.js blocked --task-id $TASK_ID --reason "$REASON")
+```bash
+ROUTING=$(node tools/agent-lifecycle.js blocked --task-id $TASK_ID --reason "$REASON")
 
-   case "$ROUTING" in
-     MORE_CONTEXT)
-       CONTEXT=$(node tools/agent-context.js generate \
-         --story <id> --agent Forge --task-id $TASK_ID)
-       SPLICED_MESSAGE="$CONTEXT
+case "$ROUTING" in
+  MORE_CONTEXT)
+    CONTEXT=$(node tools/agent-context.js generate \
+      --story <id> --agent Forge --task-id $TASK_ID)
+    SPLICED_MESSAGE="$CONTEXT
 
-   ---
+---
 
-   ### Previous attempt was blocked
+### Previous attempt was blocked
 
-   Your previous attempt at this task was blocked. You reported:
+Your previous attempt at this task was blocked. You reported:
 
-   > $REASON
+> $REASON
 
-   Address that specifically. If you cannot proceed because of the same issue, mark the task \`needs-context\` rather than \`blocked\` again."
+Address that specifically. If you cannot proceed because of the same issue, mark the task \`needs-context\` rather than \`blocked\` again."
 
-       node tools/agent-lifecycle.js resolve --task-id $TASK_ID --action MORE_CONTEXT --note "$REASON"
-       # Redispatch Forge with $SPLICED_MESSAGE as the prompt prefix. Same model.
-       ;;
+    node tools/agent-lifecycle.js resolve --task-id $TASK_ID --action MORE_CONTEXT --note "$REASON"
+    # Redispatch Forge with $SPLICED_MESSAGE as the prompt prefix. Same model.
+    ;;
 
-     UPGRADE_MODEL)
-       CURRENT_MODEL=$(node tools/agent-lifecycle.js status --task-id $TASK_ID | jq -r .model)
-       case "$CURRENT_MODEL" in
-         haiku)  NEXT_TIER=sonnet ;;
-         sonnet) NEXT_TIER=opus ;;
-         opus)
-           echo "## TASK BLOCKED — at max model tier (opus)" >> progress.md
-           echo "Reason: $REASON" >> progress.md
-           exit 1
-           ;;
-       esac
-       node tools/agent-lifecycle.js resolve --task-id $TASK_ID --action UPGRADE_MODEL --note "previous tier: $CURRENT_MODEL"
-       # Redispatch Forge with $NEXT_TIER model.
-       ;;
+  UPGRADE_MODEL)
+    CURRENT_MODEL=$(node tools/agent-lifecycle.js status --task-id $TASK_ID | jq -r .model)
+    case "$CURRENT_MODEL" in
+      haiku)  NEXT_TIER=sonnet ;;
+      sonnet) NEXT_TIER=opus ;;
+      opus)
+        echo "## TASK BLOCKED — at max model tier (opus)" >> progress.md
+        echo "Reason: $REASON" >> progress.md
+        exit 1
+        ;;
+    esac
+    node tools/agent-lifecycle.js resolve --task-id $TASK_ID --action UPGRADE_MODEL --note "previous tier: $CURRENT_MODEL"
+    # Redispatch Forge with $NEXT_TIER model.
+    ;;
 
-     SPLIT_TASK)
-       echo "## TASK BLOCKED — split required" >> progress.md
-       echo "Reason: $REASON" >> progress.md
-       echo "Task: $TASK_DESC" >> progress.md
-       # Surface to user with verbal cue.
-       exit 1
-       ;;
+  SPLIT_TASK)
+    echo "## TASK BLOCKED — split required" >> progress.md
+    echo "Reason: $REASON" >> progress.md
+    echo "Task: $TASK_DESC" >> progress.md
+    # Surface to user with verbal cue.
+    exit 1
+    ;;
 
-     ESCALATE_HUMAN)
-       echo "## TASK BLOCKED — $REASON" >> progress.md
-       # Surface to user verbally.
-       exit 1
-       ;;
-   esac
-   ```
+  ESCALATE_HUMAN)
+    echo "## TASK BLOCKED — $REASON" >> progress.md
+    # Surface to user verbally.
+    exit 1
+    ;;
+esac
+```
 
 5. **On any escalation** (`agent-lifecycle.js resolve` exit 1, or `agent-task-review.js spec-verdict`/`quality-verdict` stdout = `ESCALATE`): halt the story, write `## TASK BLOCKED — <reason>` or `## TASK REVIEW BLOCKED — <phase> cap exhausted` to `progress.md`, surface to user verbally.
 
