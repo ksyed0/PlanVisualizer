@@ -60,7 +60,7 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "better-sqlite3": "^11.5.0",
+    "better-sqlite3": "^13.2.0",
     "proper-lockfile": "^4.1.2"
   },
   "lint-staged": {
