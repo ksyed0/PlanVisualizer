@@ -78,6 +78,11 @@ describe('renderChrome (US-0136)', () => {
   test('contains project name', () => expect(html).toContain('Test Project'));
   test('contains Plan-Status switcher button', () => expect(html).toContain('Plan-Status'));
   test('contains Pipeline switcher link', () => expect(html).toContain('Pipeline'));
+  // EPIC-0053: Plan-Status's Pipeline link opens the Agent Office; the live dashboard keeps its own links.
+  test('report-mode Pipeline link opens the Agent Office', () =>
+    expect(html).toContain('<a href="office/" class="pv-seg" aria-pressed="false">Pipeline</a>'));
+  test('live mode links back to Plan-Status', () =>
+    expect(renderChrome(minData, 'live')).toContain('href="plan-status.html"'));
   test('embeds mode-badge (via renderModeBadge)', () => expect(html).toContain('mode-badge'));
   test('contains About button', () => expect(html).toContain('About'));
   test('contains Light theme button', () => expect(html).toContain('Light'));
