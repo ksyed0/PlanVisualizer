@@ -14,7 +14,8 @@ Running log of session activity, errors, session activity, errors, test results,
 
 ### Test Results
 
-- Unit + integration: 165 suites, 3,823 tests passing (55 new). Coverage: statements 92.4%, branches 84.7%, functions 92.4%, lines 94.0%; image-gen.js 99.3% lines, image-setup.js 99.6% lines.
+- Unit + integration: 165 suites, 3,825 tests passing (57 new). Coverage: statements 92.4%, branches 84.7%, functions 92.4%, lines 94.0%; image-gen.js 99.3% lines, image-setup.js 99.6% lines.
+- Verified live: Claude Code loads `generate_image` from the project root and from a subfolder (headless run with the generated `.mcp.json`); the HF tree listing matches the local Turbo model (28 files, 18.46 GB).
 - E2E: `image-setup.spec.js` 5/5, `install.spec.js` + `update.spec.js` 12/12.
 - Live smoke test: the MCP server generated a 512x512 thumbnail through local Osaurus in 20 s.
 

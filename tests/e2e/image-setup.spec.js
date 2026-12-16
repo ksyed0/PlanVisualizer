@@ -45,7 +45,10 @@ describe('Suite: agent image generation setup (US-0299)', () => {
     });
     expect(cfg.fallback.provider).toBe('none');
     const mcp = readJson(path.join(proj.dir, '.mcp.json'));
-    expect(mcp.mcpServers['plan-visualizer-image']).toEqual({ command: 'node', args: ['tools/image-mcp-server.js'] });
+    const entry = mcp.mcpServers['plan-visualizer-image'];
+    expect(entry.command).toBe('node');
+    expect(entry.args[0]).toBe('-e');
+    expect(entry.env).toBeUndefined();
     const allow = readJson(path.join(proj.dir, '.claude', 'settings.json')).permissions.allow;
     expect(allow).toContain('mcp__plan-visualizer-image__generate_image');
     const skill = fs.readFileSync(path.join(proj.dir, SKILL_REL), 'utf8');

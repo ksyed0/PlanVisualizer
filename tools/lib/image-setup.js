@@ -108,8 +108,14 @@ function safeJoin(dir, rel) {
 async function downloadRepo(fetchImpl, repo, destDir, files, log) {
   const dest = path.resolve(destDir);
   fs.mkdirSync(dest, { recursive: true });
+  // model_index.json is the "installed" marker (isModelInstalled), so it goes
+  // last: an interrupted download then still looks incomplete and resumes.
+  const ordered = [
+    ...files.filter((f) => path.basename(f.path) !== 'model_index.json'),
+    ...files.filter((f) => path.basename(f.path) === 'model_index.json'),
+  ];
   let done = 0;
-  for (const f of files) {
+  for (const f of ordered) {
     const target = safeJoin(dest, f.path);
     done++;
     if (fs.existsSync(target) && fs.statSync(target).size === f.size) continue;
@@ -166,9 +172,17 @@ function writeImageConfig(root, block) {
   writeJson(file, cfg);
 }
 
+// Claude Code may start project MCP servers from a subfolder, where a relative
+// "tools/image-mcp-server.js" would not resolve; this walks up to find it.
+const LAUNCHER =
+  "const p=require('path'),f=require('fs');let d=process.cwd();" +
+  "while(!f.existsSync(p.join(d,'tools','image-mcp-server.js'))){const u=p.dirname(d);" +
+  "if(u===d){throw new Error('tools/image-mcp-server.js not found above '+process.cwd())}d=u}" +
+  "require(p.join(d,'tools','image-mcp-server.js'))";
+
 /** The .mcp.json entry. Keys are passed by env expansion, never as values. */
 function mcpEntry(block) {
-  const entry = { command: 'node', args: ['tools/image-mcp-server.js'] };
+  const entry = { command: 'node', args: ['-e', LAUNCHER] };
   const keyEnv = block.fallback && block.fallback.apiKeyEnv;
   if (keyEnv) entry.env = { [keyEnv]: `\${${keyEnv}:-}` };
   return entry;
@@ -293,12 +307,12 @@ async function askText(io, question, def) {
 }
 
 async function setupOsaurus(io) {
-  const hasApp = io.exists('/Applications/osaurus.app') || io.exec('command -v osaurus').ok;
+  const hasApp = io.exists('/Applications/osaurus.app') || io.exec('which', ['osaurus']).ok;
   if (!hasApp) {
     io.log('[image] Osaurus is not installed.');
-    if (io.exec('command -v brew').ok) {
+    if (io.exec('which', ['brew']).ok) {
       if (await confirm(io, '[image] Install Osaurus now with "brew install --cask osaurus"?', true)) {
-        const r = io.exec('brew install --cask osaurus', { inherit: true });
+        const r = io.exec('brew', ['install', '--cask', 'osaurus'], { inherit: true });
         if (!r.ok) io.log('[image] brew install failed. Install it from https://osaurus.ai and re-run the installer.');
       } else {
         io.log('[image] Skipped. Install it later from https://osaurus.ai or with: brew install --cask osaurus');
@@ -338,7 +352,7 @@ async function setupOsaurus(io) {
     io.log(`[image] ${repo}: ${label}, ${formatBytes(total)}.`);
     io.log('[image] Licence: Qwen Research License (research and non-commercial use). Use the cloud fallback for');
     io.log('[image] commercial or client work. https://huggingface.co/' + repo);
-    const free = parseDfAvailable(io.exec(`df -k "${io.homedir}"`).stdout);
+    const free = parseDfAvailable(io.exec('df', ['-k', io.homedir]).stdout);
     if (free !== null) io.log(`[image] Free disk space: ${formatBytes(free)}.`);
     if (free !== null && free < total + 5e9) {
       io.log('[image] Not enough free space (need the model plus 5 GB headroom). Skipping this download.');
@@ -394,7 +408,7 @@ async function setupFallback(io) {
 }
 
 /**
- * Interactive setup. io: { ask, log, exec(cmd, opts) → {ok, stdout}, exists,
+ * Interactive setup. io: { ask, log, exec(file, args, opts) → {ok, stdout}, exists,
  * fetchImpl, platform, arch, homedir, env }. Returns the saved block or null.
  */
 async function runSetup(io, root, repoRoot) {
@@ -453,6 +467,7 @@ async function runSetup(io, root, repoRoot) {
 
 module.exports = {
   MCP_SERVER_NAME,
+  LAUNCHER,
   MCP_TOOL,
   SKILL_NAME,
   SKILL_REL,

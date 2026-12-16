@@ -60,7 +60,8 @@ function fakeIo(answers, overrides) {
   const io = {
     ask: async () => (queue.length ? queue.shift() : ''),
     log: (l) => logs.push(l),
-    exec: (cmd) => {
+    exec: (file, args) => {
+      const cmd = [file, ...(args || [])].join(' ');
       execs.push(cmd);
       if (cmd.startsWith('df')) return { ok: true, stdout: 'Filesystem 1K Used Avail\n/dev/x 1 1 900000000 1% /' };
       return { ok: true, stdout: '' };
@@ -138,6 +139,21 @@ describe('downloadRepo', () => {
     expect(f.calls.length).toBe(before);
   });
 
+  test('test_imageSetup_downloadRepo_interrupted_staysIncomplete_thenResumes', async () => {
+    const dest = path.join(tmp, 'm');
+    let fail = true;
+    const flaky = hfFetch((url) =>
+      fail && url.includes('transformer') ? { ok: false, status: 502, body: null } : null,
+    );
+    // model_index.json is listed first but must be fetched last
+    await expect(s.downloadRepo(flaky, TURBO, dest, tree(), () => {})).rejects.toThrow(/HTTP 502/);
+    expect(s.isModelInstalled(dest)).toBe(false);
+    fail = false;
+    await s.downloadRepo(flaky, TURBO, dest, tree(), () => {});
+    expect(s.isModelInstalled(dest)).toBe(true);
+    expect(fs.readFileSync(path.join(dest, 'transformer/0.safetensors'), 'utf8')).toBe('weights!');
+  });
+
   test('test_imageSetup_downloadRepo_sizeMismatch_removesPartAndThrows', async () => {
     const dest = path.join(tmp, 'm');
     await expect(
@@ -166,10 +182,20 @@ describe('project wiring', () => {
   test('test_imageSetup_mcpEntry_passesKeyByExpansionOnly', () => {
     expect(s.mcpEntry(block)).toEqual({
       command: 'node',
-      args: ['tools/image-mcp-server.js'],
+      args: ['-e', s.LAUNCHER],
       env: { GEMINI_API_KEY: '${GEMINI_API_KEY:-}' },
     });
     expect(s.mcpEntry({ ...block, fallback: { provider: 'none' } }).env).toBeUndefined();
+  });
+
+  test('test_imageSetup_launcher_findsServerFromSubfolder', () => {
+    const { execFileSync } = require('child_process');
+    fs.mkdirSync(path.join(root, 'tools'));
+    fs.writeFileSync(path.join(root, 'tools', 'image-mcp-server.js'), "process.stdout.write('found')");
+    fs.mkdirSync(path.join(root, 'docs', 'deep'), { recursive: true });
+    const out = execFileSync('node', ['-e', s.LAUNCHER], { cwd: path.join(root, 'docs', 'deep'), encoding: 'utf8' });
+    expect(out).toBe('found');
+    expect(() => execFileSync('node', ['-e', s.LAUNCHER], { cwd: home, stdio: 'pipe' })).toThrow(/not found above/);
   });
 
   test('test_imageSetup_mergeMcpJson_keepsOtherServers_idempotent', () => {
@@ -268,9 +294,10 @@ describe('runSetup', () => {
 
   test('test_imageSetup_runSetup_installsOsaurus_downloadsTurbo_declinesStandard', async () => {
     const io = fakeIo(['1', 'y', 'y', 'n', '4'], { exists: () => false });
-    io.exec = (cmd) => {
+    io.exec = (file, args) => {
+      const cmd = [file, ...(args || [])].join(' ');
       io.execs.push(cmd);
-      if (cmd === 'command -v osaurus') return { ok: false, stdout: '' };
+      if (cmd === 'which osaurus') return { ok: false, stdout: '' };
       if (cmd.startsWith('df')) return { ok: true, stdout: 'F 1K U A\n/d 1 1 900000000 1% /' };
       return { ok: true, stdout: '' };
     };
@@ -286,8 +313,8 @@ describe('runSetup', () => {
 
   test('test_imageSetup_runSetup_lowDisk_skipsDownload_noBrew', async () => {
     const io = fakeIo(['1', '3', '', ''], { exists: () => false, env: {} });
-    io.exec = (cmd) => {
-      if (cmd.startsWith('df')) return { ok: true, stdout: 'F 1K U A\n/d 1 1 10 1% /' };
+    io.exec = (file) => {
+      if (file === 'df') return { ok: true, stdout: 'F 1K U A\n/d 1 1 10 1% /' };
       return { ok: false, stdout: '' };
     };
     const block = await s.runSetup(io, root, REPO_ROOT);
@@ -309,15 +336,15 @@ describe('runSetup', () => {
       return { ok: false, status: 503, body: null };
     };
     const io = fakeIo(['1', 'n', 'y', '4'], { exists: () => false, fetchImpl });
-    io.exec = (cmd) => {
-      if (cmd === 'command -v brew') return { ok: true, stdout: '' };
-      if (cmd.startsWith('df')) return { ok: false, stdout: '' };
+    io.exec = (file, args) => {
+      if (file === 'which' && args[0] === 'brew') return { ok: true, stdout: '' };
+      if (file === 'df') return { ok: false, stdout: '' };
       return { ok: false, stdout: '' };
     };
     await s.runSetup(io, root, REPO_ROOT);
     const log = io.logs.join('\n');
     expect(log).toMatch(/Skipped\. Install it later/);
-    expect(log).toMatch(/Download failed: download failed for model_index.json: HTTP 503/);
+    expect(log).toMatch(/Download failed: download failed for transformer\/0.safetensors: HTTP 503/);
     expect(log).toMatch(/Could not list OsaurusAI\/Qwen-Image-2.1-mflux-8bit/);
   });
 

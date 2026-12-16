@@ -12,7 +12,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
-const { execSync, spawnSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const { runSetup, refresh } = require('./lib/image-setup');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -21,10 +21,11 @@ const isRefresh = args.includes('--refresh');
 const target = path.resolve(args.find((a) => !a.startsWith('--')) || process.cwd());
 const log = (line) => console.log(line);
 
-function exec(cmd, opts) {
-  if (opts && opts.inherit) return { ok: spawnSync('sh', ['-c', cmd], { stdio: 'inherit' }).status === 0, stdout: '' };
+// Argument arrays only, never a shell string: paths such as $HOME are not parsed by a shell.
+function exec(file, args, opts) {
+  if (opts && opts.inherit) return { ok: spawnSync(file, args, { stdio: 'inherit' }).status === 0, stdout: '' };
   try {
-    return { ok: true, stdout: execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) };
+    return { ok: true, stdout: execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) };
   } catch {
     return { ok: false, stdout: '' };
   }
