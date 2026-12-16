@@ -54,7 +54,8 @@
     "agent:deploy-health": "node tools/deploy-status.js health-check",
     "agent:deploy-ci": "node tools/deploy-status.js ci-status",
     "agent:deploy-incident": "node tools/deploy-status.js incident",
-    "check:ids": "node tools/check-id-registry.js"
+    "check:ids": "node tools/check-id-registry.js",
+    "image:setup": "node tools/setup-image-gen.js"
   },
   "engines": {
     "node": ">=22.0.0"

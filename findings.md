@@ -67,3 +67,12 @@ A single filter bar with groups hidden by JS (`updateFilterBar(tabName)`) is sim
 ### At-risk guard for Done stories
 
 `detectAtRisk()` must exclude Done stories before evaluating any signal. A Done story with no TCs is not "at risk" — it is completed. The guard `story.status !== 'Done'` must be the first condition in the `isAtRisk` expression to prevent false positives.
+
+---
+
+## 2026-12-16 — Local image generation (US-0299)
+
+- No new npm dependencies: the image tool and setup use Node 22 built-ins (`fetch`, `stream`, `readline`).
+- External services: Osaurus (local, https://osaurus.ai, installed via Homebrew cask `osaurus`), Hugging Face model API (OsaurusAI Qwen-Image mflux builds), Google Gemini API, OpenAI Images API.
+- Licences: Qwen-Image 2.x is under the Qwen Research License (research/non-commercial); Z-Image Turbo (Apache-2.0) was rejected for weak text rendering.
+- Model comparison (6 prompts, scored /30): Gemini 3 Pro Image 29.5, Qwen-Image 2.1 23.5, Qwen-Image 2.1 Turbo 22.

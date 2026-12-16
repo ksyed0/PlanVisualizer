@@ -368,6 +368,8 @@ pkg.scripts['dashboard:watch'] = pkg.scripts['dashboard:watch'] || 'node tools/w
 pkg.scripts['rates:check'] = pkg.scripts['rates:check'] || 'node tools/rates-check.js';
 pkg.scripts['rates:refresh'] = pkg.scripts['rates:refresh'] || 'node tools/refresh-rates.js';
 pkg.scripts['plan:lint'] = pkg.scripts['plan:lint'] || 'node tools/plan-lint.js';
+// US-0299 agent image generation (local Osaurus/Qwen first, optional cloud fallback)
+pkg.scripts['image:setup'] = pkg.scripts['image:setup'] || 'node tools/setup-image-gen.js';
 
 // Required dev dependencies — these match PlanVisualizer's own package.json
 // so the same tool versions are used. Existing pins are preserved.
@@ -386,7 +388,7 @@ for (const [name, version] of Object.entries(requiredDevDeps)) {
 }
 
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
-console.log('[install] Scripts added: plan:* (7), memory:* (6), agent:* (21), dashboard:* (1), rates:* (2), plan:lint (1); devDependencies merged');
+console.log('[install] Scripts added: plan:* (7), memory:* (6), agent:* (21), dashboard:* (1), rates:* (2), plan:lint (1), image:setup (1); devDependencies merged');
 JS
 fi
 
@@ -571,6 +573,27 @@ if [ "$SETUP_AGENTS" = true ] || [ -f "${TARGET}/docs/dashboard.html" ]; then
 
   echo "[install] Agentic Dashboard ready. Edit agents.config.json to define your agent roster,"
   echo "[install] then re-run: node tools/init-sdlc-status.js"
+fi
+
+# ── 8. Agent image generation (optional, US-0299) ──────────────────────────
+# Local model first (Osaurus + the newest Qwen-Image Turbo on Apple Silicon, or
+# any OpenAI-compatible endpoint), then an optional Gemini/OpenAI fallback.
+# Writes imageGeneration in plan-visualizer.config.json, a plan-visualizer-image
+# entry in .mcp.json and the pv-image-generation skill. Every install and
+# download is confirmed first. Non-interactive runs skip it unless
+# PV_IMAGE_SETUP=ask; PV_IMAGE_SETUP=skip always skips.
+echo ""
+if grep -q '"imageGeneration"' "${TARGET}/plan-visualizer.config.json" 2>/dev/null; then
+  echo "[install] Image generation already configured — refreshing skill and .mcp.json."
+  echo "[install] (Change it any time with: npm run image:setup)"
+  node "${TARGET}/tools/setup-image-gen.js" --refresh "$TARGET" || true
+elif [ "${PV_IMAGE_SETUP:-}" = "skip" ]; then
+  echo "[install] Skipping image generation setup (PV_IMAGE_SETUP=skip)."
+elif [ -t 0 ] || [ "${PV_IMAGE_SETUP:-}" = "ask" ]; then
+  node "${TARGET}/tools/setup-image-gen.js" "$TARGET" || \
+    echo "[install] Warning: image generation setup failed — re-run it with: npm run image:setup"
+else
+  echo "[install] Non-interactive run — skipping image generation setup. Run later: npm run image:setup"
 fi
 
 echo ""

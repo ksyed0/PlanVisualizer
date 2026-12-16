@@ -4,6 +4,27 @@ Running log of session activity, errors, session activity, errors, test results,
 
 ---
 
+## Session 69 — 2026-12-16 (US-0299 agent image generation, local first)
+
+### What Was Done
+
+- Evaluated local image generation: 1minAI has no local API and LM Studio cannot run image models; Osaurus runs mflux image models with an OpenAI-compatible `/v1/images/generations`.
+- Compared Qwen-Image 2.1 Turbo, Qwen-Image 2.1 and Gemini 3 Pro Image on six prompts (Gemini 29.5/30, Qwen standard 23.5, Turbo 22), then found prompt patterns that fix Qwen's text: quote every string, explicit screen template, per-row badges. Grey text tones stay unreliable even with hex colours.
+- Shipped US-0299 (EPIC-0054): `tools/lib/image-gen.js`, `tools/image-mcp-server.js`, `tools/lib/image-setup.js`, `tools/setup-image-gen.js`, `tools/templates/image-generation-skill.md`, install/update wiring and `npm run image:setup`.
+
+### Test Results
+
+- Unit + integration: 165 suites, 3,823 tests passing (55 new). Coverage: statements 92.4%, branches 84.7%, functions 92.4%, lines 94.0%; image-gen.js 99.3% lines, image-setup.js 99.6% lines.
+- E2E: `image-setup.spec.js` 5/5, `install.spec.js` + `update.spec.js` 12/12.
+- Live smoke test: the MCP server generated a 512x512 thumbnail through local Osaurus in 20 s.
+
+### Blockers / Open
+
+- OpenAI's current image model ids could not be confirmed without a key; setup defaults to `gpt-image-2` and lists the account's `gpt-image*` models when `OPENAI_API_KEY` is set.
+- Jest ignores `/.claude/` paths (BUG-0265), so tests in a `.claude/worktrees/` checkout need a config override (L-0109).
+
+---
+
 ## Session 66 — 2026-06-25 (EPIC-0047/0048 — E2E Test Automation COMPLETE, PR #1163 merged)
 
 ### What Was Done

@@ -6165,3 +6165,86 @@ Branch: feature/US-0298-rates-tooling-polish
 Notes: script-relative ROOT in tools/rates-check.js and tools/plan-lint.js (AC-1147).
 
 ```
+
+---
+
+## Epic — EPIC-0054: Agent image generation (local first)
+
+```
+
+EPIC-0054: Agent image generation (local first)
+Description: Gives agents in PlanVisualizer projects an image tool that uses a free local model first (Osaurus + Qwen-Image Turbo on Apple Silicon, or any OpenAI-compatible endpoint) and an optional cloud fallback (Gemini or OpenAI), configured at install time. Built on a 2026-12-16 comparison of Qwen-Image 2.1 Turbo, Qwen-Image 2.1 and Gemini 3 Pro Image and the prompt patterns it proved.
+Release Target: v2.5.0
+Status: Done
+Dependencies: None
+
+```
+
+## User Stories — EPIC-0054: Agent image generation (local first)
+
+```
+
+US-0299 (EPIC-0054): As a PlanVisualizer installer, I want to choose a local image model and a cloud fallback at install time so that my agents can generate images for free and privately, and still get a sharper cloud image when needed.
+Description: Adds the plan-visualizer-image MCP server and generate_image tool, the image setup CLI (`npm run image:setup`), install.sh/update.sh wiring, and the pv-image-generation project skill. Keys stay in environment variables. Qwen-Image is research/non-commercial licensed; the setup shows the licence before downloading.
+Priority: Medium (P2)
+Estimate: L
+Status: Done
+DoneDate: 2026-12-16
+Dependencies: None
+Acceptance Criteria:
+
+- [x] AC-1148: `generate_image` (MCP server `plan-visualizer-image`, `tools/image-mcp-server.js`) generates through a local OpenAI-compatible endpoint (default Osaurus at 127.0.0.1:1337 with Qwen-Image 2.1 Turbo), supports `quality` fast/best, `size` full/thumbnail (multiples of 32), `seed`, `filename` and `output_dir`, saves the file and returns its path, model, size, seconds and `billed`.
+- [x] AC-1149: With `provider: "auto"` a failed local call falls back to the configured Gemini or OpenAI model; API keys come only from environment variables, the result sets `billed: true` and `fallback_reason`, and the file extension follows the returned MIME type (Gemini JPEG saves as `.jpg`).
+- [x] AC-1150: Settings live in `plan-visualizer.config.json` under `imageGeneration` with `IMAGE_*` environment overrides; an unknown local or fallback provider, or a fallback without a model, is rejected with a readable error.
+- [x] AC-1151: `scripts/install.sh` runs an interactive image setup (local choice, Osaurus via `brew install --cask osaurus`, newest Qwen-Image Turbo from Hugging Face, licence notice, disk-space check, full-tree download with per-file size check, cloud fallback choice), confirming every install and download; non-interactive runs skip it unless `PV_IMAGE_SETUP=ask`, and `PV_IMAGE_SETUP=skip` always skips.
+- [x] AC-1152: Setup writes the `imageGeneration` block, merges the `plan-visualizer-image` entry into `.mcp.json` without touching other servers (keys only as `${VAR:-}` expansion), pre-approves the tool in `.claude/settings.json`, and renders the `pv-image-generation` skill with no unfilled placeholders.
+- [x] AC-1153: `scripts/update.sh` and a re-run of `install.sh` refresh the skill and `.mcp.json` for a configured project without prompting, and both add the `image:setup` npm script only when absent.
+- [x] AC-1154: The skill template carries the tested prompt guidance: quote every string, the explicit screen template, per-row badge wording, landing-hero guidance and tone limits, and when to recommend the cloud model with a thumbnail comparison.
+
+Definition of Done:
+
+- [x] All acceptance criteria met
+- [x] Unit tests written and passing
+- [x] Coverage >=80% and `npm run check:ids`, `npm run plan:lint`, lint and prettier clean
+```
+
+## Tasks — EPIC-0054: Agent image generation (local first)
+
+```
+
+TASK-0119 (US-0299): Image library and MCP server (tools/lib/image-gen.js, tools/image-mcp-server.js)
+Type: Dev
+Assignee: Agent
+Status: Done
+Branch: feature/US-0299-local-image-generation
+Notes: Local OpenAI-compatible call, Gemini and OpenAI fallback, MCP handler (AC-1148, AC-1149, AC-1150).
+
+TASK-0120 (US-0299): Setup library and CLI (tools/lib/image-setup.js, tools/setup-image-gen.js)
+Type: Dev
+Assignee: Agent
+Status: Done
+Branch: feature/US-0299-local-image-generation
+Notes: Interactive flow, HF newest-Turbo lookup, verified download, project wiring, --refresh (AC-1151, AC-1152).
+
+TASK-0121 (US-0299): Project skill template (tools/templates/image-generation-skill.md)
+Type: Docs
+Assignee: Agent
+Status: Done
+Branch: feature/US-0299-local-image-generation
+Notes: Generic version of the tested personal skill (AC-1154).
+
+TASK-0122 (US-0299): Wire setup into install.sh and update.sh; image:setup script
+Type: Dev
+Assignee: Agent
+Status: Done
+Branch: feature/US-0299-local-image-generation
+Notes: Non-interactive skip, refresh on configured projects (AC-1151, AC-1153).
+
+TASK-0123 (US-0299): Unit and e2e tests, docs and logs
+Type: Test
+Assignee: Agent
+Status: Done
+Branch: feature/US-0299-local-image-generation
+Notes: tests/unit/image-gen.test.js, tests/unit/image-setup.test.js, tests/e2e/image-setup.spec.js.
+
+```

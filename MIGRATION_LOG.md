@@ -274,3 +274,17 @@ EPIC-0045 closed. 5 of 5 stories shipped. Full suite: 107 suites / 1596 tests pa
 - Run `backfill-donedate.js --write` on this repo's plan after reviewing the dry-run (139 proposed, 77 unresolved).
 - ENH-0016: rate-table currency check and guided refresh (Backlog).
 - Past ledger rows were not restated after the dedupe key change (`uuid` to `message.id`/`requestId`).
+
+---
+
+## 2026-12-16 — US-0299 agent image generation (local first)
+
+**Files changed:** `tools/lib/image-gen.js`, `tools/lib/image-setup.js`, `tools/image-mcp-server.js`, `tools/setup-image-gen.js`, `tools/templates/image-generation-skill.md`, `scripts/install.sh`, `scripts/update.sh`, `package.json` (`image:setup`).
+
+**Platforms affected:**
+
+- **Consumer installs:** `install.sh` gains an optional, interactive step 8 (skipped when stdin is not a terminal unless `PV_IMAGE_SETUP=ask`). When chosen it writes `imageGeneration` in `plan-visualizer.config.json`, a `plan-visualizer-image` entry in `.mcp.json`, `mcp__plan-visualizer-image__generate_image` in `.claude/settings.json` and `.claude/skills/pv-image-generation/SKILL.md`. `update.sh` refreshes the skill and `.mcp.json` only for projects that have the block. Both add `image:setup` when absent.
+- **Non-Claude harnesses:** the tool is a plain MCP stdio server; other harnesses need their own MCP registration. The skill file is Claude Code-specific.
+- **Non-macOS:** Osaurus is offered only on Apple Silicon; elsewhere a custom OpenAI-compatible endpoint or cloud-only is offered.
+
+**Follow-ups:** confirm current OpenAI image model ids; consider an `edit_image` tool (Qwen-Image 2.1 supports reference images).

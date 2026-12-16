@@ -164,6 +164,20 @@ Then initialise the SDLC status file:
 node tools/init-sdlc-status.js
 ```
 
+### Step 7: (Optional) Agent image generation
+
+`scripts/install.sh` asks which image generator agents should use (interactive runs only). You can also run it any time:
+
+```bash
+npm run image:setup
+```
+
+- **Local first:** Osaurus with the newest Qwen-Image Turbo (Apple Silicon; free and private, about 40 s per image), or any OpenAI-compatible image endpoint. The setup offers `brew install --cask osaurus` and the model download (about 18.5 GB) and asks before each one. Qwen-Image is under a research/non-commercial licence.
+- **Cloud fallback:** Gemini 3 Pro Image, Gemini 3.1 Flash Image, OpenAI, or none. Set `GEMINI_API_KEY` or `OPENAI_API_KEY` in your shell; keys are never written to project files.
+- The choice is saved as `imageGeneration` in `plan-visualizer.config.json`; `IMAGE_API_URL`, `IMAGE_MODEL_FAST`, `IMAGE_MODEL_BEST`, `IMAGE_FALLBACK_PROVIDER`, `IMAGE_FALLBACK_MODEL` and `IMAGE_OUTPUT_DIR` override it.
+- Start the local server with `osaurus serve`, then restart Claude Code and approve the `plan-visualizer-image` server. Agents use the `pv-image-generation` skill.
+- To skip the step in scripted installs, set `PV_IMAGE_SETUP=skip`; to force it with piped answers, set `PV_IMAGE_SETUP=ask`.
+
 ## Verify It Works
 
 Run the plan generator:
