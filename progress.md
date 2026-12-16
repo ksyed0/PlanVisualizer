@@ -2868,21 +2868,27 @@ Full jest suite 163 suites / 3753 tests pass; e2e rate-scripts 8/8; lint, format
 
 - The installed tools need `npm install` first (rates tooling transitively requires chart.js). M6/M8 remain out of scope.
 
-## Session 67 (follow-up 6) — 2026-12-11 (US-0298 rates tooling polish)
+## Session 67 (follow-up 6) — 2026-12-11/16 (US-0298 rates tooling polish; Dependabot and branch hygiene)
 
 ### What Was Done
 
-- M6: `refresh-rates --target defaults` writes a top-level `_sources` map (`<id>: { fetchedAt, urls }`) into default-rates.json; config target unchanged.
-- M8: `rates-check` and `plan-lint` default their root to the script location, matching `refresh-rates` and `generate-plan`.
-- Housekeeping: closed stale version-bump PRs #1212-#1214, deleted merged branches, asked Dependabot to recreate #1191-#1196 (their failing checks were over a month old and could not be re-run; `npm audit --audit-level=high` passes on develop).
+- **US-0298 (PR #1233):** M6 `refresh-rates --target defaults` writes a top-level `_sources` map (`<id>: { fetchedAt, urls }`) into default-rates.json (config target unchanged). M8 `rates-check` and `plan-lint` default their root to the script location, matching `refresh-rates` and `generate-plan`.
+- **Housekeeping:** closed stale version-bump PRs #1212-#1214; deleted merged feature branches.
+- **Dependabot root cause:** Dependabot PRs target the default branch (`main`), not `develop`. #1160 and #1141 were merged straight into `main` (my mistake: base not checked), and `main`'s lockfile failed the required Dependency Audit on newly published advisories, which is why every Dependabot PR showed audit failures.
+- **Fix:** `target-branch: develop` in `.github/dependabot.yml` on `develop` (#1242, which also carried `actions/checkout` 7 and `eslint` 10.5.0) and on `main` via hotfix #1243 (plus a non-breaking `npm audit fix`). Dependabot reads its config from the default branch, so the `main` copy is the one that takes effect; first scheduled run with it is Monday 2026-12-21.
+- **Dependabot PRs resolved on `develop`:** #1240 `lint-staged` 17.7.0, #1238 `eslint` 10.16.0, #1241 `prettier` 3.10.2 (conflicts resolved by hand, 7 docs reformatted, `tests/fixtures/AI_COST_LOG_corrupted.md` added to `.prettierignore` because it intentionally holds merge-conflict markers), #1252 GitHub Actions bumps (`setup-node` 7, `deploy-pages` 5.0.1, CodeQL 4.39.6; SHAs verified against upstream tags; replaces #1191, #1235-#1237; #1143 closed as superseded) and #1254 `better-sqlite3` 13.2.0 (replaces #1246; Node >=22 matches `engines` and CI).
+- **Back-merge #1256:** merged `main` into `develop` with a merge commit (`develop` wins conflicts), so `main` has 0 commits `develop` lacks and the next release PR will not conflict in the 9 files it otherwise would.
 
 ### Test Results
 
-Full jest suite 163 suites / 3757 tests pass; lint 0 errors; format:check, check:ids, plan:lint clean.
+Full jest suite 163 suites / 3763 tests pass; `npm audit --audit-level=high` clean; lint 0 errors; format:check, check:ids, plan:lint clean on every PR; all required checks green before each merge.
 
 ### Blockers / Notes
 
-- Dependabot PRs #1160 (checkout 7), #1141 (eslint), #1143 (codeql 4.36.2) are green and awaiting a merge decision; #1191-#1196 await fresh CI.
+- Dependabot retarget is unverified until the 2026-12-21 run (or a manual "Check for updates" in the repo's Dependabot page).
+- Hotfixes and anything merged to `main` first still need a back-merge to `develop`.
+- US-0287 (adapter verification) still needs real harness samples from the user.
+- Watchers (Monitor loops) die with the session; re-check PR state after a restart rather than assuming.
 
 ## Session 68 — 2026-12-11/14 (EPIC-0053 Agent Office POC, PR #1244 merged)
 

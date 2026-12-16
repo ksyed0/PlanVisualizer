@@ -1480,3 +1480,13 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** When checking a change to an ES-module page in a browser, confirm the new code actually loaded (a value that only the new code produces) before judging the result.
 
 **Date:** 2026-12-14
+
+## L-0107: Check a Dependabot PR's base branch before merging; it targets the default branch @agent:Conductor
+
+**Context:** Session 67 follow-up 6, 2026-12-11/14. Asked to merge two green Dependabot PRs, I merged them with `gh pr merge` without checking their base. Dependabot opens PRs against the repo's default branch (`main`), so both landed directly on `main`, bypassing `feature/*` -> `develop` -> `main`. The leftover audit failures on every other Dependabot PR were not stale runs: `main`'s lockfile lacked the `npm audit fix` that `develop` had, so the required Dependency Audit failed against it.
+
+**Fix:** `target-branch: develop` in `.github/dependabot.yml` (it must be on the default branch, `main`, to take effect, so it shipped as a hotfix too), the two bumps and the audit fix carried into `develop`, and a back-merge of `main` into `develop` (merge commit, `develop` wins conflicts) so the next release does not conflict.
+
+**Prevention:** Run `gh pr view <n> --json baseRefName` before merging any bot PR and say which branch it will land on. When a required check fails on many PRs at once, diff the lockfile on the PR's base before assuming the runs are stale. Config that Dependabot reads (`dependabot.yml`) only counts when it is on the default branch. Squash merges drop history: a back-merge of a long-lived branch needs `gh pr merge --merge`.
+
+**Date:** 2026-12-14
