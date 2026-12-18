@@ -9,6 +9,8 @@
 - Install-time setup (`tools/setup-image-gen.js`, `tools/lib/image-setup.js`, `npm run image:setup`), wired into `install.sh` step 8 and `update.sh`.
 - `pv-image-generation` project skill rendered from `tools/templates/image-generation-skill.md`.
 
+- Merged via PR #1260 (`7edd2fc`, 2026-12-18).
+
 ## Learnings
 
 - Osaurus: server `127.0.0.1:1337`, `POST /v1/images/generations` (model, prompt, size, seed, `response_format: b64_json`), `GET /v1/images/models` shows readiness. Image models only load from `~/MLXModels/image/`. `osaurus pull` can skip index files (L-0108).
