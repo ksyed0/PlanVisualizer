@@ -23,6 +23,7 @@ Persistent semantic knowledge base. Topic files in `docs/memory/`. Updated autom
 
 ## Sessions
 
+- ◐ [Session 69 — US-0299 Agent Image Generation, Local First](docs/memory/sessions/2026-12-16-session-69-local-image-generation.md) · 2026-12-16
 - ◐ [Session 67 (follow-up 6) — Rates Tooling Polish, Dependabot Retarget, Back-merge (US-0298)](docs/memory/sessions/2026-12-14-session-67-dependabot-and-rates-polish.md) · 2026-12-14
 - ◐ [Session 68 — EPIC-0053 Agent Office POC (PR #1244)](docs/memory/sessions/2026-12-14-session-68-agent-office-poc.md) · 2026-12-14
 - ◐ [Session 67 (follow-up 4) — ENH-0016 Phase 2: Guarded Rate Refresh (US-0296)](docs/memory/sessions/2026-12-11-session-67-rate-currency-phase-2.md) · 2026-12-11

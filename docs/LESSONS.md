@@ -1490,3 +1490,23 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** Run `gh pr view <n> --json baseRefName` before merging any bot PR and say which branch it will land on. When a required check fails on many PRs at once, diff the lockfile on the PR's base before assuming the runs are stale. Config that Dependabot reads (`dependabot.yml`) only counts when it is on the default branch. Squash merges drop history: a back-merge of a long-lived branch needs `gh pr merge --merge`.
 
 **Date:** 2026-12-14
+
+## L-0108: Download Osaurus image models as a full Hugging Face tree into ~/MLXModels/image @agent:Forge
+
+**Context:** Session 69, 2026-12-16. `osaurus pull` fetched a Z-Image model's weights but skipped its small index files and README, and the model then reported "not found" because Osaurus looks for image models only in `~/MLXModels/image/` (text models live elsewhere). A Turbo model without its `model_index.json` silently falls back to the 40-step schedule.
+
+**Fix:** `tools/lib/image-setup.js` lists the repo tree via the Hugging Face API and downloads every file into `~/MLXModels/image/<model>`, checking each file's size and resuming completed files.
+
+**Prevention:** Never rely on `osaurus pull` for image models; fetch the whole tree and verify sizes. Check `GET /v1/images/models` reports the model as ready before testing.
+
+**Date:** 2026-12-16
+
+## L-0109: Tests in a .claude/worktrees checkout need a jest config override @agent:Forge
+
+**Context:** Session 69, 2026-12-16. `jest.config.js` ignores `/.claude/` paths (BUG-0265), so running `npx jest` inside a worktree under `.claude/worktrees/` finds no tests at all.
+
+**Fix:** Run with a scratch config that spreads `jest.config.js` and sets `rootDir` to the worktree and `testPathIgnorePatterns: ['/node_modules/']`, `modulePathIgnorePatterns: []`.
+
+**Prevention:** "No tests found" from a worktree is the ignore pattern, not missing tests. CI is unaffected.
+
+**Date:** 2026-12-16

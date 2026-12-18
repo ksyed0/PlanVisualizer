@@ -399,6 +399,7 @@ const toAdd = {
   'rates:check':             'node tools/rates-check.js',
   'rates:refresh':           'node tools/refresh-rates.js',
   'plan:lint':               'node tools/plan-lint.js',
+  'image:setup':             'node tools/setup-image-gen.js',
 };
 let added = 0;
 for (const [k, v] of Object.entries(toAdd)) {
@@ -466,4 +467,11 @@ else
 fi
 
 echo ""
+# ── US-0299: refresh the image-generation skill and .mcp.json entry ──────────
+# Only when the project already opted in (imageGeneration in its config);
+# never prompts. New setups: npm run image:setup
+if grep -q '"imageGeneration"' "${TARGET}/plan-visualizer.config.json" 2>/dev/null; then
+  node "${TARGET}/tools/setup-image-gen.js" --refresh "$TARGET" || true
+fi
+
 echo "[update] Done. Run 'npm run plan:test' to verify the update."

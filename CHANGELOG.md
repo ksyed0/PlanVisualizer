@@ -4,6 +4,10 @@ All notable changes to PlanVisualizer are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **US-0299 — agent image generation, local first** — new `generate_image` MCP tool (`plan-visualizer-image` server) that uses a local OpenAI-compatible endpoint first (default Osaurus + Qwen-Image 2.1 Turbo on Apple Silicon) and falls back to Gemini or OpenAI with keys from environment variables. `install.sh` offers an interactive setup (install Osaurus, download the newest Qwen-Image Turbo with size checks, choose the cloud fallback); `npm run image:setup` re-runs it and `update.sh` refreshes it. Ships the `pv-image-generation` project skill with tested prompt templates for text-heavy images.
+
 ### Fixed
 
 - **BUG-0268 — pipeline phases all inactive after session-start** — `proper-lockfile` was missing from `node_modules` despite being declared in `package.json`. `SdlcMirror.write()` threw on every call, so `sdlc-status.json` stayed in the pre-migration flat format. The reader reads exclusively from `status.programme.phases`, returning `[]`. Fixed by restoring `proper-lockfile` via `npm install`.

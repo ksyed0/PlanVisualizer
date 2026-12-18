@@ -8916,3 +8916,136 @@ Actual Result: `tests/unit/compute-costs.test.js` — "excludes \"-est\" session
 Status: [x] Pass
 Defect Raised: None
 Notes: 38/38 compute-costs tests pass, including the full `computeCacheHitSeries` and `cacheHitRatio` suites added for ENH-0005.
+
+---
+
+### TC-0555 — generate_image saves a local Qwen image with the right size
+
+Related Story: US-0299
+Related Task: TASK-0119
+Related AC: AC-1148
+Type: Functional
+Preconditions: Unit: fake endpoint
+Steps:
+
+1. Call generateImage with aspect 16:9 and seed 7; then quality best, size thumbnail, aspect 3:2
+
+Expected Result: Request goes to /v1/images/generations with 1344x768 and seed 7, then the best model at 576x384; PNG saved; billed false
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/unit/image-gen.test.js "local" suite
+
+---
+
+### TC-0556 — Local failure falls back to Gemini and saves JPEG
+
+Related Story: US-0299
+Related Task: TASK-0119
+Related AC: AC-1149
+Type: Functional
+Preconditions: Unit: local unreachable, GEMINI_API_KEY set
+Steps:
+
+1. Call generateImage with provider auto
+
+Expected Result: Gemini generateContent called with x-goog-api-key and aspectRatio; file saved as .jpg; billed true; fallback_reason mentions osaurus serve
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/unit/image-gen.test.js "cloud fallback" suite
+
+---
+
+### TC-0557 — Bad imageGeneration config is rejected
+
+Related Story: US-0299
+Related Task: TASK-0119
+Related AC: AC-1150
+Type: Negative
+Preconditions: Unit
+Steps:
+
+1. Resolve config with an unknown provider, unknown fallback, or fallback without model
+
+Expected Result: Each throws a readable error naming the key
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/unit/image-gen.test.js resolveConfig suite
+
+---
+
+### TC-0558 — Interactive setup installs Osaurus and downloads Turbo after confirmation
+
+Related Story: US-0299
+Related Task: TASK-0120
+Related AC: AC-1151
+Type: Functional
+Preconditions: Unit: fake io, fake Hugging Face
+Steps:
+
+1. Answer 1, y (brew), y (Turbo), n (standard), 4 (no fallback)
+
+Expected Result: brew install runs, every Turbo file downloaded and size-checked, standard skipped, licence shown
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/unit/image-setup.test.js runSetup suite
+
+---
+
+### TC-0559 — Setup wires config, .mcp.json, permission and skill without leaking keys
+
+Related Story: US-0299
+Related Task: TASK-0123
+Related AC: AC-1152
+Type: Functional
+Preconditions: Installed fixture project
+Steps:
+
+1. Run node tools/setup-image-gen.js with piped answers
+
+Expected Result: Config block, .mcp.json entry, allow-list entry and rendered skill present; no key values in files
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/e2e/image-setup.spec.js; tests/unit/image-setup.test.js
+
+---
+
+### TC-0560 — update.sh and install re-run refresh a configured project
+
+Related Story: US-0299
+Related Task: TASK-0123
+Related AC: AC-1153
+Type: Regression
+Preconditions: Configured fixture project
+Steps:
+
+1. Delete the skill, run update.sh; re-run install.sh
+
+Expected Result: Skill restored; install prints the refresh message and does not prompt; image:setup script present
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/e2e/image-setup.spec.js
+
+---
+
+### TC-0561 — Rendered skill contains the prompt guidance
+
+Related Story: US-0299
+Related Task: TASK-0120
+Related AC: AC-1154
+Type: Functional
+Preconditions: Unit
+Steps:
+
+1. Render the template with a sample block
+
+Expected Result: No {{PLACEHOLDER}} left; name pv-image-generation; model and fallback lines filled
+Actual Result: Pass (2026-12-16)
+Status: [x] Pass
+Defect Raised: None
+Notes: tests/unit/image-setup.test.js renderSkill test
