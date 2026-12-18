@@ -11,7 +11,7 @@ Single source of truth for the next available ID in every artefact sequence.
 | AC           | AC-1155               | AC-1154           |
 | TC           | TC-0562               | TC-0561           |
 | BUG          | BUG-0270              | BUG-0269          |
-| Lesson       | L-0110                | L-0109            |
+| Lesson       | L-0111                | L-0110            |
 | ENH          | ENH-0017              | ENH-0016          |
 
 **Rules:**

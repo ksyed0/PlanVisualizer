@@ -1510,3 +1510,13 @@ _Learned from BUG-0210 — Lessons and Bugs tabs both have epic group headers, b
 **Prevention:** "No tests found" from a worktree is the ignore pattern, not missing tests. CI is unaffected.
 
 **Date:** 2026-12-16
+
+## L-0110: A stash-pop conflict in AI_COST_LOG.md silently hides every later cost row @agent:Forge
+
+**Context:** Session 69 close, 2026-12-18. The main checkout's `docs/AI_COST_LOG.md` still held `<<<<<<< Updated upstream` / `=======` / `>>>>>>> Stashed changes` markers from a May stash pop. Prettier rewrote the `>>>>>>>` line as a nested blockquote (`> > > > > > >`), and the Stop hook kept appending rows under it, so 289 rows (several sessions, including this one) were never committed and would not parse as table rows.
+
+**Fix:** Recovered the rows by stripping the `> ` prefixes, de-duplicating against `develop`, and appending them on a fresh branch. The main checkout's file was left for the user to reset.
+
+**Prevention:** Before committing the cost log at session close, check it for conflict markers (`grep -nE '^(<<<<<<<|=======|>>>>>>>)|^> > >' docs/AI_COST_LOG.md`). Never `git stash` with an uncommitted cost log (BUG-0252 / L-0051).
+
+**Date:** 2026-12-18

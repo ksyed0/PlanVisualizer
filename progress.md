@@ -19,6 +19,10 @@ Running log of session activity, errors, session activity, errors, test results,
 - E2E: `image-setup.spec.js` 5/5, `install.spec.js` + `update.spec.js` 12/12.
 - Live smoke test: the MCP server generated a 512x512 thumbnail through local Osaurus in 20 s.
 
+### Merged
+
+- PR #1260 squash-merged into `develop` on 2026-12-18 (`7edd2fc`) after all 9 required checks passed. The user chose to keep their personal `image-generation` skill alongside the project `pv-image-generation` skill.
+
 ### Blockers / Open
 
 - OpenAI's current image model ids could not be confirmed without a key; setup defaults to `gpt-image-2` and lists the account's `gpt-image*` models when `OPENAI_API_KEY` is set.
